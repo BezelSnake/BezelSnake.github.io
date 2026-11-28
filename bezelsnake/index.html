@@ -1,6 +1,7 @@
 <!doctype html>
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" type="image/png" href="Slither-icon.png" />
         <title>BezelSnake</title>
             <!-- Markdown Parser -->
@@ -11,8 +12,8 @@
                 overflow: hidden;
                 background-color: #111;
                 font-family: "Arial", sans-serif;
-                touch-action: none;
             }
+            #gameCanvas, #skin-canvas, #cosmetic-canvas { touch-action: none; }
             canvas {
                 display: block;
                 background-color: #0a0a15;
@@ -91,6 +92,27 @@
             }
             #start-screen {
                 background: radial-gradient(ellipse at center, #2e5a3e 0%, #1a3524 55%, #0a1410 100%);
+                justify-content: flex-start;
+                align-items: stretch;
+                overflow-y: auto;
+                overflow-x: hidden;
+                overscroll-behavior-y: contain;
+                touch-action: pan-y;
+                scrollbar-color: #618a72 #11251a;
+            }
+            .menu-home, .other-games {
+                box-sizing: border-box;
+                min-height: 100%;
+                flex: 0 0 auto;
+            }
+            .menu-home {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: clamp(15px, 3.5vh, 36px);
+                padding: 40px 16px 100px;
             }
             #death-screen {
                 background-color: rgba(0, 0, 0, 0.7);
@@ -99,12 +121,11 @@
             #start-screen h1.title {
                 font-family: "Arial Black", "Helvetica Neue", sans-serif;
                 font-weight: 900;
-                font-size: 96px;
+                font-size: clamp(36px, 7.6vw, 96px);
                 letter-spacing: 2px;
-                margin: 0 0 40px 0;
+                margin: 0;
                 color: #6a5a8a;
                 user-select: none;
-                margin-bottom: 500px;
             }
             #name-input {
                 width: 380px;
@@ -121,7 +142,6 @@
                 transition:
                     transform 0.15s ease,
                     box-shadow 0.15s ease;
-                bottom: 450px;
             }
             #name-input::placeholder {
                 color: #6e6eae;
@@ -145,7 +165,6 @@
                 box-shadow: rgba(0, 0, 0, 0.75) 0px 3px 20px;
                 border-radius: 34px;
                 display: inline-block;
-                bottom: 350px;
                 padding: 0;
                 outline: 1px solid #000;
             }
@@ -167,7 +186,6 @@
                 box-shadow: rgba(0, 0, 0, 0.75) 0px 3px 20px;
                 border-radius: 34px;
                 display: inline-block;
-                bottom: 300px;
                 padding: 0;
                 outline: 1px solid #000;
             }
@@ -394,15 +412,15 @@
             }
             .game-tile {
                 position: relative;
-                width: 450px;
-                flex: 0 0 450px;
-                background: transparent;
-                border: 0;
+                min-width: 0;
+                background: #14231b;
+                border: 1px solid #597261;
                 appearance: none;
                 -webkit-appearance: none;
                 cursor: pointer;
-                height: 100%;
-                display: inline-block;
+                display: flex;
+                flex-direction: column;
+                text-decoration: none;
                 padding: 0;
                 border-radius: 12px;
                 overflow: hidden;
@@ -417,38 +435,63 @@
             .game-tile img {
                 display: block;
                 width: 100%;
-                height: 100%;
+                height: auto;
+                aspect-ratio: 16 / 9;
                 object-fit: cover;
-                border-radius: 12px;
             }
-            
+            .other-games {
+                padding: clamp(36px, 8vh, 84px) clamp(10px, 3vw, 48px);
+                background: linear-gradient(180deg, #142b1e, #0b1912 75%);
+            }
+            .other-games-inner { max-width: 1240px; margin: 0 auto; }
+            #other-games-title {
+                margin: 0 0 clamp(16px, 2.2vw, 32px);
+                color: #fff;
+                font: 800 clamp(25px, 3.4vw, 48px)/1.1 Arial, sans-serif;
+                text-shadow: 0 0 12px rgba(255,255,255,.26);
+            }
             .game-row {
-                position: relative;
-                bottom: 50px; /* Vertical positioning */
-                
-                width: min(1500px, calc(100vw - 24px));
-                height: 200px;
-
-                display: flex;
-                gap: 75px; /* Spacing between all cards */
-                align-items: center;
-
-                left: 0px; /* Horizontal positioning */
-
-                /* Allow scrolling if the screen is too narrow */
-                overflow-x: auto;
-                overflow-y: hidden;
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: clamp(5px, 1.5vw, 22px);
             }
-            .game-tile:focus-visible { outline: 3px solid white; }
-            .game-tile span {
+            .menu-down {
                 position: absolute;
-                bottom: 12px;
-                left: 12px;
-                background: rgba(0,0,0,.76);
-                border-radius: 6px;
-                padding: 5px 9px;
+                bottom: max(20px, env(safe-area-inset-bottom));
+                display: grid;
+                justify-items: center;
+                gap: 2px;
+                padding: 8px 18px;
+                background: #193c29;
+                border: 1px solid #7f9c85;
                 color: white;
-                font: bold clamp(13px, 2vw, 22px) Arial, sans-serif;
+                border-radius: 24px;
+                font: bold 14px/1.2 Arial, sans-serif;
+                cursor: pointer;
+            }
+            .menu-down::after {
+                content: '';
+                width: 8px;
+                height: 8px;
+                border-right: 2px solid currentColor;
+                border-bottom: 2px solid currentColor;
+                transform: rotate(45deg);
+                margin-bottom: 3px;
+            }
+            .menu-down:hover { background: #2a5139; }
+            .game-tile:focus-visible, .menu-down:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+            .game-tile span {
+                align-self: stretch;
+                padding: clamp(6px, 1vw, 14px) clamp(2px, 1vw, 14px);
+                color: white;
+                font: bold clamp(11px, 1.5vw, 20px)/1.18 Arial, sans-serif;
+                text-align: center;
+                overflow-wrap: anywhere;
+            }
+            @media (max-width: 520px) {
+                .game-tile { border-radius: 7px; }
+                #change-skin-btn { bottom: 16px; left: 12px; }
+                #change-skin-btn img { height: 42px; }
             }
 
             #chat-container {
@@ -869,6 +912,7 @@ PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJV
         
         <div id="fade-overlay"></div>
         <div id="start-screen">
+          <section class="menu-home" aria-label="BezelSnake menu">
             <h1 class="title">\|/ BezelSnake</h1>
             <input
                 id="name-input"
@@ -880,20 +924,26 @@ PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJV
             />
             <button id="start-button">PLAY</button>
             <button id="start-button2">AI</button>
-            <div class="game-row">
-                <button id="ObbyGame" class="game-tile" aria-label="Obby Game"><img src="obby-game-placeholder.png" alt=""></button>
-                <a class="game-tile" href="/BezelSnake-Millcroft/minecraft/" aria-label="Minecraft"><img src="/BezelSnake-Millcroft/minecraft/cover.webp" alt=""><span>Minecraft</span></a>
-                
-                <a class="game-tile" href="/geometrydash/">
-                    <img src="geometry-dash.webp" alt="Geometry Dash">
-                    <span>Geometry Dash</span>
-                </a>
-
+            <button class="menu-down" type="button" id="more-games" aria-controls="other-games">More games</button>
+            <div id="change-skin-btn">
+                <img src="/Slither-Settings.png" alt="Settings" />
+                <span>Change Skin</span>
             </div>
-        </div>
-        <div id="change-skin-btn">
-            <img src="Slither-Settings.png" alt="Settings" />
-            <span>Change Skin</span>
+          </section>
+          <section class="other-games" id="other-games" aria-labelledby="other-games-title">
+            <div class="other-games-inner">
+                <h2 id="other-games-title" tabindex="-1">Other Games...</h2>
+                <div class="game-row">
+                    <a class="game-tile" href="/BezelSnake-Millcroft/minecraft/"><img src="/BezelSnake-Millcroft/minecraft/cover.webp" alt=""><span>Minecraft</span></a>
+                    <a class="game-tile" href="/geometrydash/"><img src="/geometry-dash.webp" alt=""><span>Geometry Dash</span></a>
+                    <a class="game-tile" href="/ages-of-conflict/"><img src="ages-of-conflict.webp" alt=""><span>Ages of Conflict</span></a>
+                    <button class="game-tile" id="ObbyGame" type="button"><img src="obby-game-placeholder.png" alt=""><span>Obby Game</span></button>
+                    <!-- Copy this tile below the last game. Every fifth tile starts a new row.
+                    <a class="game-tile" href="/your-game/"><img src="your-game.webp" alt=""><span>Your Game</span></a>
+                    -->
+                </div>
+            </div>
+          </section>
         </div>
         <div id="skin-screen">
             <div id="skin-stage">
@@ -3326,6 +3376,14 @@ const chatContainer = document.getElementById("chat-container");
             }
 
                                     // ========== STEALTH MODULE LOADER ==========
+            document.getElementById("more-games").addEventListener("click", () => {
+                document.getElementById("other-games-title").focus({ preventScroll: true });
+                document.getElementById("other-games").scrollIntoView({
+                    block: "start",
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+                });
+            });
+
             document.getElementById("ObbyGame").addEventListener("click", () => {
                 // 1. Pause the 2D game
                 if (animationFrameId) {

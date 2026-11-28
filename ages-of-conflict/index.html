@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101820">
+  <title>Ages of Conflict · Sovereign Atlas | BezelSnake</title>
+  <script>
+    if (location.protocol === 'http:' && ['bezelsnake.io', 'www.bezelsnake.io', 'bezelsnake.github.io'].includes(location.hostname)) {
+      const secure = new URL(location.href);
+      secure.protocol = 'https:';
+      location.replace(secure.href);
+    }
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23101820'/%3E%3Cpath d='m32 5 6 21 16 6-16 6-6 21-6-21-16-6 16-6z' fill='%23d5b375'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="atlas.css">
+  <script src="atlas-map.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-compass" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M24 1.5 28 20l18.5 4-18.5 4L24 46.5 20 28 1.5 24 20 20Z" fill="currentColor"/><path d="m24 6 0 18 3-3Zm18 18H24l3 3ZM24 42V24l-3 3ZM6 24h18l-3-3Z" fill="#745b39"/><path d="m10 10 9 6-3 3Zm28 0-6 9-3-3Zm0 28-9-6 3-3ZM10 38l6-9 3 3Z" fill="currentColor"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 4.5 5 13.5 0 18-5-4.5-5-13.5 0-18Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></symbol>
+    <symbol id="i-terrain" viewBox="0 0 24 24"><path d="m2 20 7-13 4 7 3-5 6 11z"/><path d="m6.8 11.1 2.2 2 2-2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3v5m9-5v5M4 11h16"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c4-1.3 6.2-.5 9 1.4 2.8-1.9 5-2.7 9-1.4v14c-3.5-1.1-6.2-.6-9 1.1-2.8-1.7-5.5-2.2-9-1.1zM12 7v13"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7z" fill="currentColor" stroke="none"/><path d="M18 5v14" stroke-width="2.4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="7.5" r="1.4"/><circle cx="16.5" cy="7.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="7.5" cy="16.5" r="1.4"/><circle cx="16.5" cy="16.5" r="1.4"/></g></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2.5 7.5 5.2 3.8L12 5l4.3 6.3 5.2-3.8-2.4 10h-14zM6 20h12"/></symbol>
+    <symbol id="i-peace" viewBox="0 0 24 24"><path d="M4 20C8 10 15 5 21 3c0 10-5 14-13 13m0 0L21 3"/></symbol>
+    <symbol id="i-war" viewBox="0 0 24 24"><path d="m3 3 3 1 12 12-2 2L4 6zM15 19l4-4m-1 3 3 3M14 8l4-4 3-1-1 3-4 4M9 15l-3 3m3 1-4-4m1 3-3 3"/></symbol>
+    <symbol id="i-alliance" viewBox="0 0 24 24"><path d="m8 14.5-1 1a3 3 0 0 1-4.2-4.2L7 7a3 3 0 0 1 4.2 0m1.6 10a3 3 0 0 0 4.2 0l4.2-4.2A3 3 0 0 0 17 8.5l-1 1M8 16l8-8"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v8c0 2 3.5 3 7 3m5-11v3m-12 1c0 2 3 3 6 3"/><ellipse cx="16" cy="14" rx="5" ry="2.5"/><path d="M11 14v4c0 3 10 3 10 0v-4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="identity"><div class="brand-icon"><svg aria-hidden="true"><use href="#i-compass"/></svg></div><h1>Sovereign <em>Atlas</em></h1></div>
+    <div class="header-actions"><span class="sim-status" role="status" id="status"><i></i><span>Connecting</span></span><span class="header-rule"></span><button id="new-world" class="gold-button" disabled><svg class="icon"><use href="#i-plus"/></svg>New world</button></div>
+  </header>
+
+  <main class="desk">
+    <div id="connection-error" class="error-note" role="alert" hidden></div>
+    <div id="save-error" class="error-note" role="status" hidden>Autosave is unavailable. Your simulation is still running in memory.</div>
+    <div class="workspace">
+      <section class="atlas-column" aria-labelledby="map-title">
+        <div class="map-panel panel">
+          <div class="map-heading">
+            <div class="map-name"><span class="kicker"><i class="small-rule"></i>World map</span><h2 id="map-title">Loading world…</h2></div>
+            <div class="map-tools">
+              <button type="button" id="place-capital" class="secondary-button capital-tool" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Place capital</button>
+              <div class="map-modes segmented" role="group" aria-label="Map display"><button type="button" data-mode="political" aria-pressed="true"><svg class="icon"><use href="#i-map"/></svg>Political</button><button type="button" data-mode="terrain" aria-pressed="false"><svg class="icon"><use href="#i-terrain"/></svg>Terrain</button></div>
+            </div>
+          </div>
+          <div class="placement-tools" id="placement-tools" hidden>
+            <div><p id="placement-instruction"></p><p class="placement-keys" id="placement-keys">Use the arrow keys to move and Enter to place.</p><p id="placement-error" class="placement-error" role="alert" hidden></p></div>
+            <button type="button" id="cancel-placement" class="text-button">Cancel</button>
+          </div>
+          <p id="capital-notice" class="capital-notice" role="status" hidden></p>
+          <span class="sr-only" id="target-status" role="status" aria-atomic="true"></span>
+          <div class="map-frame" id="map-frame">
+            <canvas id="atlas" tabindex="-1" aria-label="Interactive world map. Select a country here or in the Nations list.">Select a nation in the Nations list to inspect its territory and activity.</canvas>
+            <div class="map-north" aria-hidden="true"><span>N</span><svg width="15" height="29" viewBox="0 0 15 29"><path d="m7.5 1 6.8 23-6.8-5.1L.7 24z" fill="#dacaac"/><path d="M7.5 1v17.9L.7 24Z" fill="#6b7375"/></svg></div>
+            <div class="map-corner-label"><span aria-hidden="true">✦</span>Capital<i id="neutral-key" aria-hidden="true"></i><small id="neutral-label">Unclaimed</small></div>
+            <div class="map-zoom" role="group" aria-label="Map zoom"><button id="zoom-in" class="icon-button" aria-label="Zoom in" title="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><button id="zoom-out" class="icon-button" aria-label="Zoom out" title="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button><button id="fit" class="icon-button" aria-label="Fit map to screen" title="Fit map to screen"><svg class="icon"><use href="#i-fit"/></svg></button></div>
+          </div>
+          <div class="timebar" aria-label="Simulation controls">
+            <div class="date-block"><span class="date-symbol"><svg class="icon"><use href="#i-calendar"/></svg></span><div><div class="kicker">Simulation date</div><strong id="date">—</strong></div></div>
+            <div class="time-actions"><div class="transport"><button id="toggle" type="button" class="transport-primary" title="Pause simulation" disabled><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button id="step" type="button" class="icon-button step" title="Pause to advance one month" aria-label="Advance one month" disabled><svg class="icon"><use href="#i-step"/></svg></button></div>
+            <div class="speeds segmented" role="group" aria-label="Simulation speed"><button type="button" data-speed="1" aria-label="Normal speed" aria-pressed="true" disabled>1×</button><button type="button" data-speed="2" aria-label="Double speed" aria-pressed="false" disabled>2×</button><button type="button" data-speed="5" aria-label="Five times speed" aria-pressed="false" disabled>5×</button></div></div>
+          </div>
+        </div>
+        <section class="chronicle panel" aria-labelledby="chronicle-title">
+          <div class="section-heading"><div class="heading-title"><svg class="icon heading-icon"><use href="#i-book"/></svg><h2 id="chronicle-title">World chronicle</h2></div><button id="show-chronicle" class="text-button" disabled>View all</button></div>
+          <ol id="recent-events" class="event-list"></ol>
+        </section>
+      </section>
+
+      <aside class="nation-panel panel" aria-labelledby="nation-title">
+        <div class="section-heading"><div class="heading-title"><svg class="icon heading-icon"><use href="#i-flag"/></svg><h2 id="nation-title">Nations</h2></div><span class="number-badge" id="nation-count" title="Surviving nations">—</span></div>
+        <div id="list-view"><div class="rank-labels"><span>Rank / nation</span><span>Land share</span></div><div class="nation-list" id="nation-list"></div><div class="inspection-hint">Select a nation to inspect its decisions.</div></div>
+        <div id="detail-view" class="detail" hidden></div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <form id="world-form" class="modal-inner">
+      <div class="modal-heading"><div><span class="kicker"><i class="small-rule"></i>World generator</span><h2 id="new-title">New world</h2></div><button type="button" class="icon-button" aria-label="Close" data-close="new-dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <label for="seed">World seed</label><div class="input-row"><input id="seed" name="seed" maxlength="64" required autocomplete="off"><button class="icon-button bordered" id="roll" type="button" aria-label="Choose a random seed" title="Choose a random seed"><svg class="icon"><use href="#i-dice"/></svg></button></div>
+      <label for="count">Starting nations</label><div class="slider-row"><input type="range" id="count" name="count" min="5" max="12" step="1" value="8"><output for="count" id="count-value">8</output></div>
+      <p class="dialog-note">Generating a world replaces the current simulation.</p><p id="new-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-close="new-dialog">Cancel</button><button type="submit" id="generate" class="gold-button"><svg class="icon"><use href="#i-globe"/></svg>Generate world</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="chronicle-dialog" aria-labelledby="log-title"><div class="modal-inner log-inner"><div class="modal-heading"><div><span class="kicker"><i class="small-rule"></i>Recorded events</span><h2 id="log-title">World chronicle</h2></div><button type="button" class="icon-button" aria-label="Close" data-close="chronicle-dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><ol class="event-list" id="all-events"></ol></div></dialog>
+  <dialog id="relations-dialog" aria-labelledby="relations-title">
+    <form id="relations-form" class="modal-inner">
+      <div class="modal-heading"><div><span class="kicker"><i class="small-rule"></i>Diplomacy</span><h2 id="relations-title">Change relations</h2></div><button type="button" class="icon-button" aria-label="Close" data-close="relations-dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <p id="relations-source" class="source-note"></p><label for="counterpart">Other nation</label><select id="counterpart"></select><p class="current-relation" id="current-relation"></p>
+      <label for="new-relation">New relationship</label><select id="new-relation"></select><p id="relation-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions"><button class="secondary-button" type="button" data-close="relations-dialog">Cancel</button><button class="gold-button" id="change-relation" type="submit">Apply change</button></div>
+    </form>
+  </dialog>
+  <dialog id="breakaway-dialog" aria-labelledby="breakaway-title" aria-describedby="breakaway-description">
+    <form id="breakaway-form" class="modal-inner">
+      <div class="modal-heading"><h2 id="breakaway-title">Found a breakaway nation?</h2></div>
+      <p id="breakaway-description" class="breakaway-description"></p>
+      <p id="breakaway-obsolete" class="form-error" role="status" hidden></p>
+      <p id="breakaway-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-close="breakaway-dialog" autofocus>Cancel</button><button type="submit" id="found-breakaway" class="gold-button">Found breakaway</button></div>
+    </form>
+  </dialog>
+  <noscript><p class="error-note">Enable JavaScript to view the atlas and control the simulation.</p></noscript>
+</body>
+</html>
