@@ -147,7 +147,7 @@
                 color: #6e6eae;
                 font-weight: 500;
             }
-            #start-button {
+            #start-button, #server-connect {
                 position: relative;
                 width: 110px;
                 background-color: #2e5a3e;
@@ -167,6 +167,58 @@
                 display: inline-block;
                 padding: 0;
                 outline: 1px solid #000;
+            }
+            #server-connect {
+                width: auto;
+                padding: 0 22px;
+                background: #234733;
+                font-size: 16px;
+            }
+            #slither-dialog {
+                box-sizing: border-box;
+                width: min(23rem, calc(100% - 2rem));
+                padding: 1.5rem;
+                color: #fff;
+                background: #193523;
+                border: 1px solid #73947f;
+                border-radius: 18px;
+                box-shadow: 0 16px 60px #0009;
+            }
+            #slither-dialog::backdrop { background: #07110cd9; }
+            #slither-dialog h2 { margin: 0 0 1rem; font-size: 1.5rem; }
+            #slither-dialog label { display: block; margin-bottom: .4rem; font-weight: bold; }
+            .slither-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+            #slither-server-id {
+                width: 5ch;
+                padding: .55rem .7rem;
+                border: 1px solid #889c90;
+                border-radius: 8px;
+                color: #fff;
+                background: #11281b;
+                font: bold 1.25rem/1.2 monospace;
+                letter-spacing: .08em;
+            }
+            #slither-dialog p { line-height: 1.45; }
+            #slither-copy-status { color: #ccebcf; font-size: .9rem; }
+            #slither-copy-status:empty { margin: 0; }
+            #slither-dialog button, #open-slither {
+                box-sizing: border-box;
+                display: inline-grid;
+                place-items: center;
+                min-height: 44px;
+                padding: .5rem .9rem;
+                border: 1px solid #73947f;
+                border-radius: 10px;
+                color: white;
+                background: transparent;
+                font: bold 1rem/1.2 Arial, sans-serif;
+                text-decoration: none;
+                cursor: pointer;
+            }
+            #open-slither { color: #10261a; background: #bfe4bc; border-color: #bfe4bc; }
+            #server-connect:focus-visible, #slither-dialog :is(button, input, a):focus-visible {
+                outline: 3px solid white;
+                outline-offset: 2px;
             }
             #start-button2 {
                 position: relative;
@@ -923,6 +975,22 @@ PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJV
                 spellcheck="false"
             />
             <button id="start-button">PLAY</button>
+            <button type="button" id="server-connect" aria-haspopup="dialog" aria-controls="slither-dialog">Server Connect</button>
+            <dialog id="slither-dialog" aria-labelledby="slither-dialog-title">
+                <h2 id="slither-dialog-title" tabindex="-1" autofocus>Play on Slither.io</h2>
+                <label for="slither-server-id">Server ID</label>
+                <div class="slither-actions">
+                    <input id="slither-server-id" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                           value="6622" required autocomplete="off" spellcheck="false" title="Enter a four-digit server ID">
+                    <button id="copy-slither-id" type="button">Copy ID</button>
+                </div>
+                <p id="slither-copy-status" role="status"></p>
+                <p>In Slither.io, open <strong>Choose Server</strong>, enter this ID, then press <strong>Play</strong>.</p>
+                <div class="slither-actions">
+                    <a id="open-slither" href="https://slither.io/" target="_blank" rel="noopener noreferrer">Open Slither.io</a>
+                    <button id="close-slither" type="button">Close</button>
+                </div>
+            </dialog>
             <button id="start-button2">AI</button>
             <button class="menu-down" type="button" id="more-games" aria-controls="other-games">More games</button>
             <div id="change-skin-btn">
@@ -3376,6 +3444,28 @@ const chatContainer = document.getElementById("chat-container");
             }
 
                                     // ========== STEALTH MODULE LOADER ==========
+            const slitherDialog = document.getElementById("slither-dialog");
+            const slitherServerId = document.getElementById("slither-server-id");
+            const copyStatus = document.getElementById("slither-copy-status");
+            document.getElementById("server-connect").addEventListener("click", () => {
+                copyStatus.textContent = "";
+                slitherDialog.showModal();
+            });
+            document.getElementById("close-slither").addEventListener("click", () => slitherDialog.close());
+            slitherServerId.addEventListener("input", () => { copyStatus.textContent = ""; });
+            document.getElementById("copy-slither-id").addEventListener("click", async () => {
+                if (!slitherServerId.reportValidity()) return;
+                const id = slitherServerId.value;
+                try {
+                    await navigator.clipboard.writeText(id);
+                    if (slitherServerId.value === id) copyStatus.textContent = "Copied " + id + ".";
+                } catch {
+                    slitherServerId.focus();
+                    slitherServerId.select();
+                    copyStatus.textContent = "Copy the selected ID, or type it in Slither.io.";
+                }
+            });
+
             document.getElementById("more-games").addEventListener("click", () => {
                 document.getElementById("other-games-title").focus({ preventScroll: true });
                 document.getElementById("other-games").scrollIntoView({
