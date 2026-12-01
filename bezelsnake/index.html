@@ -263,6 +263,9 @@
 #menu-overlay .home-skin-arrow:hover { color: #f5f2fb; border-color: #373243; background: #ffffff06; }
 #menu-overlay .home-skin-arrow:active { background: #ffffff0d; }
 #menu-overlay .home-skin-name { margin: 0; color: #e5e0ef; font-size: 14px; font-weight: 600; }
+#menu-overlay .home-look { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+#menu-overlay .home-look select { width: auto; max-width: 100%; }
+#menu-overlay .home-skin-arrow[hidden] { display: none; }
 #menu-overlay .home-skin-note { margin: 4px 0 0; color: #8d879e; font-size: 12px; }
 #menu-overlay .home-join {
   min-width: 0; padding: 22px 23px 18px; border: 1px solid #35303f;
@@ -491,6 +494,12 @@
           </div>
           <p id="skin-name" class="home-skin-name" aria-live="polite">Ember</p>
           <p class="home-skin-note">Your view only</p>
+          <label class="home-look" for="game-look">Game look
+            <select id="game-look" class="menu-select">
+              <option value="bezel">Iconic BezelSnake</option>
+              <option value="wyrm">Wyrm</option>
+            </select>
+          </label>
         </section>
 
         <section class="menu-join-card home-join" aria-labelledby="quick-access-title">
@@ -640,7 +649,7 @@
       </section>
 
       <div class="menu-settings-card menu-quality-card">
-        <h2 class="menu-section-label">SKIN QUALITY</h2>
+        <h2 class="menu-section-label">BEZELSNAKE SKIN QUALITY</h2>
         <div class="quality-preset-row">
           <div><label for="setting-skin-preset">Presets</label><p class="menu-setting-help">Choose a look, then tune the details.</p></div>
           <select id="setting-skin-preset" class="menu-select"><option value="low" selected>Low</option><option value="medium">Medium</option><option value="high">High</option><option value="max">Max</option><option value="custom">Custom</option></select>
@@ -748,13 +757,14 @@
 
         const PREFERENCE_KEY = 'wyrm-web-settings-v1';
         const DEFAULT_SETTINGS = Object.freeze({
-            quickFace: true, localEyes: true, rawInput: true, halo: true,
+            quickFace: true, localEyes: true, rawInput: true, halo: true, look: 'bezel',
             diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'auto', skinPreset: 'low', skinQuality: null, skinQualityVersion: 2, foodEffectsVersion: 1
         });
         const Settings = { ...DEFAULT_SETTINGS };
         try {
             const saved = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || 'null');
             if (saved && typeof saved === 'object') {
+                if (saved.look === 'wyrm') Settings.look = 'wyrm';
                 Settings.foodEffectsVersion = Number.isInteger(saved.foodEffectsVersion) && saved.foodEffectsVersion >= 1 ? 1 : 0;
                 for (const key of ['quickFace', 'localEyes', 'rawInput', 'halo', 'diagnostics', 'lowLatency']) {
                     if (typeof saved[key] === 'boolean') Settings[key] = saved[key];
@@ -948,10 +958,22 @@
                 rgb=mix(rgb,vec3(0.0),smoothstep(.95,1.0,d)*.8);
             }else if(v_kind<9.5){
                 alpha*=pow(max(0.0,1.0-d*d),3.0)*v_color2.x;
-            }else{
+            }else if(v_kind<10.5){
                 // Supplied website's complete 12-stop radial boost texture and alpha envelope.
                 vec4 glow=bezelBoost(d,v_color2.x,v_color2.z);
                 rgb=glow.rgb;alpha*=glow.a*v_color2.y;
+            }else if(v_kind<11.5){
+                // Mobile food casts a dark skirt underneath the bright orb.
+                float skirt=clamp((1.0-d)*2.8,0.0,1.0);
+                alpha*=mix(skirt*skirt,1.0,1.0-smoothstep(.60,.65,d))*v_color2.x;
+            }else if(v_kind<12.5){
+                float core=max(0.0,1.0-d*2.05);
+                rgb=mix(v_color,min(vec3(1.0),v_color*1.5),core);
+                alpha*=clamp((1.12-d)*1.62,0.0,1.0)*v_color2.x;
+            }else if(v_kind<13.5){
+                vec3 normal=vec3(v_uv,sqrt(max(0.0,1.0-d*d)));
+                float diffuse=max(0.0,dot(normal,normalize(vec3(-.32,-.55,.8))));
+                rgb=v_color*(.48+.56*diffuse)*v_color2.x;
             }
             outColor=vec4(rgb,alpha);
         }`;
@@ -1168,6 +1190,71 @@ const FoodPalette = (() => {
     return Object.freeze({RGB,index,color});
 })();
 
+// Wyrm Android 9.0.0, OM Rajput (GPL-3.0), app/src/game/{game_data,redraw,original_art}.
+// Palette and indexed skins refer to the arena's wire format. The browser draws its own sprites.
+const WyrmLook = (() => {
+    const colors = [
+        [192,128,255], [144,153,255], [128,208,208], [128,255,128], [238,238,112], [255,160,96],
+        [255,144,144], [255,64,64], [224,48,224], [255,255,255], [144,153,255], [80,80,80],
+        [255,192,80], [40,136,96], [100,117,255], [120,134,255], [72,84,255], [160,80,255],
+        [255,224,64], [56,68,255], [56,68,255], [78,35,192], [255,86,9], [101,200,232],
+        [128,132,144], [60,192,72], [0,255,83], [217,69,69], [255,64,64], [144,144,144],
+        [32,32,240], [240,32,32], [240,240,32], [240,144,32], [240,32,240], [32,240,32],
+        [40,60,173], [104,128,255], [0,0,112], [104,40,170], [255,255,255], [128,128,255]
+    ].map(rgb=>rgb.map(channel=>channel/255));
+    const presets = [
+        [0], [1], [2], [3],
+        [4], [5], [6], [7],
+        [8], [7,9,7,9,7,9,7,9,7,9,7,10,10,10,10,10,10,10,10,10], [9,9,9,9,9,1,1,1,1,1,7,7,7,7,7], [11,11,11,11,11,7,7,7,7,7,12,12,12,12,12],
+        [7,7,7,7,7,9,9,9,9,9,13,13,13,13,13], [14,14,14,14,14,9,9,9,9,9,7,7,7,7,7], [9,9,9,9,9,9,9,7,7,7,7,7,7,7], [0,1,2,3,4,5,6,7,8],
+        [15,15,15,15,15,15,15,4,4,4,4,4,4,4], [9,9,9,9,9,9,9,16,16,16,16,16,16,16], [7,7,7,7,7,7,7,9,9,9,9,9,9,9], [9],
+        [3,3,3,3,3,0,0,0,0,0], [3,3,3,3,3,3,3,18,18,18,18,18,18,20,19,20,19,20,19,20,18,18,18,18,18,18], [5,5,5,5,5,5,5,9,9,9,9,9,9,9,13,13,13,13,13,13,13], [16,16,16,16,16,16,16,18,18,18,18,18,18,18,7,7,7,7,7,7,7],
+        [23,23,23,23,23,23,23,23,23,18,18,18,18,18,18,18,18,18], [21,21,21,21,21,21,21,21,21,21,21,21,22,22,22,22,22,22,22,22,22], [24], [25],
+        [18,18,18,18,18,18,18,25,25,25,25,25,25,25,7,7,7,7,7,7,7], [11,11,4,11,11,11,11,4,11,11], [10,10,19,20,10,10,20,19], [10,10],
+        [20,20], [12,11,11], [7,7,9,13,13,9,16,16,9,12,12,9,7,7,9,16,16,9], [7,7,9,9,6,6,9,9],
+        [16,16,9,9,15,15,9,9], [22], [18], [23],
+        [26], [27], [2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,5,5,5,5,5,5,5,5,7,7,7,7,7,7,7,7], [28],
+        [29], [7,7,7,9,9,9,9,9,9,9,9,7,7,7], [7], [16,16,16,18,18,18,18,18,18,18,18,18,7,7,7,7,7,7,7,7,16,16,16,16],
+        [7], [23,23,23,23,23,9,9,9,9,9,9,9,9,23,23], [18,18,18,18,18,18,18,18,18,18,18,18,18,18,16,16,16,16,16,16,16,16,7,7,7,7,7,7,7,7], [7,7,7,9,9,16,16,16,16,16,16,9,9],
+        [7,7,7,7,18,18,18,18,18,18,18,18,18,7,7,7,7,7], [30], [31], [32],
+        [33], [34], [35], [18],
+        [36], [30,30,30,30,30,30,35,35,35,35,35,35,33,33,33,33,33,33,31,31,31,31,31,31,32,32,32,32,32,32,34,34,34,34,34,34], [17,17,17,17,17,39,39,39,39,39], [7,7,7,11,11,11],
+        [16,16,11,11], [9,9,9,9,32,32,32,32]
+    ];
+    const orbs=colors.slice(0,9).concat([[160/255,160/255,160/255]]);
+    const black=[0,0,0],white=[1,1,1];
+    function pattern(skin,view,offset,length) {
+        const preset=presets[skin%presets.length],custom=[];
+        for(let i=8;i+1<length && custom.length<256;i+=2) {
+            const count=view.getUint8(offset+i),color=view.getUint8(offset+i+1);
+            for(let j=0;j<count && custom.length<256;j++)custom.push(color<colors.length?color:preset[0]);
+        }
+        return custom.length?custom:preset;
+    }
+    function foodRadius(size) {
+        const level=clamp(Math.floor(17*size/16.5),0,16);
+        return Math.ceil(1.3*(level+2.8))*.5;
+    }
+    function emergence(food,now) {
+        const alpha=clamp((now-food.born)/food.growMs,0,1);
+        if(alpha===1)return {radius:food.orbRadius,alpha};
+        const ease=t=>(1-Math.cos(Math.PI*t))*.5,first=ease(alpha);
+        return {radius:food.orbRadius*lerp(first,ease(first),.66),alpha};
+    }
+    function light(index) { return 1-.05*(6-Math.abs(index%13-6)); }
+    function eyes(head,scale,face,gaze,skin,draw) {
+        const dx=Math.cos(face),dy=Math.sin(face);
+        const iris=skin===63?black:skin===64?[1,1,.5]:skin===25?[1,.34,.035]:skin===44?[.83,.83,.83]:white;
+        for (const side of [-1,1]) {
+            draw(head.x+(6*dx-side*6.5*dy)*scale,head.y+(6*dy+side*6.5*dx)*scale,6*scale,iris);
+            draw(head.x+(6.5*dx-side*6*dy+2.3*Math.cos(gaze))*scale,
+                head.y+(6.5*dy+side*6*dx+2.3*Math.sin(gaze))*scale,
+                (skin===63?2.5:skin===41?4.5:3.5)*scale,skin===63?[.8,.8,.8]:black);
+        }
+    }
+    return {colors,presets,orbs,black,pattern,foodRadius,emergence,light,eyes};
+})();
+
 // Cosmetic continuation after a server-confirmed eat. The parser removes the
 // authoritative pellet immediately; this module cannot eat, score or collide.
 const FoodEffects = (() => {
@@ -1182,26 +1269,38 @@ const FoodEffects = (() => {
     }
     function capture(food,eaterId,at=clock()){
         const quality=Appearance.get();
-        if(!quality.foodSuction||!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
+        const wyrm=Settings.look==='wyrm';
+        if((!wyrm&&!quality.foodSuction)||!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
         const snake=GameState.snakes.get(eaterId);
         if(!snake||snake.dead)return false;
-        const target=mouth(snake),start=Appearance.foodVisual(food,at,quality);
+        const target=mouth(snake),start=wyrm?food:Appearance.foodVisual(food,at,quality);
         if(!target||!Number.isFinite(start.x)||!Number.isFinite(start.y)||!(start.size>0))return false;
         const dx=target.x-start.x,dy=target.y-start.y,distance=Math.hypot(dx,dy);
         // A confirmed boosted eat can arrive farther than96 units from the
         // drawn head. Retain a generous teleport guard, not a guessed hitbox.
         if(distance>Math.max(512,Math.max(0,snake.radius||0)*8))return false;
         if(items.length>=MAX_EFFECTS)items.shift();
+        if(wyrm){
+            const {radius,alpha}=WyrmLook.emergence(food,at);
+            items.push({x:food.x,y:food.y,orb:food.orb,radius,alpha,eaterId,eater:snake,at,duration:328});
+            return true;
+        }
         items.push({x:start.x,y:start.y,size:start.size,color:food.color.slice(),eaterId,eater:snake,at,duration:190,
             nx:distance>0?-dy/distance:0,ny:distance>0?dx/distance:0,bend:Math.min(4,distance*.1),glimmer:start.glimmer});
         return true;
     }
     function sample(at=clock()){
-        if(!Appearance.get().foodSuction){clear();return [];}
+        if(Settings.look!=='wyrm'&&!Appearance.get().foodSuction){clear();return [];}
         const visible=[];
         for(let i=items.length-1;i>=0;i--){
             const item=items[i],snake=GameState.snakes.get(item.eaterId),age=at-item.at;
             if(!snake||snake!==item.eater||snake.dead||age>=item.duration){items.splice(i,1);continue;}
+            if(item.orb){
+                const t=Math.max(0,age/item.duration),k=t*t,reach=(43-24*k)*(1-k),angle=snake.ang+snake.fa;
+                visible.push({x:lerp(item.x,snake.x+Math.cos(angle)*reach,k),y:lerp(item.y,snake.y+Math.sin(angle)*reach,k),
+                    orb:item.orb,radius:item.radius*(1-t*k),alpha:item.alpha});
+                continue;
+            }
             const target=mouth(snake);
             if(!target){items.splice(i,1);continue;}
             const t=Math.max(0,age/item.duration),pull=t*t,arc=Math.sin(Math.PI*t)*item.bend;
@@ -1595,6 +1694,23 @@ const HomeSkin = (() => {
     }
     function render(context,width,height,time,q=Appearance.get(),hue=choices[selected].hue,target=null) {
         context.clearRect(0,0,width,height);
+        if(Settings.look==='wyrm'){
+            const curve=geometry(width,height,time),{points,head,radius}=curve;
+            for(let i=0;i<6;i++){
+                const x=width*(.16+i*.136),y=height*(i%2?.22:.78),r=2.5+i*.48;
+                const orb=context.createRadialGradient(x,y,0,x,y,r*70/52),color=WyrmLook.orbs[i];
+                orb.addColorStop(0,rgba(color.map(c=>Math.min(1,c*1.5))));orb.addColorStop(.5,rgba(color));
+                orb.addColorStop(1,rgba(color,0));circle(context,x,y,r*70/52,orb);
+            }
+            for(let i=points.length-1;i>=0;i--){
+                const {x,y}=points[i],base=WyrmLook.colors[0].map(c=>c*WyrmLook.light(i));
+                const bead=context.createRadialGradient(x-radius*.32,y-radius*.48,0,x,y,radius);
+                bead.addColorStop(0,rgba(base));bead.addColorStop(1,rgba(base.map(c=>c*.48)));
+                circle(context,x,y,radius,bead);
+            }
+            WyrmLook.eyes(head,radius/14.5,head.angle,head.angle,0,(x,y,r,c)=>circle(context,x,y,r,rgba(c)));
+            return curve;
+        }
         const curve=geometry(width,height,time,q.concentration),{points,head,radius}=curve;
         const art=prepare(radius,q,hue),bezel=q.style!=='modern',distances=[0];
         for(let i=1;i<points.length;i++)distances[i]=distances[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
@@ -1623,9 +1739,12 @@ const HomeSkin = (() => {
     }
     function refresh() {
         const name=document.getElementById('skin-name');
-        if(name)name.textContent=choices[selected].name;
+        const wyrm=Settings.look==='wyrm';
+        if(name)name.textContent=wyrm?'Arena skin':choices[selected].name;
+        for(const id of ['skin-prev','skin-next'])document.getElementById(id).hidden=wyrm;
+        document.getElementById('game-look').value=Settings.look;
         const current=document.getElementById('home-skin-preview');
-        if(current)current.setAttribute('aria-label',choices[selected].name+' snake colour preview');
+        if(current)current.setAttribute('aria-label',wyrm?'Wyrm arena snake and mobile food preview':choices[selected].name+' snake colour preview');
     }
     function select(delta) {
         if(!Number.isInteger(delta))return;
@@ -1637,6 +1756,10 @@ const HomeSkin = (() => {
         if(bound)return;bound=true;
         document.getElementById('skin-prev')?.addEventListener('click',()=>select(-1));
         document.getElementById('skin-next')?.addEventListener('click',()=>select(1));
+        document.getElementById('game-look').addEventListener('change',event=>{
+            Settings.look=event.target.value==='wyrm'?'wyrm':'bezel';
+            saveSettings();refresh();
+        });
         refresh();
     }
     function draw(time) {
@@ -2673,7 +2796,8 @@ const TeamArena = (() => {
             }
             setup(v){if(v.byteLength<26)throw Error('Short setup');const version=v.getUint8(25),radius=u24(v,3),sector=v.getUint16(8),max=v.getUint16(6);if(!radius||!sector||version<11||version>19){this.status('Unsupported world setup: protocol '+version);return;}
                 ArenaBoundary.setup(v,clock());
-                Object.assign(GameState,{protocol:version,arenaRadius:radius,sectorSize:sector,step:v.byteLength>26?v.getUint8(26):0,tailFollow:clamp(v.getUint16(23)/1000,0,1),turnRate:v.getUint16(19)/1000,speedAngleDivisor:v.getUint8(12)/10});
+                const step=v.byteLength>26?v.getUint8(26):42;
+                Object.assign(GameState,{protocol:version,arenaRadius:radius,sectorSize:sector,step,tailFollow:clamp(v.getUint16(23)/1000,0,1),turnRate:v.getUint16(19)/1000,speedAngleDivisor:v.getUint8(12)/10});
                 this.baseSpeed=v.getUint16(13)/100;this.speedPerScale=v.getUint16(15)/100;GameState.baseSpeed=this.baseSpeed;GameState.speedPerScale=this.speedPerScale;this.configureScore(max);
                 console.info('World setup',version,'radius',radius,'step',GameState.step,'sector',sector);this.status('World initialized. Waiting for player…');
             }
@@ -2682,16 +2806,22 @@ const TeamArena = (() => {
             parseSnake(v){if(v.byteLength<5)throw Error('Short snake ID');const id=v.getUint16(3);if(v.byteLength<=6){TeamArena.forget(id);const old=GameState.snakes.get(id);if(old&&old!==GameState.player)old.removeAt=clock();return;}
                 if(v.byteLength<25)throw Error('Short spawn');const dir=u24(v,5)*TAU/16777215,speed=v.getUint16(12)/1000,fullness=u24(v,14)/16777215,skin=v.getUint8(17),x=u24(v,18)/5,y=u24(v,21)/5;
                 const nameLen=v.getUint8(24);let i=25;if(i+nameLen>=v.byteLength)throw Error('Invalid nickname');const name=utf8.decode(new Uint8Array(v.buffer,v.byteOffset+i,nameLen));i+=nameLen;
-                const custom=v.getUint8(i++);i+=custom;if(GameState.protocol>=12)i++;
+                const custom=v.getUint8(i++);
+                if(i+custom>v.byteLength)throw Error('Invalid skin block');
+                const beads=WyrmLook.pattern(skin,v,i,custom);
+                i+=custom;if(GameState.protocol>=12)i++;
                 if(v.byteLength-i<6||(v.byteLength-i-6)%2)throw Error('Invalid body trail');let bx=u24(v,i)/5,by=u24(v,i+3)/5;i+=6;let heading=dir;const trail=[{x:bx,y:by}];
                 while(i<v.byteLength){if(GameState.protocol>=15&&v.byteLength-i===2){heading=v.getUint16(i)*TAU/65536;bx+=Math.cos(heading)*GameState.step;by+=Math.sin(heading)*GameState.step;i+=2;}else{bx+=(v.getUint8(i++)-127)/2;by+=(v.getUint8(i++)-127)/2;}trail.push({x:bx,y:by});}
                 const body=BodyFrame.spawn(clock(),trail,fullness),snake=new Snake(id,name,skin,x,y,dir,heading,body,speed,u24(v,9)*TAU/16777215,v.getUint8(8)-48);snake.score=this.score(body);
+                snake.beads=beads;snake.skinId=skin;
                 // Match the watch's first-valid-spawn fallback for normalized names.
                 const local=GameState.player?.id===id||(!GameState.player&&(name===this.playerName||!GameState.snakes.size));
                 GameState.snakes.set(id,snake);TeamArena.spawned(snake);if(local){snake.isPlayer=true;snake.name=name||this.playerName;GameState.player=snake;GameState.camera={x,y};clearTimeout(this.deadline);AppUI.startGame();this.status('Playing');console.info('Local spawn',id,name,'body parts',body.count,'nickname match',name===this.playerName);}
             }
             parseMovement(type,v){const modern=GameState.protocol>=15,absolute=type==='+'||type==='=',grow='nN+'.includes(type);if(absolute&&!modern)return;
-                const n=v.byteLength-3-(grow?3:0),self=modern&&('GN'.includes(type)||(absolute&&n===6));let i=3;if(!self&&n<2)throw Error('Short movement ID');const s=self?GameState.player:GameState.snakes.get(v.getUint16(i));if(!self)i+=2;if(!s)return;
+                const n=v.byteLength-3-(grow?3:0);
+                const self=modern ? ('GN'.includes(type)||(absolute&&n===6)) : n===('gn'.includes(type)?4:2);
+                let i=3;if(!self&&n<2)throw Error('Short movement ID');const s=self?GameState.player:GameState.snakes.get(v.getUint16(i));if(!self)i+=2;if(!s)return;
                 const fields=n-(i-3);let dir=s.pointAngle,x,y;
                 if(absolute){if(fields!==6)throw Error('Invalid absolute movement');dir=v.getUint16(i)*TAU/65536;x=v.getUint16(i+2);y=v.getUint16(i+4);}
                 else if(modern){if(!GameState.step||![0,2].includes(fields))throw Error('Invalid modern movement');if(fields===2)dir=v.getUint16(i)*TAU/65536;x=s.targetX+Math.cos(dir)*GameState.step;y=s.targetY+Math.sin(dir)*GameState.step;}
@@ -2708,7 +2838,9 @@ const TeamArena = (() => {
             }
             parseFood(type,v){const n=v.byteLength-3,sectorSize=GameState.sectorSize;let i=3;if(!sectorSize)return;
                 const u=j=>v.getUint8(j),packed=(s,x,y)=>((s<<16)|(x<<8)|y)>>>0;
-                const put=(id,x,y,color,r)=>{if(GameState.food.size>=60000&&!GameState.food.has(id))return;GameState.food.set(id,{x,y,color:FoodPalette.color(color),size:Math.max(.5,r/5)});};
+                const born=clock();
+                const put=(id,x,y,color,r)=>{if(GameState.food.size>=60000&&!GameState.food.has(id))return;GameState.food.set(id,{x,y,color:FoodPalette.color(color),size:Math.max(.5,r/5),
+                    orb:WyrmLook.orbs[(color%42)%10],orbRadius:WyrmLook.foodRadius(r/5),born,growMs:type==='f'?1200:400});};
                 const add=(s,x,y,color,r)=>put(packed(s,x,y),(s>>>8)*sectorSize+x*sectorSize/256,(s&255)*sectorSize+y*sectorSize/256,color,r);
                 const remove=(id,eater=-1)=>{const food=GameState.food.get(id);if(food&&eater>=0)FoodEffects.capture(food,eater,clock());GameState.food.delete(id);};
                 if(type==='w'){if(n!==2)return;for(const [id,f] of GameState.food)if(Math.floor(f.x/sectorSize)===u(i)&&Math.floor(f.y/sectorSize)===u(i+1))remove(id);}
@@ -2947,6 +3079,62 @@ const TeamArena = (() => {
                 gl.bindVertexArray(this.arenaVAO);
                 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
             }
+            renderWyrm(cameraX,cameraY,viewW,viewH,projection) {
+                gl.useProgram(objProgram);
+                gl.uniformMatrix4fv(gl.getUniformLocation(objProgram,'u_matrix'),false,projection);
+                gl.uniform2f(gl.getUniformLocation(objProgram,'u_camera'),cameraX,cameraY);
+                gl.bindVertexArray(this.objVAO);
+                gl.bindBuffer(gl.ARRAY_BUFFER,this.objVBO);
+                const capacity=this.objData.length/this.stride;
+                let count=0;
+                const flush=()=>{
+                    if(count===0)return;
+                    gl.bufferSubData(gl.ARRAY_BUFFER,0,this.objData.subarray(0,count*this.stride));
+                    gl.drawArraysInstanced(gl.TRIANGLES,0,6,count);
+                    count=0;
+                };
+                const visible=(x,y,r)=>r>0&&x+r>=cameraX&&x-r<=cameraX+viewW&&y+r>=cameraY&&y-r<=cameraY+viewH;
+                const add=(x,y,r,color,kind,details=WyrmLook.black)=>{
+                    if(!visible(x,y,r))return;
+                    if(count===capacity)flush();
+                    this.addObject(count++,x,y,r,color,kind,details);
+                };
+                const now=clock(),pellets=FoodEffects.sample(now);
+                for(const food of GameState.food.values()){
+                    if(!visible(food.x,food.y,food.orbRadius*116/52))continue;
+                    const {radius,alpha}=WyrmLook.emergence(food,now);
+                    pellets.push({x:food.x,y:food.y,orb:food.orb,radius,alpha});
+                }
+                for(const p of pellets)add(p.x,p.y,p.radius*116/52,WyrmLook.black,11,[p.alpha,0,0]);
+                flush();
+                gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                for(const p of pellets)add(p.x,p.y,p.radius*70/52,p.orb,12,[p.alpha,0,0]);
+                flush();
+                gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+
+                const drawSnake=snake=>{
+                    if(!snake||snake.dead||snake.lastRender===null)return;
+                    const points=snake.segments,pattern=snake.beads||WyrmLook.presets[0],r=snake.radius;
+                    if(Settings.halo&&(snake.boost||(snake.isPlayer&&GameState.inputs.boost))){
+                        for(let i=points.length-1;i>=0;i-=2){
+                            const p=points[i],color=WyrmLook.colors[pattern[i%pattern.length]];
+                            add(p.x,p.y,r*1.8,color,6,[1/1.8,.28,0]);
+                        }
+                    }
+                    for(let i=points.length-1;i>=0;i--){
+                        const p=points[i],color=WyrmLook.colors[pattern[i%pattern.length]];
+                        add(p.x,p.y,r,color,13,[WyrmLook.light(i),0,0]);
+                    }
+                    const head=snake.visualHead,face=snake.isPlayer&&Settings.quickFace?snake.ang:head.angle;
+                    const gaze=snake.isPlayer&&Settings.localEyes&&mouseActive?
+                        Math.atan2(cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM-head.y,cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM-head.x):snake.wang;
+                    const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
+                    WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14));
+                };
+                for(const snake of GameState.snakes.values())if(!snake.isPlayer)drawSnake(snake);
+                drawSnake(GameState.player);
+                flush();
+            }
             render(cameraX, cameraY, width, height) {
                 if (!this.beginScene(width, height)) return false;
                 gl.viewport(0, 0, width, height);
@@ -2965,6 +3153,11 @@ const TeamArena = (() => {
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
                 this.drawArena(cameraX,cameraY,viewW,viewH);
+                if(Settings.look==='wyrm'){
+                    this.renderWyrm(cameraX,cameraY,viewW,viewH,projMatrix);
+                    this.presentScene();
+                    return true;
+                }
                 const quality=Appearance.get(),bezel=quality.style!=='modern',drawTime=clock();
                 const allSnakes=[...GameState.snakes.values()].sort((a,b)=>Number(a.isPlayer)-Number(b.isPlayer));
                 const capacity=this.objData.length/this.stride;
