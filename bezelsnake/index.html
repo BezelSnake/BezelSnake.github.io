@@ -702,6 +702,7 @@
           <select id="private-mode" class="menu-select" aria-describedby="private-mode-help"><option value="food">Infinite food gen</option><option value="bots">Massive bot gen</option></select></label>
         <details id="private-advanced"><summary>Advanced</summary>
           <label class="menu-setting-row">Glowing pellets<span class="menu-switch"><input type="checkbox" name="pelletGlow"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
+          <label class="menu-setting-row" id="private-cluster-row">Cluster glow<span class="menu-switch"><input type="checkbox" name="clusterGlow"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Wiggling pellets<span class="menu-switch"><input type="checkbox" name="pelletWiggle"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Glimmering pellets<span class="menu-switch"><input type="checkbox" name="pelletGlimmer"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         </details>
@@ -3543,14 +3544,20 @@ const TeamArena = (() => {
                     else add(x,y,radius*70/52,orb,12,[alpha,lift,0]);
                 };
                 if(field && effects.glow) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
-                const padding=48+drift;
+                const clusterLights=field?.clusterGlow ? [] : null;
+                const outerScale=clusterLights ? PrivateFoodField.haloScale : scale;
+                const padding=field ? PrivateFoodField.maxRadius*outerScale+drift : 0;
                 const candidates=field?field.region(cameraX-padding,cameraY-padding,viewW+2*padding,viewH+2*padding):scene.food.values();
                 for(const food of candidates){
-                    if(!visible(food.x,food.y,food.orbRadius*scale+drift))continue;
+                    if(!visible(food.x,food.y,food.orbRadius*outerScale+drift))continue;
                     const {radius,alpha}=WyrmLook.emergence(food,now);
                     const pos=effects?.wiggle?scene.privateArena.pelletPosition(food,now):food;
                     if(field) drawPellet(pos.x,pos.y,food.orb,food.phase,radius,alpha);
                     else pellets.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha});
+                    if(clusterLights){
+                        const strength=field.clusterLevel(food,now)*alpha;
+                        if(strength>.001) clusterLights.push({x:pos.x,y:pos.y,radius,color:field.clusterColors.get(food.orb),strength});
+                    }
                 }
                 if(!effects?.glow && !field){
                     for(const p of pellets)add(p.x,p.y,p.radius*116/52,WyrmLook.black,11,[p.alpha,0,0]);
@@ -3559,6 +3566,12 @@ const TeamArena = (() => {
                 if(!field)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
                 for(const p of pellets) drawPellet(p.x,p.y,p.orb,p.phase,p.radius,p.alpha);
                 flush();
+                if(clusterLights?.length){
+                    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                    const intensity=effects.glow ? .065 : .115;
+                    for(const light of clusterLights) add(light.x,light.y,light.radius*outerScale,light.color,9,[light.strength*intensity,0,0]);
+                    flush();
+                }
                 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
                 const w=scene.privateArena ? WYRM_DEFAULT : Settings.wyrm,snakes=[...scene.snakes.values()].filter(s=>!s.dead&&s.lastRender!==null&&s.segments.length)
@@ -3886,8 +3899,11 @@ const TeamArena = (() => {
 
         // The camera selects buckets to draw. Zooming never removes pellets.
         class PrivateFoodField {
-            constructor() {
+            static maxRadius=24.5;
+            static haloScale=2.85;
+            constructor(clusterGlow=false) {
                 this.cells=new Map();
+                this.clusterGlow=clusterGlow;
                 this.carry=0;
                 this.age=0;
                 this.seed=Math.floor(Math.random()*0x7fffffff);
@@ -3896,6 +3912,7 @@ const TeamArena = (() => {
                     const peak=Math.max(...rgb);
                     return [rgb,rgb.map(c=>(c/peak)**2.6)];
                 }));
+                if(clusterGlow) this.clusterColors=new Map([...this.glowHues].map(([orb,hue])=>[orb,hue.map(c=>.36+.64*c)]));
             }
             cellKey(x,y) { return Math.floor(y/256)*1024+Math.floor(x/256); }
             add(id,f) {
@@ -3903,12 +3920,36 @@ const TeamArena = (() => {
                 let cell=this.cells.get(key);
                 if (cell?.size>=220 || GameState.food.size>=64000) return;
                 if (!cell) { cell=new Map(); this.cells.set(key,cell); }
+                if(this.clusterGlow) {
+                    f.neighbourWeight=f.glowFrom=0;
+                    f.glowAt=f.born;
+                    this.updateNeighbours(f,1,f.born);
+                }
                 cell.set(id,f); GameState.food.set(id,f);
             }
-            remove(id,f) {
+            remove(id,f,now) {
                 const key=this.cellKey(f.x,f.y),cell=this.cells.get(key);
                 cell.delete(id); if (!cell.size) this.cells.delete(key);
                 GameState.food.delete(id);
+                if(this.clusterGlow) this.updateNeighbours(f,-1,now);
+            }
+            clusterLevel(f,now) {
+                const target=clamp((f.neighbourWeight-1)/2.6,0,1);
+                return lerp(f.glowFrom,target,clamp((now-f.glowAt)/280,0,1));
+            }
+            updateNeighbours(f,direction,now) {
+                // One neighbour alone contributes at most one. Only tight groups light up.
+                const reach=1.4*(f.orbRadius+PrivateFoodField.maxRadius);
+                for(const other of this.region(f.x-reach,f.y-reach,2*reach,2*reach)){
+                    const range=1.4*(f.orbRadius+other.orbRadius);
+                    const d2=(f.x-other.x)**2+(f.y-other.y)**2;
+                    if(d2>=range*range) continue;
+                    const weight=Math.min(1,1.8*(1-d2/(range*range)));
+                    other.glowFrom=this.clusterLevel(other,now);
+                    other.glowAt=now;
+                    other.neighbourWeight=Math.max(0,other.neighbourWeight+direction*weight);
+                    if(direction>0) f.neighbourWeight+=weight;
+                }
             }
             *region(x,y,w,h) {
                 const left=Math.max(0,Math.floor(x/256)),top=Math.max(0,Math.floor(y/256));
@@ -3921,7 +3962,8 @@ const TeamArena = (() => {
             crowded(x,y,radius,limit) {
                 let neighbours=0;
                 for(const f of this.region(x-radius,y-radius,2*radius,2*radius)) {
-                    if((f.x-x)**2+(f.y-y)**2<=radius*radius && ++neighbours>=limit) return true;
+                    const d2=(f.x-x)**2+(f.y-y)**2;
+                    if(d2<6*6 || (d2<=radius*radius && ++neighbours>=limit)) return true;
                 }
                 return false;
             }
@@ -3958,8 +4000,12 @@ const TeamArena = (() => {
                         for (const [key,cell] of this.cells) {
                             const x=(key%1024)*256+128,y=Math.floor(key/1024)*256+128;
                             if(Math.abs(x-camera.x)<=halfW*margin+384 && Math.abs(y-camera.y)<=halfH*margin+384) continue;
-                            for(const id of cell.keys()) GameState.food.delete(id);
-                            this.cells.delete(key);
+                            if(this.clusterGlow){
+                                for(const f of cell.values()) this.remove(f.id,f,now);
+                            }else{
+                                for(const id of cell.keys()) GameState.food.delete(id);
+                                this.cells.delete(key);
+                            }
                             if(GameState.food.size<56000) break;
                         }
                         if(GameState.food.size<62000) break;
@@ -3974,7 +4020,7 @@ const TeamArena = (() => {
                 this.carry+=ms*.001*rate;
                 const count=Math.floor(this.carry);
                 this.carry-=count;
-                const clearance=this.pickupRadius(p)+5;
+                const clearance=this.pickupRadius(p)+9;
                 for(let i=0;i<count;i++) {
                     const x=camera.x+(2*Math.random()-1)*halfW,y=camera.y+(2*Math.random()-1)*halfH;
                     const rich=this.richness(x,y);
@@ -3982,9 +4028,10 @@ const TeamArena = (() => {
                     const limit=1+Math.floor(5*rich);
                     const drops=Math.random()<rich*.15*ramp?2:1;
                     for(let j=0;j<drops;j++) {
-                        const px=j?x+(Math.random()-.5)*60:x,py=j?y+(Math.random()-.5)*60:y;
-                        if(this.crowded(px,py,44,limit)||this.besideBody(p,px,py,clearance)) continue;
-                        arena.addFood(px,py,9+10*Math.random(),Math.floor(Math.random()*10),now,20.5-4*Math.random()**4);
+                        const px=j?x+(Math.random()-.5)*65:x,py=j?y+(Math.random()-.5)*65:y;
+                        if(this.crowded(px,py,46.5,limit)||this.besideBody(p,px,py,clearance)) continue;
+                        const radius=lerp(20.5,PrivateFoodField.maxRadius,Math.sqrt(Math.random()));
+                        arena.addFood(px,py,9+10*Math.random(),Math.floor(Math.random()*10),now,radius);
                     }
                 }
             }
@@ -3995,7 +4042,7 @@ const TeamArena = (() => {
             constructor(size, mode, background, pelletEffects={}) {
                 this.mode = mode;
                 this.pelletEffects=pelletEffects;
-                this.field=mode==='food'?new PrivateFoodField():null;
+                this.field=mode==='food'?new PrivateFoodField(pelletEffects.clusterGlow):null;
                 this.radius = {large:25500, normal:21600*.98, small:7000, dome:3450}[size];
                 this.rimColor = size === 'dome' ? [.42,.88,.38] : [.84,.28,.27];
                 this.background = background;
@@ -4164,7 +4211,7 @@ const TeamArena = (() => {
                     s.fam+=this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))]*f.size**2*25/7845;
                     s.syncLength();
                     FoodEffects.capture(f,s.id,now);
-                    if(this.field)this.field.remove(f.id,f); else GameState.food.delete(f.id);
+                    if(this.field)this.field.remove(f.id,f,now); else GameState.food.delete(f.id);
                 }
                 s.score=this.score(s);
             }
@@ -4502,6 +4549,7 @@ const TeamArena = (() => {
             }
             function refresh() {
                 const bots=mode.value==='bots';
+                $('private-cluster-row').hidden=bots;
                 for (const option of size.options) option.disabled=bots && option.value!=='large';
                 if (bots) size.value='large';
                 $('private-size-help').textContent=bots?'Giant bots need a Large arena.':'Choose the scale of your arena.';
@@ -4524,7 +4572,8 @@ const TeamArena = (() => {
                 e.preventDefault();
                 if (!dialog.open || network.ws || GameState.player) return;
                 const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value,{
-                    glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked
+                    glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked,
+                    clusterGlow:mode.value==='food' && form.elements.clusterGlow.checked
                 });
                 dialog.close(); arena.start();
             };
