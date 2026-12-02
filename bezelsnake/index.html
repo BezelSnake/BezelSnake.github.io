@@ -356,32 +356,52 @@
   font-weight: 650; line-height: 26px; letter-spacing: -.02em;
 }
 #menu-overlay .home-skin { min-width: 0; padding-top: 23px; text-align: center; }
-#menu-overlay .home-skin-stage {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center; margin: 12px -18px 0; height: 144px;
+#menu-overlay .home-skin-stage { margin-top: 12px; height: 144px; }
+#menu-overlay #home-skin-preview { display: block; width: 100%; height: 144px; }
+#edit-skin { min-width: 120px; }
+#menu-overlay:has(#skin-studio[open]) { background: transparent; }
+#menu-overlay:has(#skin-studio[open]) .menu-shell > :not(#skin-studio) { visibility: hidden; }
+#skin-studio { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; overflow: hidden; border: 0; color: #fff;
+  background: transparent; padding: max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
+#skin-studio::backdrop { background: #08090e42; }
+#skin-studio[open] { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); place-items: center; }
+.studio-layout { width: min(100%,680px); height: min(100%,760px); min-height: 0;
+  display: grid; min-width: 0; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto auto; gap: clamp(6px,2.3dvh,22px); }
+.studio-layout header,.studio-label,.studio-input,.studio-row { display: flex; align-items: center; }
+.studio-layout header,.studio-label { justify-content: space-between; gap: 12px; }
+.studio-layout h2,.studio-label { text-shadow: 0 1px 4px black,0 1px 8px black; }
+.studio-layout h2 { font-size: clamp(20px,3vw,30px); letter-spacing: -.035em; margin: 0; }
+#menu-overlay #studio-done { background: var(--menu-lime); color: #152205; border: none; padding-inline: 22px; }
+#studio-snake { align-self: center; width: 100%; height: 100%; max-height: 250px; min-height: 0; }
+#studio-palette { --tile: min(calc((90vw - 24px) / 11),7.55dvh,51px); display: grid; gap: clamp(2px,.9dvh,8px); }
+.studio-row { justify-content: center; gap: min(1vw,9px); }
+.studio-row button { cursor: pointer; display: grid; place-items: center; gap: 2px; padding: 0; border: none;
+  background: transparent; color: white; font: 600 11px/1.1 ui-monospace,monospace; }
+.studio-row i { width: var(--tile); height: var(--tile); border-radius: 50%; transform: scaleX(-1); background-image: var(--studio-atlas);
+  background-size: 700% 700%; opacity: .84; box-shadow: inset 0 0 0 1px #ffffff17; }
+.studio-row span { padding: 1px 3px; border-radius: 3px; background: #0c1019b8; }
+.studio-row button:hover i,.studio-row button:focus-visible i { opacity: 1; outline: 2px solid white; outline-offset: 1px; }
+.studio-row button:active i { transform: scale(-.92,.92); }
+.studio-row button:disabled { opacity: .5; cursor: default; }
+.studio-controls { padding: 11px 15px 7px; background: #14141dea; border: 1px solid #ffffff24; border-radius: 12px; }
+.studio-label { margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+#studio-count { color: #c9c6d4; font: 12px ui-monospace,monospace; }
+.studio-input { gap: 8px; }
+#studio-code { flex: 1; min-width: 0; background: #090910; border: 1px solid #535063; border-radius: 7px; padding: 9px;
+  color: white; font: 16px ui-monospace,monospace; }
+#studio-code[aria-invalid=true] { border-color: #f09a90; }
+#studio-feedback { color: #efc7ac; min-height: 1.2em; padding-top: 3px; font-size: 12px; }
+@media (max-height: 470px) and (min-aspect-ratio: 13/10) {
+  .studio-layout { gap: 3px; }
+  #studio-palette { --tile: min(5.8dvh,29px); gap: 1px; }
+  .studio-row { gap: 6px; }
+  .studio-row button { gap: 0; }
+  .studio-row span { font-size: 9px; }
+  .studio-controls { padding: 4px 10px; }
+  #menu-overlay #studio-done { min-height: 32px; padding-block: 4px; }
 }
-#menu-overlay #home-skin-preview { grid-column: 2; grid-row: 1; display: block; width: 100%; height: 144px; }
-#menu-overlay .home-skin-arrow {
-  grid-row: 1; width: 44px; height: 44px;
-  display: grid; place-items: center; padding: 0; border: 1px solid transparent;
-  border-radius: 8px; background: transparent; color: #bcb8cc; cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s;
-}
-#menu-overlay .home-skin-prev { grid-column: 1; }
-#menu-overlay .home-skin-next { grid-column: 3; }
-#menu-overlay .home-skin-arrow:hover { color: #f5f2fb; border-color: #373243; background: #ffffff06; }
-#menu-overlay .home-skin-arrow:active { background: #ffffff0d; }
-#menu-overlay .home-skin-name { margin: 0; color: #e5e0ef; font-size: 14px; font-weight: 600; }
-#arena-builder { padding: 14px 0 20px; }
-#arena-builder summary { cursor: pointer; font-weight: 650; }
-#arena-palette { display: grid; grid-template-columns: repeat(auto-fill,minmax(32px,1fr)); gap: 6px; margin: 14px 0; }
-#arena-palette button { cursor: pointer; background: var(--swatch); border: 2px solid transparent; border-radius: 7px; min-height: 32px; }
-#arena-palette button[aria-pressed=true] { outline: 2px solid white; outline-offset: 1px; border-color: #161723; }
-#arena-stripes { display: flex; height: 13px; overflow: hidden; border-radius: 7px; background: #202433; margin: 12px 0; }
-.arena-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.arena-actions input { width: 5em; border-radius: 6px; padding: 5px; }
-#menu-overlay .home-skin-arrow[hidden] { display: none; }
-#menu-overlay .home-skin-note { margin: 4px 0 0; color: #8d879e; font-size: 12px; }
+
 #menu-overlay .home-join {
   min-width: 0; padding: 22px 23px 18px; border: 1px solid #35303f;
   border-radius: 12px; background: var(--menu-panel); box-shadow: 0 12px 32px #00000015;
@@ -455,7 +475,7 @@
 #menu-overlay .menu-footer { border-top: 0; padding-top: 0; gap: 14px 24px; color: #938ba2; font-size: 12px; }
 #menu-overlay .menu-control-key { border-color: #393142; border-radius: 4px; background: #17131f; color: #b5acbe; font-size: 11px; }
 #menu-overlay .menu-settings-page { padding-top: 16px; }
-#menu-overlay .menu-button:focus-visible, #menu-overlay .home-skin-arrow:focus-visible { outline-color: var(--menu-lime); }
+#menu-overlay .menu-button:focus-visible { outline-color: var(--menu-lime); }
 
 @media (max-width: 1100px) and (min-width: 961px) {
   #menu-overlay .home-grid { grid-template-columns: minmax(0, 1fr) 310px minmax(0, 1fr); column-gap: 28px; }
@@ -492,7 +512,6 @@
   #menu-overlay .home-label-line > span { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #menu-overlay .home-skin-arrow { transition: none; }
 }
 
 
@@ -631,22 +650,15 @@
 
       <div class="home-grid">
         <section class="home-skin" aria-labelledby="home-skin-title">
-          <h2 id="home-skin-title" class="home-section-heading">Skin</h2>
+          <h2 id="home-skin-title" class="home-section-heading">Your snake</h2>
           <div class="home-skin-stage">
             <canvas id="home-skin-preview" aria-label="Preview of your selected snake skin"></canvas>
-            <button id="skin-prev" class="home-skin-arrow home-skin-prev" type="button" aria-label="Previous skin">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
-            </button>
-            <button id="skin-next" class="home-skin-arrow home-skin-next" type="button" aria-label="Next skin">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>
-            </button>
           </div>
-          <p id="skin-name" class="home-skin-name" aria-live="polite">Ember</p>
-          <p class="home-skin-note">Your view only</p>
+          <button id="edit-skin" class="menu-button" type="button" aria-haspopup="dialog" aria-controls="skin-studio">Edit skin</button>
         </section>
 
         <section class="menu-join-card home-join" aria-labelledby="quick-access-title">
-          <h2 id="quick-access-title" class="home-section-heading">Quick access</h2>
+          <h2 id="quick-access-title" class="home-section-heading">Join a server</h2>
           <form id="join-form" class="menu-join-form" novalidate>
             <div class="menu-field">
               <label for="input-name">Nickname</label>
@@ -689,6 +701,19 @@
       </div>
     </section>
 
+    <dialog id="skin-studio" aria-labelledby="studio-title">
+      <div class="studio-layout">
+        <header><h2 id="studio-title">Edit skin</h2><button class="menu-button" id="studio-done" type="button" autofocus>Done</button></header>
+        <canvas id="studio-snake" role="img" aria-label="Your skin pattern, from head to tail"></canvas>
+        <div id="studio-palette" role="group" aria-label="Server colours"></div>
+        <div class="studio-controls">
+          <div class="studio-label"><label for="studio-code">Skin code</label><output id="studio-count"></output></div>
+          <div class="studio-input"><input id="studio-code" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Type or paste a skin code" aria-describedby="studio-feedback">
+            <button class="menu-button" id="studio-delete" type="button" aria-label="Delete last bead">⌫ <span>Delete</span></button></div>
+          <div id="studio-feedback" role="status"></div>
+        </div>
+      </div>
+    </dialog>
     <dialog id="private-dialog" aria-labelledby="private-title">
       <form id="private-form">
         <button id="private-close" class="menu-button" type="button" aria-label="Close private server setup">×</button>
@@ -706,6 +731,8 @@
           <label class="menu-setting-row">Wiggling pellets<span class="menu-switch"><input type="checkbox" name="pelletWiggle"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Glimmering pellets<span class="menu-switch"><input type="checkbox" name="pelletGlimmer"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         </details>
+        <label class="private-row" for="private-quick-face"><span><strong>Responsive head</strong><span class="menu-setting-help">Turn the face with your current heading.</span></span>
+          <span class="menu-switch"><input id="private-quick-face" name="quickFace" type="checkbox"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         <aside><strong>Behind the idea</strong><p>Inspired by Smash’s Slither.io private server runs. Try a field of glowing food or take on four giant snakes.</p>
           <a href="https://www.youtube.com/channel/UC_qVvdPdMIZDEc6zdj06ilA" target="_blank" rel="noopener noreferrer">Explore Smash’s YouTube channel ↗</a></aside>
         <button class="menu-play" type="submit">▶ &nbsp;Play</button>
@@ -745,10 +772,6 @@
       </div>
       <div class="menu-settings-card menu-appearance-card">
         <h2 class="menu-section-label">APPEARANCE</h2>
-        <label class="menu-setting-row" for="setting-halo">
-          <span class="menu-setting-text"><strong>Boost effect</strong><span id="setting-halo-help" class="menu-setting-help">Show the selected skin’s boost effect. High and Max use BezelSnake’s boost finish.</span></span>
-          <span class="menu-switch"><input id="setting-halo" type="checkbox" checked aria-describedby="setting-halo-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
-        </label>
         <label class="menu-setting-row" for="setting-quick-face">
           <span class="menu-setting-text"><strong>Responsive face</strong><span id="setting-quick-face-help" class="menu-setting-help">Follow the snake’s current heading with less visual smoothing.</span></span>
           <span class="menu-switch"><input id="setting-quick-face" type="checkbox" aria-describedby="setting-quick-face-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
@@ -825,67 +848,7 @@
 
       <div class="menu-settings-card menu-quality-card">
         <h2 class="menu-section-label">SKIN QUALITY</h2>
-        <div class="quality-preset-row"><label for="game-look">Game look</label>
-          <select id="game-look" class="menu-select"><option value="bezel">Iconic BezelSnake</option><option value="wyrm">Wyrm</option></select>
-        </div>
-        <div id="bezel-controls">
-        <div class="quality-preset-row">
-          <div><label for="setting-skin-preset">Presets</label><p class="menu-setting-help">Choose a look, then tune the details.</p></div>
-          <select id="setting-skin-preset" class="menu-select"><option value="low" selected>Low</option><option value="medium">Medium</option><option value="high">High</option><option value="max">Max</option><option value="custom">Custom</option></select>
-        </div>
-        <div class="quality-preset-row">
-          <div><label for="quality-style">Body finish</label><p class="menu-setting-help">Tune the skin’s finish without changing its shape.</p></div>
-          <select id="quality-style" class="menu-select"><option value="modern">Current</option><option value="bezel-shaded">Bezel shading</option><option value="bezel">BezelSnake</option></select>
-        </div>
-        <p id="skin-tier-help" class="menu-setting-help">Low keeps wider rings and lighter shading.</p>
-        <div class="quality-controls">
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-concentration">Segment concentration</label><output id="quality-concentration-value" for="quality-concentration"></output></div>
-            <p id="quality-concentration-help" class="menu-setting-help">More, thinner rings along the same snake length.</p>
-            <input id="quality-concentration" type="range" min="1" max="6" step="0.1" value="1" aria-describedby="quality-concentration-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-shading">Shading</label><output id="quality-shading-value" for="quality-shading"></output></div>
-            <p id="quality-shading-help" class="menu-setting-help">Depth and gentle lighting on each segment.</p>
-            <input id="quality-shading" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-shading-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-shine">Shine</label><output id="quality-shine-value" for="quality-shine"></output></div>
-            <p id="quality-shine-help" class="menu-setting-help">A subtle highlight from the upper left.</p>
-            <input id="quality-shine" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-shine-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-shadow">Cast shadow</label><output id="quality-shadow-value" for="quality-shadow"></output></div>
-            <p id="quality-shadow-help" class="menu-setting-help">A cast shadow beneath the snake, matched to its body finish.</p>
-            <input id="quality-shadow" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-shadow-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-outline">Black outline</label><output id="quality-outline-value" for="quality-outline"></output></div>
-            <p id="quality-outline-help" class="menu-setting-help">Thin black edging around the segments.</p>
-            <input id="quality-outline" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-outline-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-foodGlow">Food glow</label><output id="quality-foodGlow-value" for="quality-foodGlow"></output></div>
-            <p id="quality-foodGlow-help" class="menu-setting-help">A soft glow around each pellet.</p>
-            <input id="quality-foodGlow" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-foodGlow-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-foodPulse">Food pulse</label><output id="quality-foodPulse-value" for="quality-foodPulse"></output></div>
-            <p id="quality-foodPulse-help" class="menu-setting-help">A gentle pulse in pellet size.</p>
-            <input id="quality-foodPulse" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-foodPulse-help">
-          </div>
-          <div class="quality-control">
-            <div class="quality-control-title"><label for="quality-foodWiggle">Food wiggle</label><output id="quality-foodWiggle-value" for="quality-foodWiggle"></output></div>
-            <p id="quality-foodWiggle-help" class="menu-setting-help">Small movements around each pellet.</p>
-            <input id="quality-foodWiggle" type="range" min="0" max="1" step="0.05" value="0" aria-describedby="quality-foodWiggle-help">
-          </div>
-        </div>
-        <label class="menu-setting-row menu-setting-last" for="quality-foodSuction">
-          <span class="menu-setting-text"><strong>Food suction</strong><span id="quality-foodSuction-help" class="menu-setting-help">Eaten food draws into the mouth and becomes smaller as it gets closer.</span></span>
-          <span class="menu-switch"><input id="quality-foodSuction" type="checkbox" aria-describedby="quality-foodSuction-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
-        </label>
-        </div>
-        <div id="wyrm-controls" hidden>
+        <div id="wyrm-controls">
           <div class="quality-preset-row"><label for="wyrm-mode">Snake rendering</label>
             <select id="wyrm-mode" class="menu-select"><option value="texture">Texture</option><option value="solid">Solid</option><option value="flat">Flat</option><option value="skinless">Skinless</option></select>
           </div>
@@ -895,22 +858,13 @@
           <div class="quality-control"><div class="quality-control-title"><label for="wyrm-strength">Boost strength</label><output id="wyrm-strength-value" for="wyrm-strength"></output></div><input id="wyrm-strength" type="range" min="0.25" max="3" step="0.05"></div>
           <div class="quality-preset-row"><label for="wyrm-scope">Show boost on</label><select id="wyrm-scope" class="menu-select"><option value="all">All snakes</option><option value="mine">My snake only</option></select></div>
         </div>
-        <details id="arena-builder">
-          <summary>Build an arena skin</summary>
-          <p class="menu-setting-help">Add stripes from head to tail. The pattern repeats and is sent to the server when you join.</p>
-          <div id="arena-palette" role="group" aria-label="Arena colours"></div>
-          <div class="arena-actions"><label>Stripe length <input id="arena-count" type="number" min="1" max="255" value="4"></label><button id="arena-add" class="menu-button" type="button">Add stripe</button></div>
-          <div id="arena-stripes" aria-label="Skin pattern"></div>
-          <p class="menu-setting-help" role="status" id="arena-status"></p>
-          <div class="arena-actions"><button id="arena-undo" class="menu-button" type="button">Remove last stripe</button><button id="arena-clear" class="menu-button" type="button">Use default skin</button></div>
-        </details>
         <figure class="quality-preview">
           <div class="quality-preview-heading"><span>LIVE PREVIEW</span><span id="skin-preview-preset">Low</span></div>
-          <canvas id="skin-preview" width="640" height="220" role="img" aria-label="Animated red BezelSnake and food, previewing the selected skin quality">Red BezelSnake preview.</canvas>
+          <canvas id="skin-preview" width="640" height="220" role="img" aria-label="Snake and food preview">Snake and food preview.</canvas>
           <figcaption>Move over the preview to aim its eyes. Watch for a short boost.</figcaption>
         </figure>
       </div>
-      <div class="menu-settings-actions"><button id="btn-reset-settings" class="menu-button" type="button">Reset to defaults</button><span class="menu-setting-help">Keeps your game look and arena skin.</span></div>
+      <div class="menu-settings-actions"><button id="btn-reset-settings" class="menu-button" type="button">Reset to defaults</button><span class="menu-setting-help">Keeps your saved skin.</span></div>
     </section>
 
     <footer class="menu-footer" aria-label="Game controls">
@@ -964,34 +918,21 @@
         }
         const DEFAULT_SETTINGS = Object.freeze({
             wyrm:WYRM_DEFAULT, background:'hex',
-            quickFace: true, localEyes: true, rawInput: true, halo: true, look: 'bezel',
-            diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'auto', skinPreset: 'low', skinQuality: null, skinQualityVersion: 2, foodEffectsVersion: 1
+            quickFace: true, localEyes: true, rawInput: true,
+            diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'auto'
         });
         function readSettings(){
         const Settings = { ...DEFAULT_SETTINGS };
         try {
             const saved = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || 'null');
             if (saved && typeof saved === 'object') {
-                if (saved.look === 'wyrm') Settings.look = 'wyrm';
                 if (['light','classic'].includes(saved.background)) Settings.background=saved.background;
                 Settings.wyrm=wyrmPreferences(saved.wyrm??{boost:saved.halo});
-                Settings.foodEffectsVersion = Number.isInteger(saved.foodEffectsVersion) && saved.foodEffectsVersion >= 1 ? 1 : 0;
-                for (const key of ['quickFace', 'localEyes', 'rawInput', 'halo', 'diagnostics', 'lowLatency']) {
+                for (const key of ['quickFace', 'localEyes', 'rawInput', 'diagnostics', 'lowLatency']) {
                     if (typeof saved[key] === 'boolean') Settings[key] = saved[key];
                 }
                 if (Number.isFinite(saved.zoom)) Settings.zoom = Math.min(1.65, Math.max(0.42, saved.zoom));
                 if (['auto', 'on', 'off'].includes(saved.connectionTiming)) Settings.connectionTiming = saved.connectionTiming;
-                if (saved.skinQualityVersion === 2) {
-                    if (['low','medium','high','max','custom'].includes(saved.skinPreset)) Settings.skinPreset = saved.skinPreset;
-                } else {
-                    // The previous top tier is now Medium. Preserve an older Average as Custom.
-                    if (saved.skinPreset === 'high') Settings.skinPreset = 'medium';
-                    else if (saved.skinPreset === 'average') {
-                        Settings.skinPreset = 'custom';
-                        Settings.skinQuality = {style:'modern',concentration:2,shading:.55,shine:.18,shadow:.35,outline:.30,foodGlow:.40,foodPulse:.28,foodWiggle:.25,foodSuction:true};
-                    } else if (['low','custom'].includes(saved.skinPreset)) Settings.skinPreset = saved.skinPreset;
-                }
-                if (saved.skinQuality && typeof saved.skinQuality === 'object' && !Array.isArray(saved.skinQuality)) Settings.skinQuality = saved.skinQuality;
             }
         } catch {}
         return Settings;
@@ -1111,7 +1052,7 @@
         }`;
 
         // FIXED: Object shader now subtracts u_camera
-        // Appearance only: BezelSnake band colours, shadows, head shading and eyes.
+        // Instanced arena sprites share a single quad and a material index.
         const vsObj = `#version 300 es
         in vec2 a_position; in vec2 a_offset; in float a_size; in vec3 a_color;
         in float a_kind; in vec3 a_color2;
@@ -1126,100 +1067,16 @@
         const fsObj = `#version 300 es
         precision highp float;
         in vec2 v_uv; in vec3 v_color; in vec3 v_color2;
-        // shading, shine, physical outline width, style (0 current, 1 shaded, 2 website)
-        uniform vec4 u_skin;
         uniform sampler2D u_beads;
         uniform float u_beadsReady;
         flat in float v_kind; flat in float v_size; out vec4 outColor;
-        vec3 hsl(float h,float s,float l){
-            vec3 c=clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
-            return l+(c-.5)*(1.0-abs(2.0*l-1.0))*s;
-        }
-        vec4 boostStop(int i,float hue){
-            if(i<=1||i>=11)return vec4(0.0);
-            if(i<=4)return vec4(hsl(hue,1.0,.78),1.0);
-            if(i==5)return vec4(hsl(hue,1.0,.62),.35);
-            if(i==6)return vec4(hsl(hue,1.0,.55),.14);
-            if(i==7)return vec4(hsl(hue,.98,.50),.05);
-            if(i==8)return vec4(hsl(hue,.95,.46),.02);
-            if(i==9)return vec4(hsl(hue,.92,.44),.008);
-            return vec4(hsl(hue,.88,.42),.002);
-        }
-        vec4 bezelBoost(float d,float b,float hue){
-            float f=1.0-b;
-            float stops[12]=float[12](0.0,b*.98,b*.995,b,b*1.025,b+f*.06,b+f*.14,b+f*.28,b+f*.48,b+f*.72,b+f*.90,1.0);
-            // Canvas sorts gradient stops by position. Keep that behavior even for giant snakes.
-            int left=0,right=11;float lo=-1.0,hi=2.0;
-            for(int i=0;i<12;i++){
-                float at=clamp(stops[i],0.0,1.0);
-                if(at<=d&&at>=lo){left=i;lo=at;}
-                if(at>d&&at<hi){right=i;hi=at;}
-            }
-            vec4 a=boostStop(left,hue),z=boostStop(right,hue);
-            float t=clamp((d-lo)/max(.000001,hi-lo),0.0,1.0);
-            return mix(a,z,t);
-        }
         void main(){
             float d=length(v_uv),aa=max(fwidth(d),.001);
             float coverage=1.0-smoothstep(1.0-aa,1.0+aa,d);
             if(coverage<=0.0)discard;
             vec3 rgb=v_color;float alpha=coverage;
-            if(v_kind<.5){
-                rgb=mix(v_color,v_color*.5,smoothstep(.8,1.0,d));
-                rgb=mix(rgb,vec3(0.0),smoothstep(.95,1.0,d)*.8);
-            }else if(v_kind<1.5){
-                // Max copies the website's flat HSL band fills; their depth comes from layering and shadows.
-                if(u_skin.w<1.5){
-                    vec3 normal=vec3(v_uv,sqrt(max(0.0,1.0-dot(v_uv,v_uv))));
-                    float light=max(0.0,dot(normal,normalize(vec3(-.45,-.60,.80))));
-                    rgb*=mix(1.0,.52+.52*light,u_skin.x);
-                    if(u_skin.w<.5)rgb+=vec3(pow(max(0.0,dot(normal,normalize(vec3(-.35,-.45,1.0)))),32.0)*u_skin.y*.65);
-                }
-                // A dark, thin inset contour preserves the existing body's outer radius.
-                if(u_skin.z>0.0){
-                    float edge=1.0-u_skin.z/max(1.0,v_size);
-                    rgb=mix(rgb,vec3(0.0),smoothstep(edge-aa,edge+aa,d)*(u_skin.w>1.5?.75:.90));
-                }
-            }else if(v_kind<2.5){
-                // The website's offset radial head gradient, unchanged in High and Max.
-                vec2 center=vec2(-.3,-.3),q=v_uv-center;
-                float grad=clamp((dot(q,center)+sqrt(max(0.0,dot(q,center)*dot(q,center)+dot(q,q)*(1.0-dot(center,center)))))/(1.0-dot(center,center)),0.0,1.0);
-                rgb=mix(v_color,v_color2,grad*(u_skin.w>.5?u_skin.x:1.0));
-                if(u_skin.w<.5){
-                    vec3 normal=vec3(v_uv,sqrt(max(0.0,1.0-dot(v_uv,v_uv))));
-                    float light=max(0.0,dot(normal,normalize(vec3(-.45,-.60,.80))));
-                    rgb*=mix(1.0,.68+.40*light,u_skin.x);
-                    rgb+=vec3(pow(max(0.0,dot(normal,normalize(vec3(-.35,-.45,1.0)))),38.0)*u_skin.y*.55);
-                }
-                if(u_skin.z>0.0){
-                    float edge=1.0-u_skin.z/max(1.0,v_size);
-                    rgb=mix(rgb,vec3(0.0),smoothstep(edge-aa,edge+aa,d)*(u_skin.w>1.5?.75:.90));
-                }
-            }else if(v_kind<3.5){
-                float edge=max(0.0,1.0-2.0/v_size);
-                rgb=mix(vec3(1.0),vec3(0.0),smoothstep(edge-aa,edge+aa,d));
-            }else if(v_kind<4.5){
-                rgb=vec3(0.0);
-            }else if(v_kind<5.5){
-                // Reference offset cast shadow: radius + 1, (2,3) offset, alpha .5 at full strength.
-                rgb=vec3(0.0);alpha*=v_color2.x;
-            }else if(v_kind<6.5){
-                // Existing generic boost remains only in the Low/Medium finish.
-                float inner=v_color2.x;
-                float fade=clamp((d-inner)/max(.001,1.0-inner),0.0,1.0);
-                alpha*=smoothstep(inner-.025,inner,d)*pow(1.0-fade,4.0)*v_color2.y;
-            }else if(v_kind<7.5){
-                rgb=vec3(0.0);alpha*=pow(max(0.0,1.0-d*d),2.0)*v_color2.x;
-            }else if(v_kind<8.5){
-                // Food keeps the same flat core and soft edge as ordinary pellets.
-                rgb=mix(v_color,v_color*.5,smoothstep(.8,1.0,d));
-                rgb=mix(rgb,vec3(0.0),smoothstep(.95,1.0,d)*.8);
-            }else if(v_kind<9.5){
+            if(v_kind<9.5){
                 alpha*=pow(max(0.0,1.0-d*d),3.0)*v_color2.x;
-            }else if(v_kind<10.5){
-                // Supplied website's complete 12-stop radial boost texture and alpha envelope.
-                vec4 glow=bezelBoost(d,v_color2.x,v_color2.z);
-                rgb=glow.rgb;alpha*=glow.a*v_color2.y;
             }else if(v_kind<11.5){
                 // Mobile food casts a dark skirt underneath the bright orb.
                 float skirt=clamp((1.0-d)*2.8,0.0,1.0);
@@ -1397,90 +1254,6 @@ const ServerTiming = (() => {
     return { normalizeKey, select, rememberFailure };
 })();
 
-// Drawing preferences only. These values never alter game physics or server state.
-const Appearance = (() => {
-    const STYLES = Object.freeze(['modern','bezel-shaded','bezel']);
-    const PRESETS = Object.freeze({
-        low: Object.freeze({style:'modern',concentration:1,shading:.18,shine:.08,shadow:.20,outline:.75,foodGlow:0,foodPulse:0,foodWiggle:0,foodSuction:true}),
-        medium: Object.freeze({style:'modern',concentration:3,shading:1,shine:.45,shadow:.65,outline:.45,foodGlow:.80,foodPulse:.65,foodWiggle:.65,foodSuction:true}),
-        high: Object.freeze({style:'bezel-shaded',concentration:3,shading:1,shine:0,shadow:1,outline:.45,foodGlow:.80,foodPulse:.65,foodWiggle:.65,foodSuction:true}),
-        max: Object.freeze({style:'bezel',concentration:6,shading:1,shine:0,shadow:1,outline:.60,foodGlow:.80,foodPulse:.65,foodWiggle:.65,foodSuction:true})
-    });
-    const RANGES = Object.freeze(Object.fromEntries(Object.keys(PRESETS.low).filter(k=>k!=='foodSuction'&&k!=='style')
-        .map(k=>[k,Object.freeze(k==='concentration'?[1,6]:[0,1])])));
-    function normalize(raw) {
-        const source=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
-        const result={style:STYLES.includes(source.style)?source.style:'modern'};
-        for(const [key,[min,max]] of Object.entries(RANGES))
-            result[key]=Number.isFinite(source[key])?Math.max(min,Math.min(max,source[key])):PRESETS.low[key];
-        result.foodSuction=source.foodSuction===true;
-        return result;
-    }
-    function get(){return normalize(Settings.skinQuality);}
-    function applyPreset(name){
-        if(!Object.hasOwn(PRESETS,name))return false;
-        Settings.skinPreset=name;Settings.skinQuality={...PRESETS[name]};return true;
-    }
-    function set(key,value){
-        if(!Object.hasOwn(PRESETS.low,key))return false;
-        Settings.skinQuality=normalize({...get(),[key]:value});Settings.skinPreset='custom';return true;
-    }
-    function styleIndex(q){return Math.max(0,STYLES.indexOf(q.style));}
-    function snakeEnhanced(q){return true;}
-    function outlineWidth(q){
-        if(!(q.outline>0))return 0;
-        return q.style==='bezel'?.15+.75*q.outline:q.style==='bezel-shaded'?.1+.65*q.outline:.2+.8*q.outline;
-    }
-    function outlineAlpha(q){return q.style==='bezel'?.75:.90;}
-    function hsl(h,s,l){
-        h=((h%1)+1)%1;
-        const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
-        const channel=t=>{t=((t%1)+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
-        return s===0?[l,l,l]:[channel(h+1/3),channel(h),channel(h-1/3)];
-    }
-    function palette(hue){return {bright:hsl(hue,.85,.48),dark:hsl(hue,.22,.32),head:hsl(hue,.90,.55),shade:hsl(hue,.70,.32),glow:hsl(hue,1,.78)};}
-    // Exact radial colour/alpha stops from the supplied BezelSnake getBoostGlowSprite.
-    function boostStops(hue,radius){
-        const h=Math.floor((((hue%1)+1)%1)*360/10)*10/360,b=radius/(radius+60),f=1-b;
-        const stop=(at,s,l,alpha)=>({at:Math.max(0,Math.min(1,at)),color:alpha?hsl(h,s,l):[0,0,0],alpha});
-        return [stop(0,0,0,0),stop(b*.98,0,0,0),stop(b*.995,1,.78,1),stop(b,1,.78,1),stop(b*1.025,1,.78,1),
-            stop(b+f*.06,1,.62,.35),stop(b+f*.14,1,.55,.14),stop(b+f*.28,.98,.50,.05),
-            stop(b+f*.48,.95,.46,.02),stop(b+f*.72,.92,.44,.008),stop(b+f*.90,.88,.42,.002),stop(1,0,0,0)].sort((a,b)=>a.at-b.at);
-    }
-    // The website's 4-unit repeat is a texture distance, not movement/body spacing.
-    // Dense Max circles retain the reference stripe width instead of aliasing six times faster.
-    function bandIndex(q,radius,index,distance=0){
-        const count=2+Math.floor(radius/8);
-        return Math.floor(q.style==='bezel'?distance/(4*count):(index+1)/count)%2;
-    }
-    function foodVisual(food,time,q=get()){
-        const phase=(food.x*.013+food.y*.021+food.size*.47)%(Math.PI*2);
-        const amplitude=q.foodWiggle*Math.min(1.8,food.size*.35);
-        return {
-            x:food.x+Math.sin(time*.003+phase*1.7)*amplitude,
-            y:food.y+Math.cos(time*.0023+phase*2.1)*amplitude*.8,
-            size:food.size*(1+q.foodPulse*.13*Math.sin(time*.004+phase)),
-            glimmer:.78+.22*Math.sin(time*.0053+phase*2.1)
-        };
-    }
-    // Insert interior drawing points, retaining every original point and endpoint.
-    // Fractional concentrations distribute the extra samples deterministically.
-    // A full native outline is already available; do not resample its length model.
-    function densify(points,concentration,maxPoints=20000){
-        if(!Array.isArray(points)||points.length<2||!(concentration>1.0001)||points.length>=maxPoints)return points;
-        const density=Math.min(6,concentration,1+(maxPoints-points.length)/(points.length-1));
-        const result=[points[0]];let extra=0;
-        for(let i=1;i<points.length;i++){
-            const a=points[i-1],b=points[i];extra+=density-1;
-            const count=Math.floor(extra+1e-9);extra-=count;
-            for(let j=1;j<=count;j++){const t=j/(count+1);result.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});}
-            result.push(b);
-        }
-        return result;
-    }
-    return Object.freeze({PRESETS,RANGES,STYLES,normalize,get,applyPreset,set,styleIndex,snakeEnhanced,outlineWidth,outlineAlpha,palette,boostStops,bandIndex,foodVisual,densify});
-})();
-
 // Slither game1107249518.js: newFood() palette decoding (not snake skin colours).
 // Preserve code9 (white); the official food decoder folds values above9 modulo9.
 const FoodPalette = (() => {
@@ -1573,50 +1346,141 @@ const WyrmLook = (() => {
 })();
 
 const ArenaSkin=(()=>{
-    const key='bezelsnake-arena-stripes-v1';
-    const allowed=Array.from({length:36},(_,i)=>i).concat([37,39,41]);
-    const css=id=>'rgb('+WyrmLook.colors[id].map(n=>Math.round(n*255)).join(',')+')';
-    const palettes=WyrmLook.colors.map(bright=>({bright,head:bright,dark:bright.map(c=>c*.65),shade:bright.map(c=>c*.55),glow:bright}));
-    function sample(pattern,i,count,nativeCount){
-        const j=Math.round(i*(nativeCount-1)/Math.max(1,count-1));
-        return palettes[pattern[j%pattern.length]];
-    }
-    let runs=[],beads=[],selected=0;
-    function valid(list){
-        return Array.isArray(list)&&list.length<=123&&list.every(r=>Array.isArray(r)&&r.length===2&&
-            Number.isInteger(r[0])&&r[0]>0&&r[0]<=255&&allowed.includes(r[1]))&&list.reduce((n,r)=>n+r[0],0)<=256;
-    }
+    const key='bezelsnake-arena-stripes-v1',maxBeads=256,maxRuns=123;
+    // Wyrm/NTL colour keys, indexed by the arena's palette. Period also
+    // round-trips BezelSnake's previously supported periwinkle (index 41).
+    const codes='zxcvbnm,asdfghjklqwertyuiop123456789 0 - .';
+    const rows=[[28,29,30,31,32,33,34,35,37,39,41],[17,18,19,20,21,22,23,24,25,26,27],[8,9,10,11,12,13,14,15,16],[0,1,2,3,4,5,6,7]];
+    const allowed=new Set(rows.flat());
+    let runs=[],beads=[];
+    const encode=()=>beads.map(id=>codes[id]).join('');
     function load(){
-        let stored;try{stored=JSON.parse(localStorage.getItem(key));}catch{}
-        runs=valid(stored)?stored:[];beads=runs.flatMap(([n,id])=>Array(n).fill(id));
-    }
-    function update(next){
-        if(!valid(next)){ $('arena-status').textContent='This stripe exceeds the 256-bead or 123-stripe limit.';return; }
-        runs=next;beads=runs.flatMap(([n,id])=>Array(n).fill(id));
-        try{localStorage.setItem(key,JSON.stringify(runs));}catch{}
-        refresh();HomeSkin.refresh();
+        let saved;
+        try{saved=JSON.parse(localStorage.getItem(key));}catch{}
+        const valid=Array.isArray(saved)&&saved.length<=maxRuns&&saved.every(pair=>
+            Array.isArray(pair)&&pair.length===2&&Number.isInteger(pair[0])&&pair[0]>0&&pair[0]<=255&&allowed.has(pair[1]))&&
+            saved.reduce((n,pair)=>n+pair[0],0)<=maxBeads;
+        runs=valid?saved:[];
+        beads=runs.flatMap(([n,id])=>Array(n).fill(id));
     }
     function refresh(){
-        $('arena-stripes').replaceChildren(...runs.map(([count,id])=>{
-            const s=document.createElement('span');s.style.background=css(id);s.style.flex=count;s.title=count+' × colour '+id;return s;
-        }));
-        $('arena-status').textContent=beads.length?beads.length+' beads · '+runs.length+' stripes · saved for your next join':'Default arena skin';
-        for(const id of ['arena-undo','arena-clear'])$(id).disabled=!runs.length;
+        const field=$('studio-code');
+        field.value=encode();field.removeAttribute('aria-invalid');
+        $('studio-feedback').textContent=beads.length===maxBeads?'Skin full':runs.length===maxRuns?'Stripe limit reached':'';
+        $('studio-count').textContent=beads.length+' / '+maxBeads;
+        $('studio-delete').disabled=!beads.length;
+        for(const tile of $('studio-palette').querySelectorAll('button')){
+            tile.disabled=beads.length===maxBeads||(runs.length===maxRuns&&
+                (runs.at(-1)[1]!==Number(tile.value)||runs.at(-1)[0]===255));
+        }
+    }
+    function edit(value){
+        const code=value.toLowerCase().replace(/\s/g,''),next=[],ids=[];
+        let message=code.length>maxBeads?'A skin holds up to 256 beads.':'';
+        if(!message)for(const ch of code){
+            const id=codes.indexOf(ch);
+            if(!allowed.has(id)){message='Unknown colour key “'+ch+'”.';break;}
+            const previous=next.at(-1);
+            if(previous&&previous[1]===id&&previous[0]<255)previous[0]++;
+            else next.push([1,id]);
+            if(next.length>maxRuns){message='The server accepts up to 123 colour stripes.';break;}
+            ids.push(id);
+        }
+        if(message){
+            $('studio-feedback').textContent=message;$('studio-code').setAttribute('aria-invalid','true');
+            $('studio-delete').disabled=!$('studio-code').value.length;
+            return false;
+        }
+        runs=next;beads=ids;
+        try{localStorage.setItem(key,JSON.stringify(runs));}catch{}
+        refresh();return true;
+    }
+    function draw(time){
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)time=0;
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
+        renderer.drawFloor(time*.026,time*.008,canvas.width*1.75,canvas.height*1.75,Settings.background);
+        const surface=$('studio-snake'),ctx=surface.getContext('2d');
+        const w=surface.clientWidth,h=surface.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+        if(w<1||h<1||!ctx)return;
+        if(surface.width!==Math.round(w*dpr)||surface.height!==Math.round(h*dpr)){
+            surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr);
+        }
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+        const r=Math.min(22,h*.12,w*.037),turn=Math.min(h*.21,w*.09);
+        const left=r+turn+4,right=w-r-5,straight=right-left,total=2*straight+Math.PI*turn;
+        const mid=h*.5,phase=time*.002,points=[];
+        for(let i=0;i<maxBeads;i++){
+            const d=i*total/(maxBeads-1);
+            let x,y;
+            if(d<=straight){x=right-d;y=mid-turn;}
+            else if(d<straight+Math.PI*turn){
+                const a=(d-straight)/turn;x=left-turn*Math.sin(a);y=mid-turn*Math.cos(a);
+            }else{x=left+d-straight-Math.PI*turn;y=mid+turn;}
+            points.push([x,y+Math.sin(x/w*6.5-phase)*h*.07]);
+        }
+        ctx.strokeStyle='#000';ctx.lineWidth=r*2;ctx.lineJoin=ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(...points[0]);for(const pt of points)ctx.lineTo(...pt);ctx.stroke();
+        const cell=beadImage.naturalWidth/7;
+        for(let i=beads.length-1;i>=0;i--){
+            const id=beads[i],[x,y]=points[i],next=points[Math.min(maxBeads-1,i+1)],prev=points[Math.max(0,i-1)];
+            if(cell&&beadImage.complete){
+                ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(prev[1]-next[1],prev[0]-next[0]));
+                ctx.drawImage(beadImage,(id%7)*cell,Math.floor(id/7)*cell,cell,cell,-r,-r,2*r,2*r);ctx.restore();
+            }else{
+                ctx.fillStyle='rgb('+WyrmLook.colors[id].map(v=>Math.round(v*255)).join(',')+')';
+                ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+            }
+        }
     }
     function bind(){
-        for(const id of allowed){
-            const b=document.createElement('button');b.type='button';b.title='Arena colour '+id+' · '+css(id);
-            b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(id===selected));b.style.setProperty('--swatch',css(id));
-            b.onclick=()=>{selected=id;for(const swatch of $('arena-palette').children)swatch.setAttribute('aria-pressed',String(swatch===b));};
-            $('arena-palette').append(b);
+        const dialog=$('skin-studio'),field=$('studio-code'),palette=$('studio-palette');
+        palette.style.setProperty('--studio-atlas','url("'+beadImage.src+'")');
+        for(const row of rows){
+            const group=document.createElement('div');group.className='studio-row';
+            for(const id of row){
+                const tile=document.createElement('button'),dot=document.createElement('i'),label=document.createElement('span');
+                tile.type='button';tile.value=id;tile.setAttribute('aria-label','Add colour '+codes[id]);
+                tile.title='Colour '+id+' ('+codes[id]+')';label.textContent=codes[id];
+                dot.style.backgroundPosition=(id%7)*100/6+'% '+Math.floor(id/7)*100/6+'%';
+                tile.append(dot,label);tile.onclick=()=>edit(encode()+codes[id]);group.append(tile);
+            }
+            palette.append(group);
         }
-        $('arena-add').onclick=()=>{const n=$('arena-count').valueAsNumber;if(!$('arena-count').reportValidity()||!Number.isInteger(n))return;update([...runs,[n,selected]]);};
-        $('arena-undo').onclick=()=>update(runs.slice(0,-1));$('arena-clear').onclick=()=>update([]);
+        field.addEventListener('beforeinput',event=>{
+            if(event.inputType==='insertText' && field.selectionStart===field.selectionEnd &&
+               beads.length===maxBeads && !field.hasAttribute('aria-invalid'))event.preventDefault();
+        });
+        field.oninput=()=>{
+            const caret=field.value.slice(0,field.selectionStart).replace(/\s/g,'').length;
+            if(edit(field.value))field.setSelectionRange(caret,caret);
+        };
+        $('studio-delete').onclick=()=>{
+            field.value=field.value.slice(0,-1);edit(field.value);
+        };
+        $('edit-skin').onclick=()=>{
+            if(network.ws||GameState.player)return;
+            refresh();dialog.showModal();draw(clock());
+        };
+        $('studio-done').onclick=()=>{
+            if(field.hasAttribute('aria-invalid')){field.focus();return;}
+            dialog.close();
+        };
+        dialog.addEventListener('close',()=>{refresh();HomeSkin.refresh();$('edit-skin').focus({preventScroll:true});});
+        dialog.addEventListener('keydown',event=>{
+            if(event.target===field||event.altKey||event.ctrlKey||event.metaKey)return;
+            if(event.key==='Backspace'){event.preventDefault();$('studio-delete').click();return;}
+            const ch=event.key.toLowerCase();
+            const id=codes.indexOf(ch);
+            if(ch.length===1&&allowed.has(id)){
+                event.preventDefault();palette.querySelector('button[value="'+id+'"]').click();
+            }
+        });
         refresh();
     }
     load();
-    return {key,load,bind,refresh,sample,palettes,get beads(){return beads;},block(){return runs.length?[255,255,255,0,0,0,0,0,...runs.flat()]:[];}};
+    return {key,load,bind,refresh,draw,get beads(){return beads;},block(){return runs.length?[255,255,255,0,0,0,0,0,...runs.flat()]:[];}};
 })();
+
 
 // Cosmetic continuation after a server-confirmed eat. The parser removes the
 // authoritative pellet immediately; this module cannot eat, score or collide.
@@ -1631,100 +1495,41 @@ const FoodEffects = (() => {
         return {x:head.x+Math.cos(angle)*nose,y:head.y+Math.sin(angle)*nose};
     }
     function capture(food,eaterId,at=clock()){
-        const quality=Appearance.get();
-        const wyrm=GameState.privateArena || Settings.look==='wyrm';
-        if((!wyrm&&!quality.foodSuction)||!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
+        if(!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
         const snake=GameState.snakes.get(eaterId);
         if(!snake||snake.dead)return false;
-        const target=mouth(snake),start=wyrm?food:Appearance.foodVisual(food,at,quality);
-        if(!target||!Number.isFinite(start.x)||!Number.isFinite(start.y)||!((wyrm?food.size:start.size)>0))return false;
-        const dx=target.x-start.x,dy=target.y-start.y,distance=Math.hypot(dx,dy);
+        const target=mouth(snake);
+        if(!target||!Number.isFinite(food.x)||!Number.isFinite(food.y)||!(food.size>0))return false;
+        const distance=Math.hypot(target.x-food.x,target.y-food.y);
         // A confirmed boosted eat can arrive farther than96 units from the
         // drawn head. Retain a generous teleport guard, not a guessed hitbox.
         if(distance>Math.max(512,Math.max(0,snake.radius||0)*8))return false;
         if(items.length>=MAX_EFFECTS)items.shift();
-        if(wyrm){
-            const {radius,alpha}=WyrmLook.emergence(food,at);
-            const pos=GameState.privateArena?.pelletPosition(food,at) ?? food;
-            items.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha,bodyDrop:food.bodyDrop,eaterId,eater:snake,at,duration:328});
-            return true;
-        }
-        items.push({x:start.x,y:start.y,size:start.size,color:food.color.slice(),eaterId,eater:snake,at,duration:190,
-            nx:distance>0?-dy/distance:0,ny:distance>0?dx/distance:0,bend:Math.min(4,distance*.1),glimmer:start.glimmer});
+        const {radius,alpha}=WyrmLook.emergence(food,at);
+        const pos=GameState.privateArena?.pelletPosition(food,at) ?? food;
+        items.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha,bodyDrop:food.bodyDrop,eaterId,eater:snake,at,duration:328});
         return true;
     }
     function sample(at=clock()){
-        if(!GameState.privateArena&&Settings.look!=='wyrm'&&!Appearance.get().foodSuction){clear();return [];}
         const visible=[];
         for(let i=items.length-1;i>=0;i--){
             const item=items[i],snake=GameState.snakes.get(item.eaterId),age=at-item.at;
             if(!snake||snake!==item.eater||snake.dead||age>=item.duration){items.splice(i,1);continue;}
-            if(item.orb){
-                const t=Math.max(0,age/item.duration),k=t*t,reach=(43-24*k)*(1-k),angle=snake.ang+snake.fa;
-                visible.push({x:lerp(item.x,snake.x+Math.cos(angle)*reach,k),y:lerp(item.y,snake.y+Math.sin(angle)*reach,k),
-                    orb:item.orb,phase:item.phase,radius:item.radius*(1-t*k),alpha:item.alpha,bodyDrop:item.bodyDrop});
-                continue;
-            }
-            const target=mouth(snake);
-            if(!target){items.splice(i,1);continue;}
-            const t=Math.max(0,age/item.duration),pull=t*t,arc=Math.sin(Math.PI*t)*item.bend;
-            visible.push({x:item.x+(target.x-item.x)*pull+item.nx*arc,
-                y:item.y+(target.y-item.y)*pull+item.ny*arc,
-                size:item.size*Math.pow(1-pull,.8),color:item.color,glimmer:item.glimmer,eaterId:item.eaterId});
+            const t=Math.max(0,age/item.duration),k=t*t,reach=(43-24*k)*(1-k),angle=snake.ang+snake.fa;
+            visible.push({x:lerp(item.x,snake.x+Math.cos(angle)*reach,k),y:lerp(item.y,snake.y+Math.sin(angle)*reach,k),
+                orb:item.orb,phase:item.phase,radius:item.radius*(1-t*k),alpha:item.alpha,bodyDrop:item.bodyDrop});
         }
         return visible;
     }
     return Object.freeze({capture,sample,clear,get size(){return items.length;},MAX_EFFECTS});
 })();
 
-if (Settings.skinPreset === 'custom') Settings.skinQuality = Appearance.normalize(Settings.skinQuality);
-else Appearance.applyPreset(Settings.skinPreset);
-// Enable the requested food fix once without changing any snake-quality value.
-// A later deliberate Food suction Off choice remains saved.
-if (Settings.foodEffectsVersion < 1) {
-    Settings.skinQuality = {...Appearance.get(),foodSuction:true};
-    Settings.foodEffectsVersion = 1;
-    saveSettings();
-}
 // Settings-only preview. Uses the existing animation loop; never changes game state.
 const SkinPreview = (() => {
     const TAU = Math.PI * 2;
     const clampValue = (value, low, high) => Math.min(high, Math.max(low, value));
     const mix = (a, b, amount) => a + (b - a) * amount;
-    const foodColors = [[244,87,112],[255,191,74],[110,213,183],[150,135,245],[248,115,78]];
-    let canvas = null, context = null, pointerCanvas = null, pointer = null;
-    let spriteKey = '', sprites = null, boostKey = '', boostSprite = null;
-    let stripeKey='';const stripeSprites=new Map();
-    function customArt(radius,q,pal){
-        const key=[radius,q.style,q.shading,q.shine,q.outline].join('|');
-        if(key!==stripeKey){stripeKey=key;stripeSprites.clear();}
-        if(!stripeSprites.has(pal)){
-            const p=Object.fromEntries(Object.entries(pal).map(([k,c])=>[k,c.map(v=>v*255)]));
-            stripeSprites.set(pal,{bright:makeBodySprite(radius,p.bright,q,false,p),dark:makeBodySprite(radius,p.dark,q,false,p),head:makeBodySprite(radius,p.head,q,true,p)});
-        }
-        return stripeSprites.get(pal);
-    }
-
-    function rgb(color, alpha = 1) {
-        return `rgba(${color.map(value => Math.round(clampValue(value, 0, 255))).join(',')},${alpha})`;
-    }
-    function circle(ctx, x, y, radius, fill) {
-        if (!(radius > 0)) return;
-        ctx.beginPath(); ctx.arc(x, y, radius, 0, TAU); ctx.fillStyle = fill; ctx.fill();
-    }
-    function makeSurface(width, height) {
-        const surface = document.createElement('canvas');
-        surface.width = width; surface.height = height;
-        return surface;
-    }
-    function palette() {
-        const p = Appearance.palette(0);
-        return Object.fromEntries(Object.entries(p).map(([key,color]) => [key,color.map(value => value * 255)]));
-    }
-    function localEyes() { return typeof Settings === 'undefined' || Settings.localEyes !== false; }
-    function boostEnabled() { return typeof Settings === 'undefined' || Settings.halo !== false; }
-
-    // The curve is independent of concentration. Only its drawing samples change.
+    let canvas=null,context=null,pointerCanvas=null,pointer=null;
     function geometry(width, height, time, concentration = 1) {
         const radius = clampValue(width * .029, 12, 19);
         const phase = time * .0011;
@@ -1754,194 +1559,12 @@ const SkinPreview = (() => {
         return {points, head, tail:curve.at(-1), radius, length, spacing};
     }
 
-    function makeBodySprite(radius, color, q, head, pal) {
-        const padding = 3, scale = 2, side = Math.ceil((radius + padding) * 2);
-        const surface = makeSurface(side * scale, side * scale), ctx = surface.getContext('2d');
-        if (!ctx) return null;
-        ctx.scale(scale, scale); ctx.translate(side / 2, side / 2);
-        const bezel = q.style !== 'modern';
-        const base = head ? pal.head : color;
-        if (head && bezel) {
-            // The supplied website's exact offset radial head gradient.
-            const gradient = ctx.createRadialGradient(-radius * .3, -radius * .3, 0, 0, 0, radius);
-            gradient.addColorStop(0, rgb(pal.head));
-            gradient.addColorStop(1, rgb(pal.head.map((value,index)=>mix(value,pal.shade[index],q.shading))));
-            circle(ctx, 0, 0, radius, gradient);
-        } else if (!head && q.style === 'bezel') {
-            // The reference body is flat band colour plus overlap, shadow and black edge.
-            circle(ctx, 0, 0, radius, rgb(base));
-        } else {
-            const shading = q.shading;
-            const gradient = head && shading === 0
-                ? ctx.createRadialGradient(-radius * .3, -radius * .3, 0, 0, 0, radius)
-                : ctx.createRadialGradient(-radius * .34, -radius * .42, radius * .04, 0, 0, radius * 1.03);
-            if (head && shading === 0) {
-                gradient.addColorStop(0, rgb(pal.head)); gradient.addColorStop(1, rgb(pal.shade));
-            } else {
-                gradient.addColorStop(0, rgb(base.map(value => mix(value, 255, shading * .27))));
-                gradient.addColorStop(.46, rgb(base));
-                gradient.addColorStop(1, rgb(base.map(value => value * (1 - shading * .53))));
-            }
-            circle(ctx, 0, 0, radius, gradient);
-            if (!bezel && q.shine > 0) {
-                const shine = ctx.createRadialGradient(-radius * .35, -radius * .46, 0, -radius * .35, -radius * .46, radius * .42);
-                shine.addColorStop(0, `rgba(255,238,226,${q.shine * .52})`);
-                shine.addColorStop(.4, `rgba(255,223,214,${q.shine * .18})`);
-                shine.addColorStop(1, 'rgba(255,220,214,0)');
-                circle(ctx, -radius * .35, -radius * .46, radius * .42, shine);
-            }
-        }
-        const edge = Appearance.outlineWidth(q);
-        if (edge > 0) {
-            ctx.lineWidth = edge;
-            ctx.strokeStyle = `rgba(0,0,0,${Appearance.outlineAlpha(q)})`;
-            ctx.beginPath(); ctx.arc(0, 0, radius - edge * .5, 0, TAU); ctx.stroke();
-        }
-        return {surface, size:side};
-    }
-    function prepareSprites(radius, q) {
-        const key = [radius,q.style,q.shading,q.shine,q.outline].join('|');
-        if (spriteKey === key && sprites) return sprites;
-        spriteKey = key;
-        const pal = palette();
-        sprites = {
-            bright:makeBodySprite(radius,pal.bright,q,false,pal),
-            dark:makeBodySprite(radius,pal.dark,q,false,pal),
-            head:makeBodySprite(radius,pal.head,q,true,pal)
-        };
-        return sprites;
-    }
-    function placeSprite(ctx, sprite, x, y) {
-        if (sprite) ctx.drawImage(sprite.surface, x - sprite.size / 2, y - sprite.size / 2, sprite.size, sprite.size);
-    }
     function demoBoost(time) {
         const phase = ((time % 6500) + 6500) % 6500;
         return Math.max(0,Math.min(1,(phase-1200)/180,(3000-phase)/220));
     }
-    function prepareBoost(radius, q) {
-        const bezel = q.style !== 'modern', key = [radius,bezel].join('|');
-        if (boostKey === key && boostSprite) return boostSprite;
-        boostKey = key;
-        const surface = makeSurface(256,256), ctx = surface.getContext('2d');
-        const gradient = ctx.createRadialGradient(128,128,0,128,128,128);
-        if (bezel) {
-            // Same shared reference stops as the actual shader, not the old generic halo.
-            for (const stop of Appearance.boostStops(0,radius)) {
-                gradient.addColorStop(stop.at,rgb(stop.color.map(value => value*255),stop.alpha));
-            }
-        } else {
-            const inner = radius / (radius + 60), glow = palette().glow;
-            gradient.addColorStop(0,rgb(glow,0));
-            gradient.addColorStop(Math.max(0,inner-.025),rgb(glow,0));
-            gradient.addColorStop(inner,rgb(glow,1));
-            for (const t of [.08,.20,.40,.65,1]) gradient.addColorStop(inner+(1-inner)*t,rgb(glow,Math.pow(1-t,4)));
-        }
-        ctx.fillStyle = gradient;ctx.fillRect(0,0,256,256);
-        boostSprite = surface;
-        return surface;
-    }
-    function drawBoost(ctx, baseline, radius, time, q, amount) {
-        if (!(amount > .02)) return;
-        const bezel = q.style !== 'modern', image = prepareBoost(radius,q), outer = radius+60;
-        const bandLength = 2+Math.floor(radius/(bezel?2:8)), cycle = 2*bandLength;
-        ctx.save();
-        for (let i=baseline.length-1;i>=(bezel?1:0);i-=bezel?1:2) {
-            const phase = ((i-time*.027)%cycle+cycle)%cycle;
-            const multiplier = phase<bandLength ? (bezel?1:.28) : (bezel?.04:.025);
-            ctx.globalAlpha = amount*multiplier;
-            ctx.drawImage(image,baseline[i].x-outer,baseline[i].y-outer,outer*2,outer*2);
-        }
-        ctx.restore();
-    }
-    function drawFood(ctx, food, time, q, scale = 1) {
-        const state = Appearance.foodVisual(food,time,q), radius = Math.max(0,state.size*scale);
-        if (radius < .08) return;
-        const x=state.x,y=state.y;
-        if (q.foodGlow > 0) {
-            const glowRadius = radius*(2.2+q.foodGlow*1.9);
-            const gradient=ctx.createRadialGradient(x,y,0,x,y,glowRadius);
-            gradient.addColorStop(0,rgb(food.color,q.foodGlow*.34));
-            gradient.addColorStop(.25,rgb(food.color,q.foodGlow*.18));
-            gradient.addColorStop(1,rgb(food.color,0));
-            circle(ctx,x,y,glowRadius,gradient);
-        }
-        const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
-        gradient.addColorStop(0,rgb(food.color));gradient.addColorStop(.78,rgb(food.color));
-        gradient.addColorStop(.95,rgb(food.color.map(value=>value*.5)));gradient.addColorStop(1,'rgba(0,0,0,.8)');
-        circle(ctx,x,y,radius,gradient);
-    }
-    function drawBackground(ctx,width,height) {
-        // The game's existing colours and square grid; no website background is copied.
-        ctx.fillStyle='rgb(10,10,20)';ctx.fillRect(0,0,width,height);
-        ctx.strokeStyle='rgba(38,38,64,.5)';ctx.lineWidth=1;
-        ctx.beginPath();
-        for (let x=.5;x<width;x+=100) {ctx.moveTo(x,0);ctx.lineTo(x,height);}
-        for (let y=.5;y<height;y+=100) {ctx.moveTo(0,y);ctx.lineTo(width,y);}
-        ctx.stroke();
-    }
-    function eyeLayout(head,radius,time,target=null,enabled=localEyes()) {
-        const eyeR=radius*.28,offset=radius*.55;
-        if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) {
-            const look=head.angle+Math.sin(time*.0016)*.65;
-            target={x:head.x+Math.cos(look)*240,y:head.y+Math.sin(look)*240};
-        }
-        return [-1,1].map(sign=>{
-            const angle=head.angle+sign*Math.PI/3,x=head.x+Math.cos(angle)*offset,y=head.y+Math.sin(angle)*offset;
-            const aim=enabled?Math.atan2(target.y-y,target.x-x):head.angle;
-            return {x,y,eyeR,pupilX:x+Math.cos(aim)*eyeR*.35,pupilY:y+Math.sin(aim)*eyeR*.35,pupilR:eyeR*.55};
-        });
-    }
-    function render(ctx,width,height,time,q,options={}) {
-        if(Settings.look==='wyrm')return renderArenaPreview(ctx,width,height,time,geometry(width,height,time,1),options.pointer??pointer,true);
-        drawBackground(ctx,width,height);
-        const curve=geometry(width,height,time,q.concentration),{head,points,radius}=curve;
-        const baseline=geometry(width,height,time,1).points;
-        for (let i=0;i<19;i++) {
-            const x=width*(.06+((i*37)%89)/100),y=height*(.12+((i*29)%77)/100);
-            drawFood(ctx,{x,y,size:2.1+(i%4)*.48,color:foodColors[i%foodColors.length]},time,q);
-        }
-        for (let i=0;i<3;i++) {
-            const cycle=(time/2450+i*.31)%1;
-            let x=width*(.875+i*.021),y=height*.5+(i-1)*18,shrink=1;
-            if (q.foodSuction && cycle>.55) {
-                const progress=clampValue((cycle-.55)/.37,0,1),ease=progress*progress;
-                x=mix(x,head.x+Math.cos(head.angle)*radius*.93,ease);
-                y=mix(y,head.y+Math.sin(head.angle)*radius*.93,ease);
-                shrink=Math.pow(1-progress,.7);
-            }
-            drawFood(ctx,{x,y,size:3.2+(i%2)*.5,color:foodColors[(i+1)%foodColors.length]},time,q,shrink);
-        }
-        const amount=Number.isFinite(options.boost)?clampValue(options.boost,0,1):demoBoost(time);
-        if (boostEnabled()) drawBoost(ctx,baseline,radius,time,q,amount);
-        const bezel=q.style!=='modern';
-        if (!bezel && q.shadow>0) {
-            ctx.save();
-            ctx.shadowColor=`rgba(0,0,0,${.2+q.shadow*.45})`;ctx.shadowBlur=radius*(.3+q.shadow*.3);
-            ctx.shadowOffsetX=2.5;ctx.shadowOffsetY=4;
-            ctx.strokeStyle=`rgba(0,0,0,${.2+q.shadow*.23})`;ctx.lineWidth=radius*2;
-            ctx.lineCap='round';ctx.lineJoin='round';
-            ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
-            for (let i=1;i<points.length;i++) ctx.lineTo(points[i].x,points[i].y);
-            ctx.stroke();ctx.restore();
-        }
-        const art=prepareSprites(radius,q),distances=[0];
-        for (let i=1;i<points.length;i++) distances[i]=distances[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
-        for (let i=points.length-1;i>=1;i--) {
-            const point=points[i];
-            if (bezel && q.shadow>0) circle(ctx,point.x+2,point.y+3,radius+1,`rgba(0,0,0,${.5*q.shadow})`);
-            const bandIndex=Appearance.bandIndex(q,radius,i,distances[i]);
-            const bead=ArenaSkin.beads.length?customArt(radius,q,ArenaSkin.sample(ArenaSkin.beads,i,points.length,baseline.length)):art;
-            placeSprite(ctx,bandIndex?bead.dark:bead.bright,point.x,point.y);
-        }
-        if (bezel && q.shadow>0) circle(ctx,head.x+2,head.y+3,radius+1,`rgba(0,0,0,${.5*q.shadow})`);
-        const headArt=ArenaSkin.beads.length?customArt(radius,q,ArenaSkin.palettes[ArenaSkin.beads[0]]):art;
-        placeSprite(ctx,headArt.head,head.x,head.y);
-        for (const eye of eyeLayout(head,radius,time,options.pointer??pointer)) {
-            circle(ctx,eye.x,eye.y,eye.eyeR+1,'#000');
-            circle(ctx,eye.x,eye.y,Math.max(.5,eye.eyeR-1),'#fff');
-            circle(ctx,eye.pupilX,eye.pupilY,eye.pupilR,'#000');
-        }
-        return curve;
+    function render(ctx,width,height,time) {
+        return renderArenaPreview(ctx,width,height,time,geometry(width,height,time),pointer,true);
     }
     function pointerMove(event) {
         if (!canvas || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
@@ -1972,42 +1595,23 @@ const SkinPreview = (() => {
             const pixelWidth=Math.round(width*ratio),pixelHeight=Math.round(height*ratio);
             if (canvas.width!==pixelWidth||canvas.height!==pixelHeight) {canvas.width=pixelWidth;canvas.height=pixelHeight;}
             context.setTransform(ratio,0,0,ratio,0,0);
-            render(context,width,height,Number.isFinite(time)?time:0,Appearance.get());
+            render(context,width,height,Number.isFinite(time)?time:0);
             return true;
         } catch {
             // A preview context failure must not interrupt the game loop.
             return false;
         }
     }
-    return {draw,refresh(){spriteKey='';sprites=null;boostKey='';boostSprite=null;},geometry,render,eyeLayout,demoBoost};
+    return {draw,demoBoost};
 })();
 
-// Home-screen colour choice. It is a local drawing preference, never a game packet.
+// The home preview uses the same arena skin as the join packet.
 // draw() is called by the existing menu branch of gameLoop; this owns no timer.
 const HomeSkin = (() => {
-    const KEY = 'wyrm-home-colour-v1';
-    const choices = Object.freeze([
-        Object.freeze({id:'red',name:'Ember',hue:0}),
-        Object.freeze({id:'lime',name:'Lime',hue:90/360}),
-        Object.freeze({id:'blue',name:'Tide',hue:195/360}),
-        Object.freeze({id:'violet',name:'Violet',hue:275/360}),
-        Object.freeze({id:'amber',name:'Amber',hue:38/360})
-    ]);
-    const TAU = Math.PI * 2;
     const limit = (v,a,b) => Math.max(a,Math.min(b,v));
-    const mix = (a,b,t) => a + (b-a)*t;
-    let selected = 0, canvas = null, ctx = null, pointer = null;
-    let spriteKey = '', sprites = null, bound = false;
-    try {
-        const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-        const index = choices.findIndex(choice => choice.id === saved?.id);
-        if (index >= 0) selected = index;
-    } catch {}
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const rgba = (c,a=1) => `rgba(${c.map(v=>Math.round(limit(v,0,1)*255)).join(',')},${a})`;
-    function circle(context,x,y,r,fill) {
-        context.beginPath();context.arc(x,y,r,0,TAU);context.fillStyle=fill;context.fill();
-    }
+    const mix = (a,b,t) => a+(b-a)*t;
+    let canvas=null,ctx=null,pointer=null;
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
     function geometry(width,height,time,concentration=1) {
         const radius = limit(width*.042,9,17), phase=time*.0009;
         const line=[],distances=[0],amplitude=Math.min(19,height*.12);
@@ -2028,103 +1632,8 @@ const HomeSkin = (() => {
         points.push(line.at(-1));
         return {points,radius,head:{...line[0],angle:Math.atan2(line[0].y-line[2].y,line[0].x-line[2].x)}};
     }
-    function makeSprite(r,color,q,head,pal) {
-        const side=Math.ceil((r+3)*2),surface=document.createElement('canvas');
-        surface.width=surface.height=side*2;
-        const context=surface.getContext('2d');
-        if(!context)return null;
-        context.scale(2,2);context.translate(side/2,side/2);
-        if(head&&q.style!=='modern') {
-            const grad=context.createRadialGradient(-r*.3,-r*.3,0,0,0,r);
-            grad.addColorStop(0,rgba(pal.head));
-            grad.addColorStop(1,rgba(pal.head.map((v,i)=>mix(v,pal.shade[i],q.shading))));
-            circle(context,0,0,r,grad);
-        } else if(!head&&q.style==='bezel') {
-            circle(context,0,0,r,rgba(color));
-        } else {
-            const grad=context.createRadialGradient(-r*.34,-r*.42,r*.04,0,0,r*1.03);
-            grad.addColorStop(0,rgba(color.map(v=>mix(v,1,q.shading*.27))));
-            grad.addColorStop(.46,rgba(color));
-            grad.addColorStop(1,rgba(color.map(v=>v*(1-q.shading*.53))));
-            circle(context,0,0,r,grad);
-            if(q.style==='modern'&&q.shine>0) {
-                const shine=context.createRadialGradient(-r*.35,-r*.46,0,-r*.35,-r*.46,r*.42);
-                shine.addColorStop(0,`rgba(255,238,226,${q.shine*.52})`);
-                shine.addColorStop(.4,`rgba(255,223,214,${q.shine*.18})`);
-                shine.addColorStop(1,'rgba(255,220,214,0)');
-                circle(context,-r*.35,-r*.46,r*.42,shine);
-            }
-        }
-        const edge=Appearance.outlineWidth(q);
-        if(edge>0) {
-            context.beginPath();context.arc(0,0,r-edge*.5,0,TAU);
-            context.lineWidth=edge;context.strokeStyle=`rgba(0,0,0,${Appearance.outlineAlpha(q)})`;context.stroke();
-        }
-        return {surface,side};
-    }
-    function prepare(radius,q,hue) {
-        const key=[radius,q.style,q.shading,q.shine,q.outline,hue].join('|');
-        if(key===spriteKey&&sprites)return sprites;
-        const pal=Appearance.palette(hue);spriteKey=key;
-        sprites={bright:makeSprite(radius,pal.bright,q,false,pal),dark:makeSprite(radius,pal.dark,q,false,pal),head:makeSprite(radius,pal.head,q,true,pal)};
-        return sprites;
-    }
-    function render(context,width,height,time,q=Appearance.get(),hue=choices[selected].hue,target=null) {
-        context.clearRect(0,0,width,height);
-        if(Settings.look==='wyrm')return renderArenaPreview(context,width,height,time,geometry(width,height,time),target,false);
-        if(ArenaSkin.beads.length)return SkinPreview.render(context,width,height,time,q,{pointer:target});
-        const curve=geometry(width,height,time,q.concentration),{points,head,radius}=curve;
-        const art=prepare(radius,q,hue),bezel=q.style!=='modern',distances=[0];
-        for(let i=1;i<points.length;i++)distances[i]=distances[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
-        if(!bezel&&q.shadow>0) {
-            context.save();context.lineWidth=radius*2;context.lineCap='round';context.lineJoin='round';
-            context.strokeStyle=`rgba(0,0,0,${.2+q.shadow*.23})`;context.shadowColor=`rgba(0,0,0,${.2+q.shadow*.45})`;
-            context.shadowBlur=radius*(.3+q.shadow*.3);context.shadowOffsetX=2.5;context.shadowOffsetY=4;
-            context.beginPath();context.moveTo(head.x,head.y);
-            for(let i=1;i<points.length;i++)context.lineTo(points[i].x,points[i].y);
-            context.stroke();context.restore();
-        }
-        const stamp=(sprite,p)=>{if(sprite)context.drawImage(sprite.surface,p.x-sprite.side/2,p.y-sprite.side/2,sprite.side,sprite.side);};
-        for(let i=points.length-1;i>=1;i--) {
-            const p=points[i];
-            if(bezel&&q.shadow>0)circle(context,p.x+2,p.y+3,radius+1,`rgba(0,0,0,${.5*q.shadow})`);
-            stamp(Appearance.bandIndex(q,radius,i,distances[i])?art.dark:art.bright,p);
-        }
-        if(bezel&&q.shadow>0)circle(context,head.x+2,head.y+3,radius+1,`rgba(0,0,0,${.5*q.shadow})`);
-        stamp(art.head,head);
-        for(const eye of SkinPreview.eyeLayout(head,radius,time,target)) {
-            circle(context,eye.x,eye.y,eye.eyeR+1,'#000');
-            circle(context,eye.x,eye.y,Math.max(.5,eye.eyeR-1),'#fff');
-            circle(context,eye.pupilX,eye.pupilY,eye.pupilR,'#000');
-        }
-        return curve;
-    }
     function refresh() {
-        const name=document.getElementById('skin-name');
-        const wyrm=Settings.look==='wyrm';
-        const built=ArenaSkin.beads.length>0;
-        if(name)name.textContent=built?'Custom arena skin':wyrm?'Arena skin':choices[selected].name;
-        document.querySelector('.home-skin-note').textContent=built?'Shared when you join':wyrm?'Server colours':'Your view only';
-        for(const id of ['skin-prev','skin-next'])document.getElementById(id).hidden=wyrm||built;
-        document.getElementById('game-look').value=Settings.look;
-        const current=document.getElementById('home-skin-preview');
-        if(current)current.setAttribute('aria-label',wyrm?'Wyrm arena snake and mobile food preview':built?'Custom arena skin in Iconic BezelSnake':choices[selected].name+' snake colour preview');
-    }
-    function select(delta) {
-        if(!Number.isInteger(delta))return;
-        selected=((selected+delta)%choices.length+choices.length)%choices.length;
-        try{localStorage.setItem(KEY,JSON.stringify({id:choices[selected].id}));}catch{}
-        refresh();
-    }
-    function bind() {
-        if(bound)return;bound=true;
-        document.getElementById('skin-prev')?.addEventListener('click',()=>select(-1));
-        document.getElementById('skin-next')?.addEventListener('click',()=>select(1));
-        document.getElementById('game-look').addEventListener('change',event=>{
-            Settings.look=event.target.value==='wyrm'?'wyrm':'bezel';
-            saveSettings();AppUI.refreshSettings();
-        });
-        refresh();
+        document.getElementById('home-skin-preview').setAttribute('aria-label',ArenaSkin.beads.length?'Custom arena skin':'Default arena skin');
     }
     function draw(time) {
         try {
@@ -2146,11 +1655,12 @@ const HomeSkin = (() => {
             const w=Math.round(width*ratio),h=Math.round(height*ratio);
             if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
             ctx.setTransform(ratio,0,0,ratio,0,0);
-            render(ctx,width,height,reducedMotion?.matches?0:(Number.isFinite(time)?time:0),Appearance.get(),choices[selected].hue,pointer);
+            const frameTime=reducedMotion.matches?0:time;
+            renderArenaPreview(ctx,width,height,frameTime,geometry(width,height,frameTime),pointer,false);
             return true;
         } catch {return false;}
     }
-    return Object.freeze({bind,draw,refresh,select,render,geometry,choices,hue:()=>choices[selected].hue,choice:()=>choices[selected]});
+    return {draw,refresh};
 })();
 
 const correctionWeights = n => Float64Array.from({length:n},(_,j)=>.5*(1-Math.cos(Math.PI*(n-1-j)/(n-1))));
@@ -2340,7 +1850,7 @@ class Snake {
         this.bodyPacketAge=Math.max(0,now-this.packetArrivedAt);
         this.x=this.xx+this.fx;this.y=this.yy+this.fy;this.angle=this.ang;
         this.visualHead.x=this.x;this.visualHead.y=this.y;this.visualHead.angle=this.ehang;
-        const doubleDensity=(GameState.privateArena||Settings.look==='wyrm')&&!this.customSkin&&this.skinId===60;
+        const doubleDensity=!this.customSkin&&this.skinId===60;
         this.segments=nativeOutline(this,doubleDensity?this.msl*this.sep/72:undefined);
         if(Number.isFinite(this.segments.neckAngle))this.wehang=normalizeAngle(this.segments.neckAngle);
         this.lastRender=now;return true;
@@ -3200,6 +2710,7 @@ const TeamArena = (() => {
                 snake.msp=this.maxSpeed||12;
                 // Match the watch's first-valid-spawn fallback for normalized names.
                 const local=GameState.player?.id===id||(!GameState.player&&(name===this.playerName||!GameState.snakes.size));
+                GameState.snakes.delete(id); // An ID can be reused for a later spawn.
                 GameState.snakes.set(id,snake);TeamArena.spawned(snake);if(local){snake.isPlayer=true;snake.name=name||this.playerName;GameState.player=snake;GameState.camera={x,y};clearTimeout(this.deadline);AppUI.startGame();this.status('Playing');console.info('Local spawn',id,name,'body parts',body.count,'nickname match',name===this.playerName);}
             }
             parseMovement(type,v){const modern=GameState.protocol>=15,absolute=type==='+'||type==='=',grow='nN+'.includes(type);if(absolute&&!modern)return;
@@ -3401,8 +2912,6 @@ const TeamArena = (() => {
                 const kindLoc=gl.getAttribLocation(objProgram,"a_kind");gl.enableVertexAttribArray(kindLoc);gl.vertexAttribPointer(kindLoc,1,gl.FLOAT,false,40,24);gl.vertexAttribDivisor(kindLoc,1);
                 const color2Loc=gl.getAttribLocation(objProgram,"a_color2");gl.enableVertexAttribArray(color2Loc);gl.vertexAttribPointer(color2Loc,3,gl.FLOAT,false,40,28);gl.vertexAttribDivisor(color2Loc,1);
                 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-                this.palette=new Map();
-                this.skinUniform=gl.getUniformLocation(objProgram,"u_skin");
             }
             beginScene(width, height) {
                 if (!Graphics.lowLatencyAccepted) return true;
@@ -3600,8 +3109,7 @@ const TeamArena = (() => {
                 }
                 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
-                const w=scene.privateArena ? WYRM_DEFAULT : Settings.wyrm,snakes=[...scene.snakes.values()].filter(s=>!s.dead&&s.lastRender!==null&&s.segments.length)
-                    .sort((a,b)=>Number(a.isPlayer)-Number(b.isPlayer));
+                const w=scene.privateArena ? WYRM_DEFAULT : Settings.wyrm,snakes=[...scene.snakes.values()].filter(s=>!s.dead&&s.lastRender!==null&&s.segments.length);
                 const boostPass=front=>{
                     if(!w.boost||w.mode==='skinless'||(front&&w.style==='simple'))return;
                     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
@@ -3659,7 +3167,8 @@ const TeamArena = (() => {
                         }
                     }
                     }
-                    const head=snake.visualHead,face=snake.isPlayer&&Settings.quickFace?snake.ang:head.angle;
+                    const head=snake.visualHead,quickFace=scene.privateArena?.quickFace??Settings.quickFace;
+                    const face=snake.isPlayer&&quickFace?snake.ang:head.angle;
                     const gaze=scene.preview?scene.gaze:snake.isPlayer&&(scene.privateArena||Settings.localEyes)&&mouseActive?
                         Math.atan2(cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM-head.y,cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM-head.x):snake.wang;
                     const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
@@ -3668,6 +3177,14 @@ const TeamArena = (() => {
                 for(const snake of snakes)drawSnake(snake);
                 flush();
                 boostPass(true);
+            }
+            drawFloor(cameraX,cameraY,viewW,viewH,background){
+                gl.useProgram(gridProgram);
+                gl.uniform1i(backgroundUniform, background === 'hex' ? 1 : background === 'light' ? 2 : 0);
+                gl.uniform2f(gl.getUniformLocation(gridProgram, "u_camera"), cameraX, cameraY);
+                gl.uniform2f(gl.getUniformLocation(gridProgram, "u_viewSize"), viewW, viewH);
+                gl.bindVertexArray(this.gridVAO);
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             }
             render(cameraX, cameraY, width, height) {
                 if (!this.beginScene(width, height)) return false;
@@ -3679,129 +3196,9 @@ const TeamArena = (() => {
                 const viewH = height / CONFIG.CAMERA_ZOOM;
                 const projMatrix = createOrthoMatrix(0, viewW, viewH, 0, -1, 1);
                 
-                // Draw Grid
-                gl.useProgram(gridProgram);
-                const background = GameState.privateArena?.background ?? Settings.background;
-                gl.uniform1i(backgroundUniform, background === 'hex' ? 1 : background === 'light' ? 2 : 0);
-                gl.uniform2f(gl.getUniformLocation(gridProgram, "u_camera"), cameraX, cameraY);
-                gl.uniform2f(gl.getUniformLocation(gridProgram, "u_viewSize"), viewW, viewH);
-                gl.bindVertexArray(this.gridVAO);
-                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
+                this.drawFloor(cameraX,cameraY,viewW,viewH,GameState.privateArena?.background??Settings.background);
                 this.drawArena(cameraX,cameraY,viewW,viewH);
-                if(GameState.privateArena||Settings.look==='wyrm'){
-                    this.renderWyrm(cameraX,cameraY,viewW,viewH,projMatrix);
-                    this.presentScene();
-                    return true;
-                }
-                const quality=Appearance.get(),bezel=quality.style!=='modern',drawTime=clock();
-                const allSnakes=[...GameState.snakes.values()].sort((a,b)=>Number(a.isPlayer)-Number(b.isPlayer));
-                const capacity=this.objData.length/this.stride;
-                const player=GameState.player,playerPoints=player?.segments?.length||0;
-                const denseCount=n=>n<2?n:Math.max(n,Math.min(20000,Math.ceil((n-1)*quality.concentration)+1));
-                const bodyCost=bezel&&quality.shadow>0?2:1;
-                const playerBoost=Settings.halo&&(player?.boost||GameState.inputs.boost)?(bezel?playerPoints:Math.ceil(playerPoints/2)):0;
-                // Reserve the whole player drawing before food/remotes use the fixed instance buffer.
-                const playerReserve=playerPoints?Math.min(capacity,denseCount(playerPoints)*bodyCost+
-                    (!bezel&&quality.shadow>0?playerPoints:0)+playerBoost+8):0;
-                let objCount=0,objLimit=capacity-playerReserve;
-                const visible=(x,y,r)=>Number.isFinite(x)&&Number.isFinite(y)&&r>0&&x>=cameraX-r&&x<=cameraX+viewW+r&&y>=cameraY-r&&y<=cameraY+viewH+r;
-                const add=(x,y,r,col,kind=0,col2=[0,0,0])=>{if(objCount>=objLimit||!visible(x,y,r))return;this.addObject(objCount++,x,y,r,col,kind,col2);};
-                const drawFood=(food,animated=false)=>{
-                    const margin=food.size*(quality.foodGlow>0?4:1.2)+2;
-                    if(!visible(food.x,food.y,margin))return;
-                    if(!animated&&quality.foodGlow===0&&quality.foodPulse===0&&quality.foodWiggle===0){
-                        add(food.x,food.y,food.size,food.color);return;
-                    }
-                    const p=animated?food:Appearance.foodVisual(food,drawTime,quality);
-                    if(quality.foodGlow>0){
-                        add(p.x,p.y,p.size*(2.4+quality.foodGlow),food.color,9,[quality.foodGlow*p.glimmer*.55,0,0]);
-                        add(p.x,p.y,p.size,food.color);
-                    }else add(p.x,p.y,p.size,food.color);
-                };
-                for(const food of GameState.food.values())drawFood(food);
-                const eatenBySnake=new Map();
-                for(const food of FoodEffects.sample(drawTime)){
-                    let list=eatenBySnake.get(food.eaterId);
-                    if(!list){list=[];eatenBySnake.set(food.eaterId,list);}
-                    list.push(food);
-                }
-                const basePoints=allSnakes.reduce((n,s)=>n+(s.dead||s.lastRender===null?0:s.segments.length),0);
-                const extraPerBase=(!bezel&&quality.shadow>0?1:0)+(Settings.halo?(bezel?1:.5):0);
-                const density=Math.max(1,Math.min(quality.concentration,
-                    (capacity-objCount-basePoints*extraPerBase-allSnakes.length*8)/Math.max(1,basePoints*bodyCost)));
-                for(const snake of allSnakes){
-                    if(snake.dead||snake.lastRender===null)continue;
-                    // Keep the real player's head and eyes even if an unusually crowded scene exhausts decoration space.
-                    if(snake.isPlayer)objLimit=Math.max(objCount,capacity-7);
-                    const hue=snake.isPlayer?HomeSkin.hue():snake.skinHue,r=snake.radius,black=[0,0,0];
-                    let pal=this.palette.get(hue);if(!pal){pal=Appearance.palette(hue);this.palette.set(hue,pal);}
-                    if(snake.customSkin)pal=ArenaSkin.palettes[snake.beads[0]];
-                    const bandLen=2+Math.floor(r/8),originalSegments=snake.segments;
-                    const segments=Appearance.densify(originalSegments,density);
-                    const distances=quality.style==='bezel'?new Float64Array(segments.length):null;
-                    if(distances)for(let i=1;i<segments.length;i++)distances[i]=distances[i-1]+Math.hypot(segments[i].x-segments[i-1].x,segments[i].y-segments[i-1].y);
-                    if(Settings.halo&&(snake.boost||(snake.isPlayer&&GameState.inputs.boost))){
-                        const phase=drawTime*.027,outer=r+60;
-                        if(bezel){
-                            // Website boost: all original drawing points, exact band period and gradient.
-                            // Added body detail never multiplies the glow's opacity or speeds up its animation.
-                            const boostBand=2+Math.floor(r/2),bucketHue=Math.floor((((hue%1)+1)%1)*360/10)*10/360;
-                            for(let i=originalSegments.length-1;i>=1;i--){const seg=originalSegments[i],band=((i-phase)%(boostBand*2)+boostBand*2)%(boostBand*2);
-                                add(seg.x,seg.y,outer,pal.glow,10,[r/outer,band<boostBand?1:.04,bucketHue]);}
-                        }else{
-                            for(let i=originalSegments.length-1;i>=0;i-=2){const seg=originalSegments[i],band=((i-phase)%(bandLen*2)+bandLen*2)%(bandLen*2);
-                                add(seg.x,seg.y,outer,pal.glow,6,[r/outer,band<bandLen?.28:.025,0]);}
-                        }
-                    }
-                    const head=snake.visualHead||snake;
-                    if(!bezel&&quality.shadow>0){
-                        for(let i=originalSegments.length-1;i>=1;i--){const seg=originalSegments[i];
-                            add(seg.x+2.5,seg.y+4,r*1.20,black,7,[.16+.20*quality.shadow,0,0]);}
-                        add(head.x+2.5,head.y+4,r*1.20,black,7,[.16+.20*quality.shadow,0,0]);
-                    }
-                    // The existing head-to-tail path is retained; only interior drawing samples are added.
-                    for(let i=segments.length-1;i>=1;i--){const seg=segments[i];
-                        if(bezel&&quality.shadow>0)add(seg.x+2,seg.y+3,r+1,black,5,[.5*quality.shadow,0,0]);
-                        const bandIndex=Appearance.bandIndex(quality,r,i,distances?distances[i]:0);
-                        const stripe=snake.customSkin?ArenaSkin.sample(snake.beads,i,segments.length,originalSegments.length):pal;
-                        add(seg.x,seg.y,r,bandIndex?stripe.dark:stripe.bright,1);
-                    }
-                    if(snake.isPlayer)objLimit=capacity;
-                    if(bezel&&quality.shadow>0)add(head.x+2,head.y+3,r+1,black,5,[.5*quality.shadow,0,0]);
-                    add(head.x,head.y,r,pal.head,2,pal.shade);
-                    // Confirmed eaten food stays visible over its eater, with eyes still on top.
-                    // Preserve the existing head/eye instance reservation in a crowded scene.
-                    const savedObjectLimit=objLimit;
-                    objLimit=Math.max(objCount,objLimit-4);
-                    for(const food of eatenBySnake.get(snake.id)||[])drawFood(food,true);
-                    objLimit=savedObjectLimit;
-                    const eyeR=r*.28,offset=r*.55;
-                    const face=snake.isPlayer&&Settings.quickFace&&Number.isFinite(snake.ang)?snake.ang:head.angle;
-                    // Local gaze is cosmetic: the sockets retain the accepted head heading.
-                    // Match the website's per-eye look-at calculation in this camera's world space.
-                    const pointerGaze=snake.isPlayer&&Settings.localEyes&&mouseActive&&
-                        Number.isFinite(GameState.mouse.x)&&Number.isFinite(GameState.mouse.y)&&
-                        Number.isFinite(CONFIG.CAMERA_ZOOM)&&CONFIG.CAMERA_ZOOM>0;
-                    const gazeX=pointerGaze?cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM:NaN;
-                    const gazeY=pointerGaze?cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM:NaN;
-                    for(const sign of [-1,1]){const a=face+sign*Math.PI/3,x=head.x+Math.cos(a)*offset,y=head.y+Math.sin(a)*offset;
-                        add(x,y,eyeR+1,[1,1,1],3);
-                        const dx=gazeX-x,dy=gazeY-y;
-                        const pupilAngle=Number.isFinite(dx)&&Number.isFinite(dy)&&Math.hypot(dx,dy)>1e-8?Math.atan2(dy,dx):face;
-                        add(x+Math.cos(pupilAngle)*eyeR*.35,y+Math.sin(pupilAngle)*eyeR*.35,eyeR*.55,black,4);
-                    }
-                }
-                gl.bindBuffer(gl.ARRAY_BUFFER,this.objVBO);
-                gl.bufferSubData(gl.ARRAY_BUFFER,0,this.objData.subarray(0,objCount*this.stride));
-
-                // Draw Objects
-                gl.useProgram(objProgram);
-                gl.uniform4f(this.skinUniform,quality.shading,quality.shine,Appearance.outlineWidth(quality),Appearance.styleIndex(quality));
-                gl.uniformMatrix4fv(gl.getUniformLocation(objProgram, "u_matrix"), false, projMatrix);
-                gl.uniform2f(gl.getUniformLocation(objProgram, "u_camera"), cameraX, cameraY);
-                gl.bindVertexArray(this.objVAO);
-                gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, objCount);
+                this.renderWyrm(cameraX,cameraY,viewW,viewH,projMatrix);
                 this.presentScene();
                 return true;
             }
@@ -4069,8 +3466,9 @@ const TeamArena = (() => {
         // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
         // This session owns its arena, bots and food. It never opens a relay connection.
         class PrivateArena {
-            constructor(size, mode, background, pelletEffects={}) {
+            constructor(size, mode, background, pelletEffects={}, quickFace=false) {
                 this.mode = mode;
+                this.quickFace = quickFace;
                 this.pelletEffects=mode==='food'?pelletEffects:{};
                 this.field=mode==='food'?new PrivateFoodField(pelletEffects.clusterGlow):null;
                 this.foodIndex=this.field || new PrivateFoodField();
@@ -4356,7 +3754,7 @@ const TeamArena = (() => {
                 s.score=this.score(s);
             }
             hitsBody(s,x,y) {
-                const ox=s.tipX??x+.01, oy=s.tipY??y;
+                const ox=s.tipX??x, oy=s.tipY??y;
                 s.tipX=x; s.tipY=y;
                 function distanceSquared(px,py,ax,ay,bx,by) {
                     const dx=bx-ax,dy=by-ay;
@@ -4365,15 +3763,24 @@ const TeamArena = (() => {
                 }
                 for (const other of GameState.snakes.values()) {
                     if (s===other) continue;
-                    const hit=s.radius+other.radius;
-                    let bx=other.xx, by=other.yy;
-                    for (let j=other.pts.length-1; j>=0; j--) {
-                        const q=other.pts[j];
-                        if (q.dying) break;
-                        if (Math.max(x,ox)+hit>=Math.min(bx,q.xx) && Math.min(x,ox)-hit<=Math.max(bx,q.xx) &&
-                            Math.max(y,oy)+hit>=Math.min(by,q.yy) && Math.min(y,oy)-hit<=Math.max(by,q.yy) &&
-                            Math.min(distanceSquared(x,y,bx,by,q.xx,q.yy),distanceSquared(q.xx,q.yy,ox,oy,x,y))<hit**2) return true;
-                        bx=q.xx; by=q.yy;
+                    // Sweep a smaller head capsule against the centreline used to draw the body.
+                    const hit=.78*s.radius+.86*other.radius,limit=hit*hit;
+                    const spine=other.segments;
+                    let a=spine[0];
+                    if(!a) continue;
+                    for(const b of spine){
+                        if(Math.max(x,ox)+hit>=Math.min(a.x,b.x) && Math.min(x,ox)-hit<=Math.max(a.x,b.x) &&
+                           Math.max(y,oy)+hit>=Math.min(a.y,b.y) && Math.min(y,oy)-hit<=Math.max(a.y,b.y)){
+                            const dx=b.x-a.x,dy=b.y-a.y,vx=x-ox,vy=y-oy,det=vx*dy-vy*dx;
+                            if(det!==0){
+                                const t=((a.x-ox)*dy-(a.y-oy)*dx)/det;
+                                const u=((a.x-ox)*vy-(a.y-oy)*vx)/det;
+                                if(t>=0&&t<=1&&u>=0&&u<=1)return true;
+                            }
+                            if(Math.min(distanceSquared(x,y,a.x,a.y,b.x,b.y),distanceSquared(ox,oy,a.x,a.y,b.x,b.y),
+                                distanceSquared(a.x,a.y,ox,oy,x,y),distanceSquared(b.x,b.y,ox,oy,x,y))<limit)return true;
+                        }
+                        a=b;
                     }
                 }
                 return false;
@@ -4382,8 +3789,10 @@ const TeamArena = (() => {
                 GameState.snakes.delete(s.id);
                 this.foodIndex.trim(now,GameState.camera,innerWidth/(2*CONFIG.CAMERA_ZOOM),innerHeight/(2*CONFIG.CAMERA_ZOOM));
                 const points=s.segments, phase=Math.random()*TAU, otherPhase=Math.random()*TAU;
-                const radius=clamp(.255*s.radius,8.5,13.2),diameter=2*radius;
+                const trailUnit=2*clamp(.255*s.radius,8.5,13.2);
+                const radius=trailUnit*.57;
                 const drops=[];
+                let units=0;
                 const place=(x,y,colour)=>{
                     // Keep the last body-width of food reachable along the circular wall.
                     const dx=x-this.radius,dy=y-this.radius,distance=Math.hypot(dx,dy);
@@ -4392,32 +3801,41 @@ const TeamArena = (() => {
                         x=this.radius+dx*fold;y=this.radius+dy*fold;
                     }
                     const orbRadius=radius*(.87+.21*Math.sqrt(Math.random()));
+                    // Fold nearly coincident samples along this stretch into a pellet of the same colour.
+                    for(let i=drops.length-1;i>=Math.max(0,drops.length-12);i--){
+                        const drop=drops[i],food=drop.food;
+                        if(food.orb===WyrmLook.botOrbs[colour] && (x-food.x)**2+(y-food.y)**2 < (.46*radius)**2){
+                            drop.units++;units++;
+                            food.orbRadius=Math.min(1.18*radius,Math.hypot(food.orbRadius,.5*orbRadius));
+                            return;
+                        }
+                    }
                     const f=this.addFood(x,y,16,colour,now,orbRadius);
                     if(f){
                         f.bodyDrop=true;
                         f.growMs=145+75*Math.random();
-                        drops.push(f);
+                        drops.push({food:f,units:1});units++;
                     }
                 };
                 // Walk the visible centreline by arc length. Each sample inherits its
                 // own bead colour. Crossings of the body naturally stack the two trails.
-                let distance=0,next=Math.random()*diameter*.35;
+                let distance=0,next=Math.random()*trailUnit*.35;
                 for(let i=1;i<points.length;i++){
                     const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
                     const len=Math.hypot(dx,dy);
                     if(len<.001) continue;
                     while(next<distance+len){
-                        const u=(next-distance)/len,along=next/diameter;
+                        const u=(next-distance)/len,along=next/trailUnit;
                         const swell=.5+.5*Math.sin(along*.24+phase+1.2*Math.sin(along*.11+otherPhase));
                         const pocket=.5+.5*Math.sin(along*.97+otherPhase+.8*Math.sin(along*.28));
-                        const width=diameter*(1.14+1.15*swell+.28*pocket);
-                        const centre=diameter*.22*Math.sin(along*.42+phase);
+                        const width=trailUnit*(1.14+1.15*swell+.28*pocket);
+                        const centre=trailUnit*.22*Math.sin(along*.42+phase);
                         const across=centre+(2*Math.random()-1)*width;
                         const colour=s.beads[(u<.5?i-1:i)%s.beads.length];
-                        const slip=diameter*(Math.random()-.5)*1.75;
+                        const slip=trailUnit*(Math.random()-.5)*1.75;
                         place(a.x+u*dx+(dx*slip-dy*across)/len,a.y+u*dy+(dy*slip+dx*across)/len,colour);
                         const density=.95+2.35*swell+2.1*pocket+3.6*swell*swell*pocket;
-                        next+=diameter*(.32+1.36*Math.random())/density;
+                        next+=1.075*trailUnit*(.32+1.36*Math.random())/density;
                     }
                     distance+=len;
                 }
@@ -4425,8 +3843,7 @@ const TeamArena = (() => {
                 // Split the existing giant reward over the visible pickups. 'size'
                 // controls edible mass squared, while orbRadius controls appearance.
                 const totalFood=clamp(s.sct*8.5,120,5400)*1.15*(16**2+8**2/12);
-                const size=Math.sqrt(totalFood/Math.max(1,drops.length));
-                for(const f of drops) f.size=size;
+                for(const drop of drops) drop.food.size=Math.sqrt(totalFood*drop.units/units);
                 if (++this.deaths%2===0) this.pendingBots+=2;
             }
             refresh(now) {
@@ -4460,8 +3877,8 @@ const TeamArena = (() => {
                 }
                 const dead=[];
                 for (const s of GameState.snakes.values()) {
-                    const x=s.xx+Math.cos(s.ehang)*s.radius,y=s.yy+Math.sin(s.ehang)*s.radius;
-                    if (!this.inside(x,y) || this.hitsBody(s,x,y)) dead.push(s);
+                    const dx=Math.cos(s.ehang)*s.radius,dy=Math.sin(s.ehang)*s.radius;
+                    if (!this.inside(s.x+dx,s.y+dy) || this.hitsBody(s,s.x+.16*dx,s.y+.16*dy)) dead.push(s);
                 }
                 if (dead.includes(GameState.player)) { this.end(); return false; }
                 for (const s of dead) this.loseBot(s,now);
@@ -4613,7 +4030,7 @@ const TeamArena = (() => {
                 }
                 else {renderFrames++;ArenaLabels.draw(camX,camY,simulationTime);}
                 if(time-fpsSince>=500){renderFps=renderFrames*1000/(time-fpsSince);renderFrames=0;fpsSince=time;}
-            }else{renderFps=0;renderFrames=0;fpsSince=time;if(!document.hidden){if(!$('screen-settings').hidden)SkinPreview.draw(time);else if(!$('screen-home').hidden)HomeSkin.draw(time);}}
+            }else{renderFps=0;renderFrames=0;fpsSince=time;if(!document.hidden){if($('skin-studio').open)ArenaSkin.draw(time);else if(!$('screen-settings').hidden)SkinPreview.draw(time);else if(!$('screen-home').hidden)HomeSkin.draw(time);}}
             if(time-lastUi>=120){ui.update();$('zoom-label').textContent='Zoom '+Math.round(CONFIG.CAMERA_ZOOM/CONFIG.DEFAULT_ZOOM*100)+'%';lastUi=time;}
             requestAnimationFrame(gameLoop);
         }
@@ -4628,6 +4045,7 @@ const TeamArena = (() => {
                 $('btn-settings').hidden = false;
                 $('btn-settings').disabled = false;
                 $('btn-private').disabled = false;
+                $('edit-skin').disabled = false;
                 $('private-leave').hidden = true;
                 $('btn-cancel-join').hidden = true;
                 $('menu-overlay').style.display = 'flex';
@@ -4647,6 +4065,7 @@ const TeamArena = (() => {
             },
             connecting() {
                 $('btn-private').disabled = true;
+                $('edit-skin').disabled = true;
                 $('btn-settings').disabled = true;
                 $('btn-cancel-join').hidden = false;
                 $('btn-copy-report').hidden = true;
@@ -4666,15 +4085,12 @@ const TeamArena = (() => {
             refreshSettings() {
                 HomeSkin.refresh();
                 for (const radio of document.getElementsByName('arena-background')) radio.checked = radio.value === Settings.background;
-                const wyrm=Settings.look==='wyrm',w=Settings.wyrm;
-                $('bezel-controls').hidden=wyrm;$('wyrm-controls').hidden=!wyrm;
-                $('setting-halo').closest('label').hidden=wyrm;
+                const w=Settings.wyrm;
                 $('wyrm-mode').value=w.mode;$('wyrm-shadow').checked=w.shadow;
                 $('wyrm-boost').checked=w.boost;$('wyrm-boost-style').value=w.style;
                 $('wyrm-strength').value=w.strength;$('wyrm-strength-value').textContent=w.strength.toFixed(2);$('wyrm-scope').value=w.scope;
                 $('setting-vsync').indeterminate = true;
                 $('setting-vsync').disabled = true;
-                $('setting-halo').checked = Settings.halo;
                 $('setting-diagnostics').checked = Settings.diagnostics;
                 $('setting-quick-face').checked = Settings.quickFace;
                 $('setting-local-eyes').checked = Settings.localEyes;
@@ -4684,29 +4100,7 @@ const TeamArena = (() => {
                 $('setting-connection-timing').value = Settings.connectionTiming;
                 const choice = ServerTiming.select(Settings.connectionTiming, $('input-server').value);
                 $('steering-timing-mode').textContent = (choice.mode === 'auto' ? 'Auto' : choice.mode === 'on' ? 'Compatibility on' : 'Compatibility off') + ' · ' + choice.intervalMs + ' ms' + (choice.learned ? ' · remembered for this server' : '');
-                $('setting-skin-preset').value = Settings.skinPreset;
-                const quality = Appearance.get();
-                $('quality-style').value = quality.style;
-                $('skin-tier-help').textContent = ({
-                    low:'Wider rings with lighter shading and a thin black edge.',
-                    medium:'The previous High look, with more evident black edging.',
-                    high:'The current body finish with BezelSnake head shading, cast shadows and boost.',
-                    max:'BezelSnake body finish, head shading and boost, with the densest rings.',
-                    custom:'Your own combination of body finish, concentration and effects.'
-                })[Settings.skinPreset] || 'Your own skin settings.';
-                $('quality-shading-help').textContent = quality.style === 'bezel' ? 'Head shading; the body keeps BezelSnake’s band colours.' : 'Depth and gentle lighting on the snake.';
-                $('quality-shine-help').textContent = quality.style === 'modern' ?
-                    'A subtle highlight from the upper left.' : 'Extra body shine is not used by the Bezel finish.';
-                $('quality-shine').disabled = quality.style !== 'modern';
-                for (const key of ['concentration','shading','shine','shadow','outline','foodGlow','foodPulse','foodWiggle']) {
-                    $('quality-'+key).value = String(quality[key]);
-                    $('quality-'+key+'-value').textContent = key === 'concentration' ? quality[key].toFixed(1)+'×' : Math.round(quality[key]*100)+'%';
-                }
-                $('quality-foodSuction').checked = quality.foodSuction;
-                $('skin-preview-preset').textContent = ({low:'Low',medium:'Medium',high:'High',max:'Max',custom:'Custom'})[Settings.skinPreset] || 'Custom';
-                SkinPreview.refresh();
-                if(wyrm)$('skin-preview-preset').textContent='Wyrm · '+$('wyrm-mode').selectedOptions[0].text;
-                $('skin-preview').setAttribute('aria-label',wyrm?'Wyrm snake and food preview':'Iconic BezelSnake and food preview');
+                $('skin-preview-preset').textContent='Wyrm · '+$('wyrm-mode').selectedOptions[0].text;
                 $('raw-input-status').textContent = AimInput.rawAvailable ?
                     (Settings.rawInput ? 'Active' : 'Off') : 'Standard input here';
                 $('setting-zoom').value = String(Settings.zoom);
@@ -4757,7 +4151,7 @@ const TeamArena = (() => {
                 const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value,{
                     glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked,
                     clusterGlow:form.elements.clusterGlow.checked
-                });
+                },form.elements.quickFace.checked);
                 dialog.close(); arena.start();
             };
             $('private-leave').onclick=()=>GameState.privateArena?.end();
@@ -4789,7 +4183,7 @@ const TeamArena = (() => {
             }
         });
         for (const [id, key] of [
-            ['setting-halo', 'halo'], ['setting-diagnostics', 'diagnostics'],
+            ['setting-diagnostics', 'diagnostics'],
             ['setting-quick-face', 'quickFace'], ['setting-local-eyes', 'localEyes'], ['setting-low-latency', 'lowLatency'],
             ['setting-raw-input', 'rawInput']
         ]) {
@@ -4806,25 +4200,6 @@ const TeamArena = (() => {
             saveSettings();AppUI.refreshSettings();
         });
         $('input-server').addEventListener('input', () => { if (!network.ws) AppUI.refreshSettings(); });
-        $('setting-skin-preset').addEventListener('change', () => {
-            const preset = $('setting-skin-preset').value;
-            if (preset === 'custom') Settings.skinPreset = 'custom';
-            else if (['low','medium','high','max'].includes(preset)) Appearance.applyPreset(preset);
-            saveSettings();AppUI.refreshSettings();
-        });
-        $('quality-style').addEventListener('change', () => {
-            Appearance.set('style',$('quality-style').value);saveSettings();AppUI.refreshSettings();
-        });
-        for (const key of ['concentration','shading','shine','shadow','outline','foodGlow','foodPulse','foodWiggle']) {
-            $('quality-'+key).addEventListener('input', () => {
-                const value = Number($('quality-'+key).value);
-                if (!Number.isFinite(value)) return;
-                Appearance.set(key,value);saveSettings();AppUI.refreshSettings();
-            });
-        }
-        $('quality-foodSuction').addEventListener('change', () => {
-            Appearance.set('foodSuction',$('quality-foodSuction').checked);saveSettings();AppUI.refreshSettings();
-        });
         $('setting-zoom').addEventListener('input', () => {
             const value = Number($('setting-zoom').value);
             if (!Number.isFinite(value)) return;
@@ -4833,8 +4208,7 @@ const TeamArena = (() => {
             AppUI.refreshSettings();
         });
         $('btn-reset-settings').addEventListener('click', () => {
-            Object.assign(Settings, DEFAULT_SETTINGS,{look:Settings.look});
-            Appearance.applyPreset('low');
+            Object.assign(Settings, DEFAULT_SETTINGS);
             saveSettings();
             AimInput.bind();
             AppUI.refreshSettings();
@@ -5058,13 +4432,11 @@ const TeamUI = (() => {
                 saveSettings();AppUI.refreshSettings();
             });
         }
-        HomeSkin.bind();ArenaSkin.bind();
+        ArenaSkin.bind();
         function syncAppearance(){
             const saved=readSettings();
-            if(Settings.look!==saved.look)FoodEffects.clear();
-            for(const k of ['look','wyrm','halo','skinPreset','skinQuality','background'])Settings[k]=saved[k];
-            if(Settings.skinPreset==='custom')Settings.skinQuality=Appearance.normalize(saved.skinQuality);
-            else Appearance.applyPreset(Settings.skinPreset);
+            Settings.wyrm=saved.wyrm;
+            Settings.background=saved.background;
             ArenaSkin.load();ArenaSkin.refresh();AppUI.refreshSettings();
         }
         window.addEventListener('storage',e=>{if(e.key===null||e.key===PREFERENCE_KEY||e.key===ArenaSkin.key)syncAppearance();});
