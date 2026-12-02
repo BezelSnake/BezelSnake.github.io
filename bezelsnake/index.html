@@ -1263,6 +1263,9 @@
                 float rim=1.-smoothstep(.025,.105,abs(r-.61));
                 rgb=mix(v_color,vec3(1.),(.07+.11*rim)*core);
                 alpha*=(.79*core+.18*fringe+.03*(1.-smoothstep(.9,2.35,r)))*v_color2.x;
+                // Let neighbouring halos add light while keeping the top pellet's colour in a pile.
+                rgb*=alpha;
+                alpha*=.42*core;
             }else if(v_kind>15.5){
                 alpha*=v_color2.x*.2*(1.-cos(3.14159265*clamp(1.-d/.8,0.,1.)));
             }
@@ -1621,8 +1624,8 @@ const FoodEffects = (() => {
         if((!wyrm&&!quality.foodSuction)||!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
         const snake=GameState.snakes.get(eaterId);
         if(!snake||snake.dead)return false;
-        const target=mouth(snake),start=wyrm?food:Appearance.foodVisual(food,at,quality);
-        if(!target||!Number.isFinite(start.x)||!Number.isFinite(start.y)||!(start.size>0))return false;
+        const target=mouth(snake),start=wyrm?(food.scatterMs?GameState.privateArena.pelletPosition(food,at):food):Appearance.foodVisual(food,at,quality);
+        if(!target||!Number.isFinite(start.x)||!Number.isFinite(start.y)||!((wyrm?food.size:start.size)>0))return false;
         const dx=target.x-start.x,dy=target.y-start.y,distance=Math.hypot(dx,dy);
         // A confirmed boosted eat can arrive farther than96 units from the
         // drawn head. Retain a generous teleport guard, not a guessed hitbox.
@@ -1630,8 +1633,8 @@ const FoodEffects = (() => {
         if(items.length>=MAX_EFFECTS)items.shift();
         if(wyrm){
             const {radius,alpha}=WyrmLook.emergence(food,at);
-            const start=GameState.privateArena?.pelletPosition(food,at) ?? food;
-            items.push({x:start.x,y:start.y,orb:food.orb,phase:food.phase,radius,alpha,eaterId,eater:snake,at,duration:328});
+            const pos=food.scatterMs?start:GameState.privateArena?.pelletPosition(food,at) ?? food;
+            items.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha,eaterId,eater:snake,at,duration:328});
             return true;
         }
         items.push({x:start.x,y:start.y,size:start.size,color:food.color.slice(),eaterId,eater:snake,at,duration:190,
@@ -3533,7 +3536,8 @@ const TeamArena = (() => {
                 const botFood=scene.privateArena?.mode==='bots';
                 const index=scene.privateArena?.foodIndex;
                 const scale=botFood?2.35:effects?.glow?2.15:116/52;
-                const drift=effects?.wiggle?(field?10:2):0;
+                const burst=botFood && now<scene.privateArena.burstUntil;
+                const drift=burst?scene.privateArena.burstReach:effects?.wiggle?(field?10:2):0;
                 const drawPellet=(x,y,orb,phase,radius,opacity)=>{
                     if(botFood){
                         add(x,y,radius*scale,orb,17,[opacity,0,0]);
@@ -3552,7 +3556,8 @@ const TeamArena = (() => {
                     }else if(field) add(x,y,radius*scale,orb,18,[alpha,lift,0]);
                     else add(x,y,radius*70/52,orb,12,[alpha,lift,0]);
                 };
-                if(botFood || (field && effects.glow)) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                if(botFood) gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+                else if(field && effects.glow) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
                 const clusterLights=field?.clusterGlow ? [] : null;
                 const outerScale=clusterLights ? PrivateFoodField.haloScale : scale;
                 const padding=index ? PrivateFoodField.maxRadius*outerScale+drift : 0;
@@ -3560,7 +3565,7 @@ const TeamArena = (() => {
                 for(const food of candidates){
                     if(!visible(food.x,food.y,food.orbRadius*outerScale+drift))continue;
                     const {radius,alpha}=WyrmLook.emergence(food,now);
-                    const pos=effects?.wiggle?scene.privateArena.pelletPosition(food,now):food;
+                    const pos=(burst || effects?.wiggle)?scene.privateArena.pelletPosition(food,now):food;
                     if(index) drawPellet(pos.x,pos.y,food.orb,food.phase,radius,alpha);
                     else pellets.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha});
                     if(clusterLights){
@@ -3909,6 +3914,7 @@ const TeamArena = (() => {
         // The camera selects buckets to draw. Zooming never removes pellets.
         class PrivateFoodField {
             static maxRadius=24.5;
+            static dropRadius(){return lerp(20.5,this.maxRadius,Math.sqrt(Math.random()));}
             static haloScale=2.85;
             constructor(clusterGlow=false) {
                 this.cells=new Map();
@@ -4042,7 +4048,7 @@ const TeamArena = (() => {
                     for(let j=0;j<drops;j++) {
                         const px=j?x+(Math.random()-.5)*65:x,py=j?y+(Math.random()-.5)*65:y;
                         if(this.crowded(px,py,46.5,limit)||this.besideBody(p,px,py,clearance)) continue;
-                        const radius=lerp(20.5,PrivateFoodField.maxRadius,Math.sqrt(Math.random()));
+                        const radius=PrivateFoodField.dropRadius();
                         arena.addFood(px,py,9+10*Math.random(),Math.floor(Math.random()*10),now,radius);
                     }
                 }
@@ -4062,6 +4068,7 @@ const TeamArena = (() => {
                 this.nextId = 2;
                 this.spawnAngle = Math.random()*TAU;
                 this.nextFood = 0;
+                this.burstReach=this.burstUntil=0;
                 this.pendingBots = mode === 'bots' ? 4 : 0;
                 this.deaths = 0;
                 this.nextRefresh = 0;
@@ -4122,8 +4129,13 @@ const TeamArena = (() => {
                     this.foodIndex.remove(oldest.id,oldest,now);
                 }
                 this.foodIndex.add(id,food,this.field?220:Infinity);
+                return food;
             }
             pelletPosition(food,now) {
+                if(food.scatterMs && now<food.born+food.scatterMs){
+                    const remaining=(1-clamp((now-food.born)/food.scatterMs,0,1))**2;
+                    return {x:food.x+remaining*food.burstX,y:food.y+remaining*food.burstY};
+                }
                 if (!this.pelletEffects.wiggle) return food;
                 if (this.field) {
                     const t=now*(.0034+.0006*Math.sin(food.phase))+food.phase;
@@ -4163,10 +4175,11 @@ const TeamArena = (() => {
                     const r=Math.max(720,edge*(.97+.1*Math.random()))+Math.random()*70+extraRoom;
                     const head={x:player.x+ux*r,y:player.y+uy*r};
                     if(!this.inside(head.x,head.y,150)) continue;
-                    const trail=[head],bend=(Math.random()-.5)*1.6;
-                    const period=9+Math.random()*30,wave=.25+Math.random()*1.65,phase=Math.random()*TAU;
+                    const trail=[head],bend=(Math.random()<.5?-1:1)*(.55+.42*Math.random());
+                    const period=23+Math.random()*35,wave=.12+Math.random()*.32,phase=Math.random()*TAU;
                     for(let j=1;j<count;j++){
-                        const heading=side+bend+wave*Math.sin(phase+j/period)+.22*Math.sin(j/7+phase);
+                        // Every knot advances along one axis. A giant can coil only after entering play.
+                        const heading=side+bend+wave*Math.sin(phase+j/period)+.065*Math.sin(j/12+phase);
                         const prev=trail[j-1];
                         trail.push({x:prev.x+25*Math.cos(heading),y:prev.y+25*Math.sin(heading)});
                     }
@@ -4174,42 +4187,110 @@ const TeamArena = (() => {
                     const neck=trail[1],angle=Math.atan2(head.y-neck.y,head.x-neck.x);
                     const id=this.nextId++, names=['Basalt','Comet','Ribbon','Monarch','Cinder','Tide','Copper','Lumen'];
                     const bot=this.makeSnake(id,names[(id-2)%names.length]+' (bot)',Math.floor(Math.random()*WyrmLook.presets.length),head.x,head.y,angle,trail.reverse());
-                    bot.boldness=.12+.28*Math.random();
                     bot.weave=.12+.45*Math.random();
                     bot.beat=.0011+.0014*Math.random();
                     bot.phase=phase;
                     bot.passSide=Math.random()<.5?-1:1;
-                    bot.nextBlock=this.lastTime+1500;
+                    bot.goalX=head.x+700*Math.cos(angle);bot.goalY=head.y+700*Math.sin(angle);
+                    bot.nextTurn=this.lastTime+850+Math.random()*650;
+                    bot.nextScan=bot.dodgeUntil=bot.arcUntil=bot.cutUntil=bot.nextPass=0;
+                    bot.threatened=bot.inAttackRange=false;
+                    bot.nextBlock=this.lastTime+1300;
+                    bot.nextSprint=this.lastTime+650+Math.random()*2400;
                     bot.sprintUntil=0;
                     return true;
                 }
                 return false;
             }
+            botClearance(s,heading) {
+                // Sample a second of projected travel against bodies and moving heads.
+                const vx=Math.cos(heading)*s.sp/32,vy=Math.sin(heading)*s.sp/32;
+                let gap=Infinity;
+                for(const ms of [260,570,920]){
+                    const x=s.xx+vx*ms,y=s.yy+vy*ms;
+                    gap=Math.min(gap,this.radius-Math.hypot(x-this.radius,y-this.radius)-s.radius);
+                    for(const other of GameState.snakes.values()){
+                        if(other===s) continue;
+                        const width=s.radius+other.radius;
+                        const ahead=other.sp*ms/32;
+                        gap=Math.min(gap,Math.hypot(x-other.xx-ahead*Math.cos(other.ang),
+                            y-other.yy-ahead*Math.sin(other.ang))-width);
+                        let ax=other.xx,ay=other.yy;
+                        for(let j=other.pts.length-1;j>=0;j-=2){
+                            const q=other.pts[j];if(q.dying) break;
+                            if(x>=Math.min(ax,q.xx)-width-140 && x<=Math.max(ax,q.xx)+width+140 &&
+                               y>=Math.min(ay,q.yy)-width-140 && y<=Math.max(ay,q.yy)+width+140){
+                                const dx=q.xx-ax,dy=q.yy-ay;
+                                const u=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+                                gap=Math.min(gap,Math.hypot(x-ax-u*dx,y-ay-u*dy)-width);
+                            }
+                            ax=q.xx;ay=q.yy;
+                        }
+                    }
+                }
+                return gap;
+            }
             aimBot(s,now) {
                 const p=GameState.player;
-                if (now>=s.nextTurn || Math.hypot(s.goalX-s.xx,s.goalY-s.yy)<100) {
-                    const px=s.xx-p.xx,py=s.yy-p.yy,range=Math.hypot(px,py);
-                    const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
-                    const near=range<750,approaching=px*fx+py*fy>range*.28;
-                    const block=near && approaching && now>s.nextBlock && Math.random()<s.boldness;
-                    if(block){
-                        const lead=210+Math.random()*170,lateral=(90+Math.random()*105)*s.passSide;
-                        s.goalX=p.xx+fx*lead-fy*lateral;s.goalY=p.yy+fy*lead+fx*lateral;
-                        s.nextBlock=now+5500+Math.random()*3900;
-                    }else{
-                        // Swing across the player's surroundings and occasionally peel away.
-                        const returning=range>1150 || Math.random()<.23;
-                        const bearing=returning?Math.atan2(-py,-px)+s.passSide*(.35+Math.random()*.60):
-                            s.ang+(Math.random()-.5)*(near?2.6:1.65);
-                        const reach=returning?Math.min(range,1450):360+Math.random()*570;
-                        s.goalX=s.xx+Math.cos(bearing)*reach;s.goalY=s.yy+Math.sin(bearing)*reach;
+                if(now>=s.nextScan){
+                    s.nextScan=now+160+Math.random()*90;
+                    const gap=this.botClearance(s,s.ang);
+                    if(gap>85) s.threatened=false;
+                    if(gap<42 && !s.threatened){
+                        s.threatened=true;
+                        if(Math.random()<.68){
+                            const left=s.ang-1.0,right=s.ang+1.0;
+                            s.escapeAngle=this.botClearance(s,left)>this.botClearance(s,right)?left:right;
+                            s.dodgeUntil=now+570+Math.random()*300;
+                            s.arcUntil=s.sprintUntil=0;
+                            s.nextTurn=s.dodgeUntil;
+                        }
                     }
+                }
+                if(now<s.dodgeUntil) return s.escapeAngle;
+                const px=s.xx-p.xx,py=s.yy-p.yy,range=Math.hypot(px,py);
+                const closing=range<450 && px*Math.cos(s.ang)+py*Math.sin(s.ang)<-range*.35;
+                if(closing && now>=s.cutUntil) s.sprintUntil=0;
+                else if(now>=s.nextSprint){
+                    s.sprintUntil=now+650+Math.random()*850;
+                    s.nextSprint=s.sprintUntil+1800+Math.random()*3700;
+                }
+                const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
+                const canCut=range<700 && px*fx+py*fy>range*.25;
+                if(!canCut) s.inAttackRange=false;
+                if(canCut && !s.inAttackRange && now>=s.nextBlock){
+                    s.inAttackRange=true;s.nextBlock=now+4300;
+                    if(Math.random()<.20){
+                        const lead=220+Math.random()*150,lateral=(75+Math.random()*110)*s.passSide;
+                        s.goalX=p.xx+fx*lead-fy*lateral;s.goalY=p.yy+fy*lead+fx*lateral;
+                        s.cutUntil=s.nextTurn=now+1200;s.arcUntil=0;
+                        return Math.atan2(s.goalY-s.yy,s.goalX-s.xx);
+                    }
+                }
+                // A cruising giant passes to one side. Crossing the player's nose is a deliberate move.
+                if(closing && range>240 && now>=s.cutUntil && now>=s.nextPass){
+                    const flank=px*(-fy)+py*fx>=0?1:-1;
+                    s.goalX=p.xx+fx*60-fy*flank*450;s.goalY=p.yy+fy*60+fx*flank*450;
+                    s.arcUntil=0;s.nextPass=now+1800;s.nextTurn=now+1250;
+                }
+                if(now<s.arcUntil) return s.ang+s.passSide*1.1;
+                if (now>=s.nextTurn || Math.hypot(s.goalX-s.xx,s.goalY-s.yy)<100) {
                     if(Math.random()<.28) s.passSide=-s.passSide;
-                    if((block || !near) && Math.random()<.3) s.sprintUntil=now+420+Math.random()*450;
+                    const returning=range>1450;
+                    if(!returning && Math.random()<.17){
+                        const duration=Math.random()<.25?2600+Math.random()*800:650+Math.random()*900;
+                        s.arcUntil=now+duration;
+                        s.nextTurn=s.arcUntil;
+                        return s.ang+s.passSide*1.1;
+                    }
+                    const bearing=returning?Math.atan2(-py,-px)+s.passSide*(.35+Math.random()*.55):
+                        s.ang+(Math.random()-.5)*2.5;
+                    const reach=returning?Math.min(range,1450):360+Math.random()*570;
+                    s.goalX=s.xx+Math.cos(bearing)*reach;s.goalY=s.yy+Math.sin(bearing)*reach;
                     const dx=s.goalX-this.radius, dy=s.goalY-this.radius;
                     const factor=Math.min(1,(this.radius-480)/Math.max(1,Math.hypot(dx,dy)));
                     s.goalX=this.radius+dx*factor; s.goalY=this.radius+dy*factor;
-                    s.nextTurn=now+(block?850:1150)+Math.random()*1700;
+                    s.nextTurn=now+1200+Math.random()*1700;
                 }
                 return Math.atan2(s.goalY-s.yy,s.goalX-s.xx)+s.weave*Math.sin(now*s.beat+s.phase);
             }
@@ -4255,11 +4336,13 @@ const TeamArena = (() => {
                 const reach=(.36*29*s.sc+31)*s.sp/4.8;
                 const x=s.xx+Math.cos(s.ang)*reach,y=s.yy+Math.sin(s.ang)*reach;
                 const hit=this.field?this.field.pickupRadius(s)**2:1600*s.sc**1.3;
-                const r=Math.sqrt(hit);
+                const bursting=now<this.burstUntil;
+                const r=Math.sqrt(hit)+(bursting?this.burstReach:0);
                 const nearby=this.foodIndex.region(Math.min(x,s.xx)-r,Math.min(y,s.yy)-r,
                     Math.abs(x-s.xx)+2*r,Math.abs(y-s.yy)+2*r);
                 for (const f of nearby) {
-                    if ((x-f.x)**2+(y-f.y)**2>hit && (!this.field||(s.xx-f.x)**2+(s.yy-f.y)**2>hit)) continue;
+                    const pos=bursting?this.pelletPosition(f,now):f;
+                    if ((x-pos.x)**2+(y-pos.y)**2>hit && (!this.field||(s.xx-pos.x)**2+(s.yy-pos.y)**2>hit)) continue;
                     s.fam+=this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))]*f.size**2*25/7845;
                     s.syncLength();
                     FoodEffects.capture(f,s.id,now);
@@ -4290,12 +4373,30 @@ const TeamArena = (() => {
                 }
                 return false;
             }
+            burstPellet(cx,cy,dx,dy,colour,now) {
+                let x=cx+dx,y=cy+dy;
+                const fromX=x-this.radius,fromY=y-this.radius,radial=Math.hypot(fromX,fromY);
+                if(radial>this.radius-32){
+                    // Fold the scatter back into the playable area at the rim.
+                    const inward=(2*(this.radius-32)-radial)/radial;
+                    x=this.radius+fromX*inward;y=this.radius+fromY*inward;
+                }
+                const f=this.addFood(x,y,12+8*Math.random(),colour,now,PrivateFoodField.dropRadius());
+                if(!f) return;
+                f.burstX=cx-x;f.burstY=cy-y;
+                f.scatterMs=f.growMs;f.growMs=f.scatterMs*.32;
+                this.burstReach=Math.max(this.burstReach,Math.hypot(f.burstX,f.burstY));
+                this.burstUntil=Math.max(this.burstUntil,now+f.scatterMs);
+            }
             loseBot(s,now) {
                 GameState.snakes.delete(s.id);
                 this.foodIndex.trim(now,GameState.camera,innerWidth/(2*CONFIG.CAMERA_ZOOM),innerHeight/(2*CONFIG.CAMERA_ZOOM));
+                if(now>=this.burstUntil) this.burstReach=0;
                 const points=s.segments,phase=Math.random()*TAU;
-                // Place loose bunches by distance along the drawn skin. Sampling the same
-                // bead index as the renderer preserves stripes around bends and at the tail.
+                let length=0;
+                for(let i=1;i<points.length;i++) length+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+                const budget=clamp(s.sct*8.5,120,5400),spacing=Math.max(.0001,length/budget);
+                // Fill a changing cross-section on both sides of each coloured band.
                 let distance=0,next=0;
                 for(let i=1;i<points.length;i++){
                     const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
@@ -4304,18 +4405,31 @@ const TeamArena = (() => {
                     while(next<distance+len){
                         const u=(next-distance)/len,cx=a.x+dx*u,cy=a.y+dy*u;
                         const colour=s.beads[(u<.5?i-1:i)%s.beads.length];
-                        const lobe=.5+.5*Math.sin(next/123+phase+1.2*Math.sin(next/267));
-                        const offset=s.radius*(.48*Math.sin(next/96+phase)+.27*Math.sin(next/43));
-                        const count=2+Math.floor(4*lobe+Math.random()*3);
+                        const lobe=.5+.5*Math.sin(next/148+phase+1.5*Math.sin(next/263));
+                        const offset=s.radius*.65*Math.sin(next/137+phase);
+                        const width=s.radius*(1.75+2.15*lobe);
+                        const count=6+Math.floor(6*lobe+Math.random()*4);
+                        const patch=.5+.5*Math.sin(next/85+phase*.45+1.6*Math.sin(next/151));
+                        const stride=count*spacing/(.28+1.50*patch);
+                        const spillSide=Math.random()<.5?-1:1;
                         for(let j=0;j<count;j++){
-                            const along=(Math.random()-.5)*36;
-                            const across=offset+(Math.random()+Math.random()-1)*s.radius*(1.1+lobe);
-                            this.addFood(cx+tx*along-ty*across,cy+ty*along+tx*across,
-                                11+6*Math.random(),colour,now,14+7*Math.sqrt(Math.random()));
+                            const along=(Math.random()-.5)*(stride+23);
+                            let across=offset+width*(2*(j+Math.random())/count-1);
+                            if(Math.random()<.16) across+=spillSide*width*(.45+.55*Math.random());
+                            this.burstPellet(cx,cy,tx*along-ty*across,ty*along+tx*across,colour,now);
                         }
-                        next+=21+Math.random()*30;
+                        next+=stride;
                     }
                     distance+=len;
+                }
+                // The cutoff itself gets a broad bank of food within reach of the player.
+                // Trace its colours back along the head and neck, even on a folded body.
+                const pocketCount=Math.round(budget*(length<.001?1.15:.15));
+                for(let j=0;j<pocketCount;j++){
+                    const i=Math.floor(Math.random()*Math.min(points.length,14));
+                    const p=points[i] || s,theta=Math.random()*TAU;
+                    const reach=(70+3.7*s.radius)*Math.sqrt(Math.random());
+                    this.burstPellet(p.x,p.y,Math.cos(theta)*reach,Math.sin(theta)*reach,s.beads[i%s.beads.length],now);
                 }
                 if (++this.deaths%2===0) this.pendingBots+=2;
             }
