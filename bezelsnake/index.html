@@ -1237,6 +1237,13 @@
                 alpha=smoothstep(0.,2.,(1.-d)/max(.0001,length(vec2(dFdx(d),dFdy(d)))))*mix(1.,sprite.a,u_beadsReady)*clamp(2.*(v_kind-12.5),0.,1.);
             }else if(v_kind>14.5&&v_kind<15.5){
                 alpha=smoothstep(0.,2.,(1.-d)/max(.0001,length(vec2(dFdx(d),dFdy(d)))))*texture(u_beads,(vec2(0.,6.)+v_uv*.5+.5)/7.).a*v_color2.x*u_beadsReady;
+            }else if(v_kind>18.5){
+                // Normalised radial profile measured on isolated orbs in the recording.
+                float r=d*1.72, t=r/.89;
+                float intensity=.82*(1.-smoothstep(.50,1.40,t))+.18*(1.-smoothstep(.91,1.88,t));
+                float core=1.-smoothstep(.73,1.10,r);
+                rgb=mix(v_color,vec3(1.),core*v_color2.z);
+                alpha*=intensity*v_color2.x;
             }else if(v_kind>17.5){
                 // Composite overlapping unlit drops as individual Wyrm orbs with dark skirts.
                 float orb=d*(116./70.);
@@ -1618,8 +1625,7 @@ const FoodEffects = (() => {
         if(wyrm){
             const {radius,alpha}=WyrmLook.emergence(food,at);
             const start=GameState.privateArena?.pelletPosition(food,at) ?? food;
-            const fade=food.expires===undefined?1:clamp((food.expires-at)/550,0,1);
-            items.push({x:start.x,y:start.y,orb:food.orb,phase:food.phase,radius,alpha:alpha*fade,eaterId,eater:snake,at,duration:328});
+            items.push({x:start.x,y:start.y,orb:food.orb,phase:food.phase,radius,alpha,eaterId,eater:snake,at,duration:328});
             return true;
         }
         items.push({x:start.x,y:start.y,size:start.size,color:food.color.slice(),eaterId,eater:snake,at,duration:190,
@@ -3517,29 +3523,33 @@ const TeamArena = (() => {
                 };
                 const now=clock(),pellets=scene.preview?[]:FoodEffects.sample(now);
                 const effects=scene.privateArena?.pelletEffects;
-                const solidSpiral=scene.privateArena?.mode==='food' && !effects.glow;
-                for(const food of scene.food.values()){
-                    if(!visible(food.x,food.y,food.orbRadius*(effects?.glow?2.45:116/52)+(effects?.wiggle?2:0)))continue;
+                const field=scene.privateArena?.field;
+                const scale=effects?.glow?(field?1.72:2.45):116/52;
+                const drawPellet=(x,y,orb,phase,radius,opacity)=>{
+                    const wave=effects?.glimmer ? .5+.5*Math.sin(now*.009+phase) : 1;
+                    const lift=effects?.glimmer ? .10+.20*wave : 0;
+                    const alpha=opacity*(.88+.12*wave);
+                    if(effects?.glow){
+                        const white=.08+.72*(.5+.5*Math.cos(phase))**3;
+                        add(x,y,radius*scale,field?field.glowHues.get(orb):orb,field?19:17,[alpha,0,white+lift*(1-white)]);
+                    }else if(field) add(x,y,radius*scale,orb,18,[alpha,lift,0]);
+                    else add(x,y,radius*70/52,orb,12,[alpha,lift,0]);
+                };
+                if(field && effects.glow) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                const candidates=field?field.region(cameraX-52,cameraY-52,viewW+104,viewH+104):scene.food.values();
+                for(const food of candidates){
+                    if(!visible(food.x,food.y,food.orbRadius*scale+(effects?.wiggle?2:0)))continue;
                     const {radius,alpha}=WyrmLook.emergence(food,now);
                     const pos=effects?.wiggle?scene.privateArena.pelletPosition(food,now):food;
-                    const fade=food.expires===undefined?1:clamp((food.expires-now)/550,0,1);
-                    pellets.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha:alpha*fade});
+                    if(field) drawPellet(pos.x,pos.y,food.orb,food.phase,radius,alpha);
+                    else pellets.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha});
                 }
-                if(!effects?.glow && !solidSpiral){
+                if(!effects?.glow && !field){
                     for(const p of pellets)add(p.x,p.y,p.radius*116/52,WyrmLook.black,11,[p.alpha,0,0]);
                     flush();
                 }
-                if(!solidSpiral)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
-                for(const p of pellets){
-                    const wave=effects?.glimmer ? .5+.5*Math.sin(now*.009+p.phase) : 1;
-                    const lift=effects?.glimmer ? .10+.20*wave : 0;
-                    const alpha=p.alpha*(.88+.12*wave);
-                    if(effects?.glow){
-                        const white=.08+.72*(.5+.5*Math.cos(p.phase))**3;
-                        add(p.x,p.y,p.radius*2.45,p.orb,17,[alpha,0,white+lift*(1-white)]);
-                    }else if(solidSpiral) add(p.x,p.y,p.radius*116/52,p.orb,18,[alpha,lift,0]);
-                    else add(p.x,p.y,p.radius*70/52,p.orb,12,[alpha,lift,0]);
-                }
+                if(!field)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                for(const p of pellets) drawPellet(p.x,p.y,p.orb,p.phase,p.radius,p.alpha);
                 flush();
                 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
@@ -3866,13 +3876,103 @@ const TeamArena = (() => {
             }
         }
 
+        // The camera selects buckets to draw. Zooming never removes pellets.
+        class PrivateFoodField {
+            constructor() {
+                this.cells=new Map();
+                this.carry=0;
+                this.age=0;
+                this.angle=Math.random()*TAU;
+                this.nextTrim=0;
+                this.glowHues=new Map(WyrmLook.orbs.map(rgb=>{
+                    const peak=Math.max(...rgb);
+                    return [rgb,rgb.map(c=>(c/peak)**2.6)];
+                }));
+            }
+            cellKey(x,y) { return Math.floor(y/256)*1024+Math.floor(x/256); }
+            add(id,f) {
+                const key=this.cellKey(f.x,f.y);
+                let cell=this.cells.get(key);
+                if (cell?.size>=220 || GameState.food.size>=64000) return;
+                if (!cell) { cell=new Map(); this.cells.set(key,cell); }
+                cell.set(id,f); GameState.food.set(id,f);
+            }
+            remove(id,f) {
+                const key=this.cellKey(f.x,f.y),cell=this.cells.get(key);
+                cell.delete(id); if (!cell.size) this.cells.delete(key);
+                GameState.food.delete(id);
+            }
+            *region(x,y,w,h) {
+                const left=Math.max(0,Math.floor(x/256)),top=Math.max(0,Math.floor(y/256));
+                const right=Math.min(1023,Math.floor((x+w)/256)),bottom=Math.min(1023,Math.floor((y+h)/256));
+                for (let row=top;row<=bottom;row++) for(let col=left;col<=right;col++) {
+                    const cell=this.cells.get(row*1024+col);
+                    if(cell) yield* cell.values();
+                }
+            }
+            crowded(x,y,radius,limit) {
+                let neighbours=0;
+                for(const f of this.region(x-radius,y-radius,2*radius,2*radius)) {
+                    if((f.x-x)**2+(f.y-y)**2<=radius*radius && ++neighbours>=limit) return true;
+                }
+                return false;
+            }
+            emit(arena,now,ms) {
+                const p=GameState.player;
+                const halfW=innerWidth/(2*CONFIG.CAMERA_ZOOM),halfH=innerHeight/(2*CONFIG.CAMERA_ZOOM);
+                if (GameState.food.size>=62000 && now>=this.nextTrim) {
+                    this.nextTrim=now+1500;
+                    // Release the most distant ground first. Keep every bucket on camera,
+                    // including those whose halos cross its edge at maximum zoom.
+                    const camera=GameState.camera;
+                    for (const margin of [3,1]) {
+                        for (const [key,cell] of this.cells) {
+                            const x=(key%1024)*256+128,y=Math.floor(key/1024)*256+128;
+                            if(Math.abs(x-camera.x)<=halfW*margin+384 && Math.abs(y-camera.y)<=halfH*margin+384) continue;
+                            for(const id of cell.keys()) GameState.food.delete(id);
+                            this.cells.delete(key);
+                            if(GameState.food.size<56000) break;
+                        }
+                        if(GameState.food.size<62000) break;
+                    }
+                }
+                this.age+=ms;
+                const sweep=ms*.0076;
+                const extent=clamp(Math.hypot(halfW,halfH)*.96,510,7000);
+                const near=Math.min(360,extent*.43);
+                // A moving sweep scatters drops across a broad area. Passing back through it
+                // adds to the same ground, while travelling leaves a trail and open space ahead.
+                this.carry+=ms*(.20+.045*Math.sin(this.age*.0017))*(.35+.65*Math.min(1,this.age/850));
+                const count=Math.floor(this.carry);
+                this.carry-=count;
+                for(let i=0;i<count;i++) {
+                    const roll=Math.random(), a=Math.random()*TAU;
+                    const wide=roll<.43;
+                    const range=wide?extent:near;
+                    const r=range*Math.sqrt(Math.random());
+                    const turn=this.angle+sweep*(i+.5)/count;
+                    const offset=wide?0:near*(.38+.20*Math.sin(turn*.49));
+                    const x=p.x+offset*Math.cos(turn)+r*Math.cos(a);
+                    const y=p.y+offset*Math.sin(turn)+r*Math.sin(a);
+                    // Outlying drops stay individually visible. The sweep can layer several
+                    // colours in one spot without eventually whitening the entire viewport.
+                    if(this.crowded(x,y,wide?38:44,wide?2:8)) continue;
+                    const drops=roll>.86?3:1;
+                    for(let j=0;j<drops;j++) {
+                        const dx=j?(Math.random()-.5)*65:0,dy=j?(Math.random()-.5)*65:0;
+                        arena.addFood(x+dx,y+dy,9+10*Math.random(),Math.floor(Math.random()*10),now,20.5-4*Math.random()**4);
+                    }
+                }
+                this.angle=(this.angle+sweep)%TAU;
+            }
+        }
         // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
         // This session owns its arena, bots and food. It never opens a relay connection.
         class PrivateArena {
             constructor(size, mode, background, pelletEffects={}) {
                 this.mode = mode;
                 this.pelletEffects=pelletEffects;
-                this.spiral=null;
+                this.field=mode==='food'?new PrivateFoodField():null;
                 this.radius = {large:25500, normal:21600*.98, small:7000, dome:3450}[size];
                 this.rimColor = size === 'dome' ? [.42,.88,.38] : [.84,.28,.27];
                 this.background = background;
@@ -3927,56 +4027,19 @@ const TeamArena = (() => {
             inside(x,y,margin=0) {
                 return (x-this.radius)**2+(y-this.radius)**2 < (this.radius-margin)**2;
             }
-            addFood(x,y,size,colour,now,spiralRadius=0) {
+            addFood(x,y,size,colour,now,dropRadius=0) {
                 if (!this.inside(x,y,12)) return;
+                const id=++this.nextFood;
+                const food={id,x,y,size,orb:WyrmLook.orbs[colour%10],phase:(id*2.399963)%TAU,
+                    orbRadius:dropRadius||WyrmLook.foodRadius(size),born:now,growMs:dropRadius?85:400};
+                if (this.field) { this.field.add(id,food); return; }
                 if (GameState.food.size>=3600) GameState.food.delete(GameState.food.keys().next().value);
-                GameState.food.set(++this.nextFood,{x,y,size,orb:WyrmLook.orbs[colour%10],
-                    phase:(this.nextFood*2.399963)%TAU,
-                    orbRadius:spiralRadius||WyrmLook.foodRadius(size),born:now,growMs:spiralRadius?85:400,
-                    expires:spiralRadius?now+8200:undefined});
+                GameState.food.set(id,food);
             }
             pelletPosition(food,now) {
                 if (!this.pelletEffects.wiggle) return food;
                 const t=now*.004+food.phase;
                 return {x:food.x+1.8*Math.sin(t),y:food.y+1.4*Math.cos(t+food.phase)};
-            }
-            advanceFood(now,elapsed) {
-                const p=GameState.player,halfW=innerWidth/(2*CONFIG.CAMERA_ZOOM),halfH=innerHeight/(2*CONFIG.CAMERA_ZOOM);
-                const inView=(x,y,pad)=>Math.abs(x-p.x)<=halfW+pad && Math.abs(y-p.y)<=halfH+pad;
-                for (const [id,f] of GameState.food) {
-                    if (now>=f.expires || !inView(f.x,f.y,f.orbRadius*2.5+2)) GameState.food.delete(id);
-                }
-                let s=this.spiral;
-                if (!s || !inView(s.x,s.y,s.outer)) {
-                    const outer=clamp(Math.min(halfW,halfH)*.94,90,690);
-                    const samples=Math.ceil(outer*.09);
-                    s=this.spiral={x:p.x,y:p.y,angle:p.ang+(Math.random()-.5)*1.2,sign:Math.random()<.5?-1:1,
-                        outer,samples,elapsed:0,next:0};
-                }
-                // Five sweeps of one fixed world-space curve. Interleave each sweep's samples
-                // between earlier ones and widen the strip as it fills in.
-                s.elapsed+=elapsed;
-                const stop=Math.min(5*s.samples,Math.floor(s.elapsed*s.samples/520));
-                for (; s.next<stop; s.next++) {
-                    const pass=Math.floor(s.next/s.samples);
-                    const u=(s.next%s.samples+pass/5)/s.samples;
-                    const inner=Math.min(58,s.outer*.3);
-                    const r=Math.sqrt(inner*inner+u*(s.outer*s.outer-inner*inner));
-                    const a=s.angle+s.sign*TAU*1.22*(r-inner)/(s.outer-inner);
-                    const copies=pass<2?1:2;
-                    for (let i=0;i<copies;i++) {
-                        // Broad edges and occasional outliers leave visible individual pellets
-                        // around the dense centre of the trail.
-                        const width=Math.min(1,s.outer/300);
-                        const spread=width*(8+pass*12)*(Math.random()<.23?2.8:1);
-                        const x=s.x+Math.cos(a)*r+(Math.random()-.5)*2*spread;
-                        const y=s.y+Math.sin(a)*r+(Math.random()-.5)*2*spread;
-                        if (!inView(x,y,0)) continue;
-                        const radius=20.5-4*Math.random()**4;
-                        this.addFood(x,y,9+10*Math.random(),Math.floor(Math.random()*10),now,radius);
-                    }
-                }
-                if (s.next===5*s.samples) this.spiral=null;
             }
             spawnBot() {
                 const player=GameState.player;
@@ -4065,12 +4128,14 @@ const TeamArena = (() => {
                 const reach=(.36*29*s.sc+31)*s.sp/4.8;
                 const x=s.xx+Math.cos(s.ang)*reach,y=s.yy+Math.sin(s.ang)*reach;
                 const hit=1600*s.sc**1.3;
-                for (const [id,f] of GameState.food) {
+                const r=Math.sqrt(hit);
+                const nearby=this.field?this.field.region(x-r,y-r,2*r,2*r):GameState.food.values();
+                for (const f of nearby) {
                     if ((x-f.x)**2+(y-f.y)**2>hit) continue;
                     s.fam+=this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))]*f.size**2*25/7845;
                     s.syncLength();
                     FoodEffects.capture(f,s.id,now);
-                    GameState.food.delete(id);
+                    if(this.field)this.field.remove(f.id,f); else GameState.food.delete(f.id);
                 }
                 s.score=this.score(s);
             }
@@ -4131,7 +4196,7 @@ const TeamArena = (() => {
                     s.step(vfr,ticks);
                     this.appendKnot(s);
                     s.update(now);
-                    if (s.isPlayer && this.mode==='food') this.advanceFood(now,Math.min(elapsed,100));
+                    if (s.isPlayer && this.field) this.field.emit(this,now,Math.min(elapsed,100));
                     this.eat(s,now);
                 }
                 const dead=[];
