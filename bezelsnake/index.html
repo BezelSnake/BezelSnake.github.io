@@ -259,6 +259,11 @@
 #menu-overlay .background-choice:focus-within { outline: 2px solid var(--menu-purple); outline-offset: 2px; }
 #menu-overlay .background-choice img { display: block; width: 100%; height: auto; aspect-ratio: 2.5; object-fit: cover; border-radius: 6px; }
 #menu-overlay .background-choice input { margin: 2px 0 0 3px; accent-color: var(--menu-purple); }
+@media (max-width: 420px) {
+  #menu-overlay .background-choice { position: relative; display: block; text-align: center; font-size: 11px; }
+  #menu-overlay .background-choice img { margin-bottom: 6px; }
+  #menu-overlay .background-choice input { position: absolute; top: 6px; right: 6px; margin: 0; }
+}
 #menu-overlay .menu-setting-last { border-bottom: 0; }
 #menu-overlay .menu-apply { margin: 0 0 22px; }
 #menu-overlay .menu-settings-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
