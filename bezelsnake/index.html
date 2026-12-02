@@ -252,6 +252,13 @@
 #menu-overlay #setting-zoom:focus-visible { outline: 2px solid var(--menu-purple); outline-offset: 3px; border-radius: 4px; }
 #menu-overlay .menu-range-labels { display: flex; justify-content: space-between; color: #8e99ae; font-size: 11px; }
 #menu-overlay .menu-appearance-card { margin-top: 16px; }
+#menu-overlay .background-card { margin-top: 16px; }
+#menu-overlay .background-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 14px); padding: 16px 0 23px; }
+#menu-overlay .background-choice { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 6px; overflow: hidden; padding: 4px 4px 9px; border: 1px solid var(--menu-line); border-radius: 10px; color: var(--menu-muted); font-size: 12px; cursor: pointer; }
+#menu-overlay .background-choice:has(:checked) { border-color: var(--menu-purple); color: var(--menu-text); }
+#menu-overlay .background-choice:focus-within { outline: 2px solid var(--menu-purple); outline-offset: 2px; }
+#menu-overlay .background-choice img { display: block; width: 100%; height: auto; aspect-ratio: 2.5; object-fit: cover; border-radius: 6px; }
+#menu-overlay .background-choice input { margin: 2px 0 0 3px; accent-color: var(--menu-purple); }
 #menu-overlay .menu-setting-last { border-bottom: 0; }
 #menu-overlay .menu-apply { margin: 0 0 22px; }
 #menu-overlay .menu-settings-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
@@ -696,6 +703,14 @@
           <div class="menu-range-labels" aria-hidden="true"><span>Wider</span><span>Closer</span></div>
         </div>
       </div>
+      <section class="menu-settings-card background-card" aria-labelledby="background-heading">
+        <h2 id="background-heading" class="menu-section-label">Backgrounds</h2>
+        <div class="background-options" role="radiogroup" aria-labelledby="background-heading">
+          <label class="background-choice"><img src="data:image/webp;base64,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" width="250" height="100" alt=""><input type="radio" name="arena-background" value="hex" checked>Hex</label>
+          <label class="background-choice"><img src="data:image/webp;base64,UklGRlAFAABXRUJQVlA4TEQFAAAv+cAYAAV129bbNs77Gx9IkARYJVZRhaJ6sxw/XbKke4eTzM84ov8O3LYNI/MD7W7rAVmyB9QvmlhWhz1yWEmy6DBjT2foWkk3bJChU/X9Cl1sOGBjIcP5hJwHidsGM9H+AJ1K1ayWyKpR9e0CnW2wQZoXbSzr4wE5riXpF5ix5wt0q2WxHZDtQjWPG3S14RbbFbK9nJHLVuKuxUx0OELnSrXrFbJuVUP91sGAzF7MnXTE0juJqxIzEXO7zHWNb8pFreb7EbMh8RMuM90TN2qvXTmHShOtsU2h5g1WSrnbYlEAr4x6JVoLprV8qBe/vkBmfUKtz2MWKPxGCJpboAh5ZabYSf2izXRCiCXrWiz0shTKrS6bGmlKsQXBj/D66iaVJM+QPJG0rqA68mJCIPl8hswLbYsc80N4YD1ePFtV4Qegr1T3/QU9Y7PEVpneP+7I516KET+O28Beb9CjUdTzTR6OfoO1iayoY7EYiMfRxE/k7b5L4ogoVfv1CT2c6bFlqsfbFbmPkm83WMAdy6ol/hZaVV1O0NH6NXGjxrLc75D9SvL1CjPugfyUmjcX6O90WKW65wOLqWR6vOILOUoxMHFnomDcqHaJtaq+HDHHZjcibAIHazb2hQvFJxgJHcHXhuDryGKR+AHB852FXCiGIaEl+NoneBIyxA8M9M+OkeCV0dZhVpsACz0/dlAcamZ9gYTMAo02BM+zEWY1ddG0TyzQBhIwNLNj53sGeVc2li1+UK6jzMYBC90De7aqJ+r8vWqJR/Qe+y3WJTKcjshpkGzZYyba7aFjqdoNLvV1qv28QzdnFsib5FS2UjAJ3OMT+moV9YaDiyOzIbKZLnMyzY+AuU8XZt//nTymyObFtpDd/YbcdzLbj1jgnl/Qd6f63YjsetX99cSc32GLhOtA5IqXXAdiqTrmt56oYJu/clxDmY5nBTQzYUfcLpnOiPVlkjELjLwES0NvXpVINddRnmF+UGJVImmOpZprovOzFHjXCEi28rFrmaorUaZrItQTNhGqqfoc2UsjyPrFMJN6gTVSMPd6ZJh+0NjbEN1wg06aGjOWalmVcqLG0dEapisxkX4gKo+aa5a1W+T04lJLP+It9qo6HbCIOyL08RufOUdJV0uMa1Nmm4Vr4li+Wu7dCnc4aa413F2Rd83KZJt0edxjEfe3oA/4LPs6SMr8LZCt6VyDONmabhZYn3Kt6TqhGrTdBflZLX+0ugAeI/7X1QXezN7OpCFmI2spNkwtyKdqQZqpBW10zEyAGrvlakF40rudsBYU6377u2pBoGgmCFmF+831P9Gexias/2mPrv8xG9FqinnjN7O3VlNVOB2lBD8gh3mzFMliiZmbMvASQqhnJTbTYZpgXkQ8PIuM2nGi45IQmAx5U/nMhRjmfewl4yb+b3c89duoeomf/FqV1OFkqA5E8lsH6aLD/JgYS/7uPhpix40qz0csClasdSZEm/Rt5PZt7AWf9veaHKCeH3ZYZN6MMf/6Vxa6FvOJt0r3Z/tRM8eimh/3WBjA/60/bIg3iY+vH/eSy3jF2DgmDZlywhwwNjGT7qNhQpaqQ1iEfTNsyg3zWu0ZgvadxQLxqWHeIAqhyOOGeXUYYaH2DDGXrH1HiMSQOyZ4nkHADDSebKYnkQOCryMGOczLzkAHmBFD/VwesxFfQoZmpq+ZMeI3JbyOmvivVEu8Z7i5YCB6/grZTDXMG7gr84iSdf4Z8YiOYbjCNoVa7bGV5Js1tDLuiLwbYya/ddA8bpidLBtJmXDfIqx/b3LFfCSWjf2/+BwB" width="250" height="100" alt=""><input type="radio" name="arena-background" value="light">Light grid</label>
+          <label class="background-choice"><img src="data:image/webp;base64,UklGRr4AAABXRUJQVlA4TLEAAAAv+cAYAAUkSZIkNVdqz/r/a7lmsoPUYaZt29S9Zkn/GbltG8k8dVb7Gz4qZwt8Erb+0ebTQImfZmYBSXWP/zn+55sSG5WxOTaJy665zKaBcnaamTVIqjtSTRscNdA6ishmwm3k6Ofa2n6Jeojq+zW2+UYzc1xJdZ/54Zl/6Pif43+O/3lDE3BtSSDhtKMTaKAippnZQFLd7YlzuLbAkTD6R8PRQIlPM7OApLrP/LUPe3wA" width="250" height="100" alt=""><input type="radio" name="arena-background" value="classic">Classic grid</label>
+        </div>
+      </section>
       <section class="menu-settings-card menu-teams-card" aria-labelledby="teams-heading">
         <div class="teams-heading-line">
           <h2 id="teams-heading" class="menu-section-label">TEAMS</h2>
@@ -887,7 +902,7 @@
                 strength:Number.isFinite(q.strength)?Math.min(3,Math.max(.25,q.strength)):1,scope:q.scope==='mine'?'mine':'all'};
         }
         const DEFAULT_SETTINGS = Object.freeze({
-            wyrm:WYRM_DEFAULT,
+            wyrm:WYRM_DEFAULT, background:'hex',
             quickFace: true, localEyes: true, rawInput: true, halo: true, look: 'bezel',
             diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'auto', skinPreset: 'low', skinQuality: null, skinQualityVersion: 2, foodEffectsVersion: 1
         });
@@ -897,6 +912,7 @@
             const saved = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || 'null');
             if (saved && typeof saved === 'object') {
                 if (saved.look === 'wyrm') Settings.look = 'wyrm';
+                if (['light','classic'].includes(saved.background)) Settings.background=saved.background;
                 Settings.wyrm=wyrmPreferences(saved.wyrm??{boost:saved.halo});
                 Settings.foodEffectsVersion = Number.isInteger(saved.foodEffectsVersion) && saved.foodEffectsVersion >= 1 ? 1 : 0;
                 for (const key of ['quickFace', 'localEyes', 'rawInput', 'halo', 'diagnostics', 'lowLatency']) {
@@ -964,7 +980,49 @@
         
         const fsGrid = `#version 300 es
         precision highp float; in vec2 v_uv; out vec4 outColor;
+        uniform int u_background;
+
+        // Two interleaved rows of hex centers. Coordinates below are reference pixels at starting zoom.
+        vec2 hexOffset(vec2 p) {
+            const vec2 repeatSize = vec2(130.82, 226.58);
+            vec2 a = mod(p + repeatSize * .5, repeatSize) - repeatSize * .5;
+            vec2 b = mod(p, repeatSize) - repeatSize * .5;
+            return dot(a,a) < dot(b,b) ? a : b;
+        }
+        vec3 hexFloor(vec2 world) {
+            const vec2 axis = vec2(.97067, -.24041);
+            const vec2 down = vec2(-axis.y, axis.x);
+            vec2 pos = world * .86 - vec2(102.34, 68.5);
+            vec2 rotated = vec2(dot(pos,axis), dot(pos,down));
+            vec2 p = hexOffset(rotated);
+            vec2 center = rotated - p - vec2(300.5, 305.5);
+            float radius = 45.3 + 2.29 * cos(dot(center, vec2(.00546, .00108)))
+                                + 1.66 * cos(dot(center, vec2(-.00186, .00940)));
+            float edge = max(abs(p.x), dot(abs(p),vec2(.5,.8660254))) - radius;
+            float y = dot(p, vec2(axis.y,down.y));
+            vec2 shadowP = abs(p - vec2(axis.y,down.y) * 4.66);
+            float shadowEdge = max(shadowP.x, dot(shadowP,vec2(.5,.8660254))) - radius;
+            float shade = clamp(1.0 - shadowEdge / 18.5, 0.0, 1.0);
+            vec3 grout = vec3(16.8,21.25,28.55) - vec3(12.5,13.2,18.6) * shade * shade;
+            vec3 bevel = mix(vec3(5.1,8.1,11.1), grout, smoothstep(4.1,7.6,edge));
+            vec3 face = vec3(28.3,34.8,44.0) - y * vec3(.165,.191,.233);
+            return mix(face, bevel, smoothstep(-1.8,1.6,edge)) / 255.0;
+        }
+        vec3 lightGrid(vec2 world) {
+            // A reference square spans 31.48 pixels at .86 zoom, or 36.6 arena units.
+            vec2 grid = world / 36.6;
+            vec2 cell = floor(grid);
+            uvec2 index = uvec2(ivec2(cell));
+            uint hash = index.x * 1597334677u ^ index.y * 3812015801u;
+            hash = (hash ^ (hash >> 16u)) * 2246822519u;
+            float tile = 160.0 + 13.0 * mod(cell.x + cell.y, 2.0) + float(hash >> 24u) * (11.0/255.0);
+            vec2 distanceToEdge = (.5 - abs(fract(grid) - .5)) * 36.6;
+            float distance = min(distanceToEdge.x, distanceToEdge.y);
+            return vec3(mix(140.0, tile, smoothstep(.45, 2.5, distance)) / 255.0);
+        }
         void main() {
+            if (u_background == 1) { outColor = vec4(hexFloor(v_uv * 100.0), 1.0); return; }
+            if (u_background == 2) { outColor = vec4(lightGrid(v_uv * 100.0), 1.0); return; }
             vec2 grid = abs(fract(v_uv - 0.5) - 0.5) / fwidth(v_uv);
             float line = min(grid.x, grid.y);
             float alpha = 1.0 - min(line, 1.0);
@@ -1136,6 +1194,7 @@
         }
 
         const gridProgram = createProgram(vsGrid, fsGrid);
+        const backgroundUniform = gl.getUniformLocation(gridProgram, 'u_background');
         const arenaProgram = createProgram(vsGrid, fsArena);
         const objProgram = createProgram(vsObj, fsObj);
         const quadVertices = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
@@ -3466,6 +3525,7 @@ const TeamArena = (() => {
                 
                 // Draw Grid
                 gl.useProgram(gridProgram);
+                gl.uniform1i(backgroundUniform, Settings.background === 'hex' ? 1 : Settings.background === 'light' ? 2 : 0);
                 gl.uniform2f(gl.getUniformLocation(gridProgram, "u_camera"), cameraX, cameraY);
                 gl.uniform2f(gl.getUniformLocation(gridProgram, "u_viewSize"), viewW, viewH);
                 gl.bindVertexArray(this.gridVAO);
@@ -3866,6 +3926,7 @@ const TeamArena = (() => {
             },
             refreshSettings() {
                 HomeSkin.refresh();
+                for (const radio of document.getElementsByName('arena-background')) radio.checked = radio.value === Settings.background;
                 const wyrm=Settings.look==='wyrm',w=Settings.wyrm;
                 $('bezel-controls').hidden=wyrm;$('wyrm-controls').hidden=!wyrm;
                 $('setting-halo').closest('label').hidden=wyrm;
@@ -3922,6 +3983,11 @@ const TeamArena = (() => {
             }
         };
         $('btn-settings').addEventListener('click', () => AppUI.showSettings());
+        for (const radio of document.getElementsByName('arena-background')) {
+            radio.addEventListener('change', () => {
+                if (radio.checked) { Settings.background = radio.value; saveSettings(); }
+            });
+        }
         $('btn-home').addEventListener('click', () => {
             AppUI.showHome();
             $('btn-settings').focus({ preventScroll: true });
@@ -4216,7 +4282,7 @@ const TeamUI = (() => {
         function syncAppearance(){
             const saved=readSettings();
             if(Settings.look!==saved.look)FoodEffects.clear();
-            for(const k of ['look','wyrm','halo','skinPreset','skinQuality'])Settings[k]=saved[k];
+            for(const k of ['look','wyrm','halo','skinPreset','skinQuality','background'])Settings[k]=saved[k];
             if(Settings.skinPreset==='custom')Settings.skinQuality=Appearance.normalize(saved.skinQuality);
             else Appearance.applyPreset(Settings.skinPreset);
             ArenaSkin.load();ArenaSkin.refresh();AppUI.refreshSettings();
