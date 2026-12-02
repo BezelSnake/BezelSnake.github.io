@@ -423,6 +423,10 @@
 #private-dialog aside a { color: var(--menu-purple); font-size: 12px; display: inline-block; margin-top: 8px; }
 #private-dialog .menu-play { width: 100%; margin: 17px 0 0; }
 #private-dialog #private-summary { font-size: 11px; }
+#private-advanced { margin-top: 17px; border: 1px solid var(--menu-line); border-radius: 10px; padding: 0 16px; }
+#private-advanced summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
+#private-advanced .menu-setting-row { min-height: 42px; padding: 7px 0; }
+#private-advanced label:last-child { border: 0; margin-bottom: 6px; }
 #private-leave { pointer-events: auto; position: absolute; top: 36px; left: 50%; transform: translateX(-50%); padding: 7px 12px; background: #171522e6; color: #e9e4f2; border: 1px solid #51475f; border-radius: 7px; cursor: pointer; }
 @media (min-width: 600px) and (max-height: 850px) {
   #private-dialog { padding-block: 20px; }
@@ -696,6 +700,11 @@
         <div id="private-backgrounds" class="background-options" role="radiogroup" aria-labelledby="private-bg-title"></div>
         <label class="private-row"><span><strong>Game mode</strong><span class="menu-setting-help" id="private-mode-help"></span></span>
           <select id="private-mode" class="menu-select" aria-describedby="private-mode-help"><option value="food">Infinite food gen</option><option value="bots">Massive bot gen</option></select></label>
+        <details id="private-advanced"><summary>Advanced</summary>
+          <label class="menu-setting-row">Glowing pellets<span class="menu-switch"><input type="checkbox" name="pelletGlow"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
+          <label class="menu-setting-row">Wiggling pellets<span class="menu-switch"><input type="checkbox" name="pelletWiggle"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
+          <label class="menu-setting-row">Glimmering pellets<span class="menu-switch"><input type="checkbox" name="pelletGlimmer"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
+        </details>
         <aside><strong>Behind the idea</strong><p>Inspired by Smash’s Slither.io private server runs. Try a field of glowing food or take on four giant snakes.</p>
           <a href="https://www.youtube.com/channel/UC_qVvdPdMIZDEc6zdj06ilA" target="_blank" rel="noopener noreferrer">Explore Smash’s YouTube channel ↗</a></aside>
         <button class="menu-play" type="submit">▶ &nbsp;Play</button>
@@ -1217,6 +1226,7 @@
             }else if(v_kind<12.5){
                 float core=max(0.0,1.0-d*2.05);
                 rgb=mix(v_color,min(vec3(1.0),v_color*1.5),core);
+                rgb=mix(rgb,vec3(1.),v_color2.y);
                 alpha*=clamp((1.12-d)*1.62,0.0,1.0)*v_color2.x;
             }else if(v_kind<13.5){
                 // Same circular mask, colour modulation and local UV orientation as Wyrm bp.slang.
@@ -1227,6 +1237,23 @@
                 alpha=smoothstep(0.,2.,(1.-d)/max(.0001,length(vec2(dFdx(d),dFdy(d)))))*mix(1.,sprite.a,u_beadsReady)*clamp(2.*(v_kind-12.5),0.,1.);
             }else if(v_kind>14.5&&v_kind<15.5){
                 alpha=smoothstep(0.,2.,(1.-d)/max(.0001,length(vec2(dFdx(d),dFdy(d)))))*texture(u_beads,(vec2(0.,6.)+v_uv*.5+.5)/7.).a*v_color2.x*u_beadsReady;
+            }else if(v_kind>17.5){
+                // Composite overlapping unlit drops as individual Wyrm orbs with dark skirts.
+                float orb=d*(116./70.);
+                float edge=clamp((1.12-orb)*1.62,0.,1.);
+                float skirt=clamp((1.-d)*2.8,0.,1.);
+                rgb=mix(v_color,min(vec3(1.),v_color*1.5),max(0.,1.-orb*2.05));
+                rgb=mix(rgb,vec3(1.),v_color2.y)*edge;
+                alpha*=max(edge,skirt*skirt)*v_color2.x;
+            }else if(v_kind>16.5){
+                // One additive sprite: overlapping coloured halos build up to white.
+                float r=d*2.45;
+                float core=1.-smoothstep(.78,1.08,r);
+                float halo=exp(-2.6*max(0.,r-.88))*(1.-smoothstep(1.55,2.45,r));
+                vec3 hue=v_color/max(max(v_color.r,v_color.g),max(v_color.b,.001));
+                hue=pow(hue,vec3(2.6));
+                rgb=mix(hue,vec3(1.),core*v_color2.z);
+                alpha*=max(core,.86*halo)*v_color2.x;
             }else if(v_kind>15.5){
                 alpha*=v_color2.x*.2*(1.-cos(3.14159265*clamp(1.-d/.8,0.,1.)));
             }
@@ -1590,7 +1617,9 @@ const FoodEffects = (() => {
         if(items.length>=MAX_EFFECTS)items.shift();
         if(wyrm){
             const {radius,alpha}=WyrmLook.emergence(food,at);
-            items.push({x:food.x,y:food.y,orb:food.orb,radius,alpha,eaterId,eater:snake,at,duration:328});
+            const start=GameState.privateArena?.pelletPosition(food,at) ?? food;
+            const fade=food.expires===undefined?1:clamp((food.expires-at)/550,0,1);
+            items.push({x:start.x,y:start.y,orb:food.orb,phase:food.phase,radius,alpha:alpha*fade,eaterId,eater:snake,at,duration:328});
             return true;
         }
         items.push({x:start.x,y:start.y,size:start.size,color:food.color.slice(),eaterId,eater:snake,at,duration:190,
@@ -1606,7 +1635,7 @@ const FoodEffects = (() => {
             if(item.orb){
                 const t=Math.max(0,age/item.duration),k=t*t,reach=(43-24*k)*(1-k),angle=snake.ang+snake.fa;
                 visible.push({x:lerp(item.x,snake.x+Math.cos(angle)*reach,k),y:lerp(item.y,snake.y+Math.sin(angle)*reach,k),
-                    orb:item.orb,radius:item.radius*(1-t*k),alpha:item.alpha});
+                    orb:item.orb,phase:item.phase,radius:item.radius*(1-t*k),alpha:item.alpha});
                 continue;
             }
             const target=mouth(snake);
@@ -3487,15 +3516,30 @@ const TeamArena = (() => {
                     this.addObject(count++,x,y,r,color,kind,details);
                 };
                 const now=clock(),pellets=scene.preview?[]:FoodEffects.sample(now);
+                const effects=scene.privateArena?.pelletEffects;
+                const solidSpiral=scene.privateArena?.mode==='food' && !effects.glow;
                 for(const food of scene.food.values()){
-                    if(!visible(food.x,food.y,food.orbRadius*116/52))continue;
+                    if(!visible(food.x,food.y,food.orbRadius*(effects?.glow?2.45:116/52)+(effects?.wiggle?2:0)))continue;
                     const {radius,alpha}=WyrmLook.emergence(food,now);
-                    pellets.push({x:food.x,y:food.y,orb:food.orb,radius,alpha});
+                    const pos=effects?.wiggle?scene.privateArena.pelletPosition(food,now):food;
+                    const fade=food.expires===undefined?1:clamp((food.expires-now)/550,0,1);
+                    pellets.push({x:pos.x,y:pos.y,orb:food.orb,phase:food.phase,radius,alpha:alpha*fade});
                 }
-                for(const p of pellets)add(p.x,p.y,p.radius*116/52,WyrmLook.black,11,[p.alpha,0,0]);
-                flush();
-                gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
-                for(const p of pellets)add(p.x,p.y,p.radius*70/52,p.orb,12,[p.alpha,0,0]);
+                if(!effects?.glow && !solidSpiral){
+                    for(const p of pellets)add(p.x,p.y,p.radius*116/52,WyrmLook.black,11,[p.alpha,0,0]);
+                    flush();
+                }
+                if(!solidSpiral)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                for(const p of pellets){
+                    const wave=effects?.glimmer ? .5+.5*Math.sin(now*.009+p.phase) : 1;
+                    const lift=effects?.glimmer ? .10+.20*wave : 0;
+                    const alpha=p.alpha*(.88+.12*wave);
+                    if(effects?.glow){
+                        const white=.08+.72*(.5+.5*Math.cos(p.phase))**3;
+                        add(p.x,p.y,p.radius*2.45,p.orb,17,[alpha,0,white+lift*(1-white)]);
+                    }else if(solidSpiral) add(p.x,p.y,p.radius*116/52,p.orb,18,[alpha,lift,0]);
+                    else add(p.x,p.y,p.radius*70/52,p.orb,12,[alpha,lift,0]);
+                }
                 flush();
                 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
@@ -3825,8 +3869,10 @@ const TeamArena = (() => {
         // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
         // This session owns its arena, bots and food. It never opens a relay connection.
         class PrivateArena {
-            constructor(size, mode, background) {
+            constructor(size, mode, background, pelletEffects={}) {
                 this.mode = mode;
+                this.pelletEffects=pelletEffects;
+                this.spiral=null;
                 this.radius = {large:25500, normal:21600*.98, small:7000, dome:3450}[size];
                 this.rimColor = size === 'dome' ? [.42,.88,.38] : [.84,.28,.27];
                 this.background = background;
@@ -3861,7 +3907,7 @@ const TeamArena = (() => {
                 mouseActive=keyBoost=mouseBoost=false;
                 AimInput.reset();
                 zoomTarget=CONFIG.CAMERA_ZOOM=Settings.zoom;
-                this.refresh(clock()-400);
+                this.refresh(clock());
                 AppUI.startGame();
                 ui.update();
             }
@@ -3881,31 +3927,56 @@ const TeamArena = (() => {
             inside(x,y,margin=0) {
                 return (x-this.radius)**2+(y-this.radius)**2 < (this.radius-margin)**2;
             }
-            addFood(x,y,size,colour,now) {
+            addFood(x,y,size,colour,now,spiralRadius=0) {
                 if (!this.inside(x,y,12)) return;
                 if (GameState.food.size>=3600) GameState.food.delete(GameState.food.keys().next().value);
                 GameState.food.set(++this.nextFood,{x,y,size,orb:WyrmLook.orbs[colour%10],
-                    orbRadius:WyrmLook.foodRadius(size),born:now,growMs:400});
+                    phase:(this.nextFood*2.399963)%TAU,
+                    orbRadius:spiralRadius||WyrmLook.foodRadius(size),born:now,growMs:spiralRadius?85:400,
+                    expires:spiralRadius?now+8200:undefined});
             }
-            replenishFood(now) {
-                const p=GameState.player;
-                const reach=clamp(Math.hypot(innerWidth,innerHeight)/CONFIG.CAMERA_ZOOM*.70,900,2700);
+            pelletPosition(food,now) {
+                if (!this.pelletEffects.wiggle) return food;
+                const t=now*.004+food.phase;
+                return {x:food.x+1.8*Math.sin(t),y:food.y+1.4*Math.cos(t+food.phase)};
+            }
+            advanceFood(now,elapsed) {
+                const p=GameState.player,halfW=innerWidth/(2*CONFIG.CAMERA_ZOOM),halfH=innerHeight/(2*CONFIG.CAMERA_ZOOM);
+                const inView=(x,y,pad)=>Math.abs(x-p.x)<=halfW+pad && Math.abs(y-p.y)<=halfH+pad;
                 for (const [id,f] of GameState.food) {
-                    if ((f.x-p.xx)**2+(f.y-p.yy)**2 > (reach*1.12)**2) GameState.food.delete(id);
+                    if (now>=f.expires || !inView(f.x,f.y,f.orbRadius*2.5+2)) GameState.food.delete(id);
                 }
-                const target=Math.min(3200,Math.ceil(Math.PI*reach**2/1700));
-                // Short, overlapping scatter trails resemble fresh drops from several snakes.
-                for (let attempt=0; attempt<target/5 && GameState.food.size<target; attempt++) {
-                    const angle=Math.random()*TAU, r=Math.sqrt(Math.random())*reach;
-                    let x=p.xx+Math.cos(angle)*r, y=p.yy+Math.sin(angle)*r, heading=Math.random()*TAU;
-                    if (!this.inside(x,y,18)) continue;
-                    const colour=Math.floor(Math.random()*10), count=5+Math.floor(Math.random()*12);
-                    for (let j=0; j<count && GameState.food.size<target; j++) {
-                        this.addFood(x+(Math.random()-.5)*30,y+(Math.random()-.5)*30,9+Math.random()*10,colour,now);
-                        heading+=(Math.random()-.5)*.65;
-                        x+=Math.cos(heading)*19; y+=Math.sin(heading)*19;
+                let s=this.spiral;
+                if (!s || !inView(s.x,s.y,s.outer)) {
+                    const outer=clamp(Math.min(halfW,halfH)*.94,90,690);
+                    const samples=Math.ceil(outer*.09);
+                    s=this.spiral={x:p.x,y:p.y,angle:p.ang+(Math.random()-.5)*1.2,sign:Math.random()<.5?-1:1,
+                        outer,samples,elapsed:0,next:0};
+                }
+                // Five sweeps of one fixed world-space curve. Interleave each sweep's samples
+                // between earlier ones and widen the strip as it fills in.
+                s.elapsed+=elapsed;
+                const stop=Math.min(5*s.samples,Math.floor(s.elapsed*s.samples/520));
+                for (; s.next<stop; s.next++) {
+                    const pass=Math.floor(s.next/s.samples);
+                    const u=(s.next%s.samples+pass/5)/s.samples;
+                    const inner=Math.min(58,s.outer*.3);
+                    const r=Math.sqrt(inner*inner+u*(s.outer*s.outer-inner*inner));
+                    const a=s.angle+s.sign*TAU*1.22*(r-inner)/(s.outer-inner);
+                    const copies=pass<2?1:2;
+                    for (let i=0;i<copies;i++) {
+                        // Broad edges and occasional outliers leave visible individual pellets
+                        // around the dense centre of the trail.
+                        const width=Math.min(1,s.outer/300);
+                        const spread=width*(8+pass*12)*(Math.random()<.23?2.8:1);
+                        const x=s.x+Math.cos(a)*r+(Math.random()-.5)*2*spread;
+                        const y=s.y+Math.sin(a)*r+(Math.random()-.5)*2*spread;
+                        if (!inView(x,y,0)) continue;
+                        const radius=20.5-4*Math.random()**4;
+                        this.addFood(x,y,9+10*Math.random(),Math.floor(Math.random()*10),now,radius);
                     }
                 }
+                if (s.next===5*s.samples) this.spiral=null;
             }
             spawnBot() {
                 const player=GameState.player;
@@ -4035,7 +4106,6 @@ const TeamArena = (() => {
                 if (++this.deaths%2===0) this.pendingBots+=2;
             }
             refresh(now) {
-                if (this.mode==='food') this.replenishFood(now);
                 while (this.pendingBots && this.spawnBot()) this.pendingBots--;
                 const sorted=[...GameState.snakes.values()].sort((a,b)=>b.score-a.score);
                 GameState.leaderboard=sorted.map(s=>({name:s.name,score:s.score,colour:s.beads[0],self:s.isPlayer}));
@@ -4044,7 +4114,8 @@ const TeamArena = (() => {
                 this.nextRefresh=now+220;
             }
             tick(now) {
-                const vfr=clamp((now-this.lastTime)/8,0,5);
+                const elapsed=now-this.lastTime;
+                const vfr=clamp(elapsed/8,0,5);
                 this.lastTime=now;
                 if (!vfr) return true;
                 const before=Math.floor(this.frame);
@@ -4060,6 +4131,7 @@ const TeamArena = (() => {
                     s.step(vfr,ticks);
                     this.appendKnot(s);
                     s.update(now);
+                    if (s.isPlayer && this.mode==='food') this.advanceFood(now,Math.min(elapsed,100));
                     this.eat(s,now);
                 }
                 const dead=[];
@@ -4346,7 +4418,7 @@ const TeamArena = (() => {
             }
             $('btn-private').onclick=()=>{
                 if (network.ws || GameState.player) return;
-                form.reset(); refresh(); dialog.showModal(); size.focus({preventScroll:true});
+                form.reset(); $('private-advanced').open=false; refresh(); dialog.showModal(); size.focus({preventScroll:true});
             };
             form.onchange=refresh;
             $('private-close').onclick=()=>dialog.close();
@@ -4357,7 +4429,9 @@ const TeamArena = (() => {
             form.onsubmit=e=>{
                 e.preventDefault();
                 if (!dialog.open || network.ws || GameState.player) return;
-                const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value);
+                const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value,{
+                    glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked
+                });
                 dialog.close(); arena.start();
             };
             $('private-leave').onclick=()=>GameState.privateArena?.end();
