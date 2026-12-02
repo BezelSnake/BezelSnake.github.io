@@ -405,6 +405,33 @@
   border-radius: 7px; background: var(--menu-panel); color: #c7c1d4; font-size: 14px; font-weight: 500;
 }
 #menu-overlay .home-settings:hover { border-color: #51475f; background: #211d2c; color: #f4f1fa; }
+#private-dialog { width: min(720px, calc(100% - 28px)); max-height: min(90dvh, 900px); margin: auto; padding: clamp(18px, 3.4vw, 30px); overflow: auto; overscroll-behavior: contain; color: var(--menu-text); background: var(--menu-panel); border: 1px solid var(--menu-line); border-radius: 16px; box-shadow: 0 20px 80px #0009; }
+#private-dialog::backdrop { background: #080810bd; }
+#private-dialog header, #private-summary { text-align: center; }
+#private-dialog header small { color: var(--menu-lime); font-size: 10px; letter-spacing: .2em; font-weight: 750; }
+#private-title { font-size: 27px; margin: 7px 0; }
+#private-dialog p { color: var(--menu-muted); font-size: 12px; line-height: 1.6; margin: 5px 0 0; }
+#private-close { position: absolute; top: 10px; right: 12px; padding: 5px 10px; }
+#private-dialog .private-row, #private-dialog aside { background: #1e1b29; border: 1px solid var(--menu-line); border-radius: 10px; padding: clamp(12px, 2vw, 17px); margin-top: 17px; }
+#private-dialog .private-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#private-dialog .menu-select { width: auto; max-width: 54%; min-width: 0; }
+#private-dialog h3, #private-dialog label strong, #private-dialog aside strong { color: var(--menu-text); font-size: 14px; }
+#private-dialog h3 { margin: 18px 0 0; }
+#private-dialog .background-options { padding: 9px 0 0; }
+#private-dialog .background-choice:has(:checked) { border-color: var(--menu-lime); background: #252c23; }
+#private-dialog .background-choice input { accent-color: var(--menu-lime); }
+#private-dialog aside a { color: var(--menu-purple); font-size: 12px; display: inline-block; margin-top: 8px; }
+#private-dialog .menu-play { width: 100%; margin: 17px 0 0; }
+#private-dialog #private-summary { font-size: 11px; }
+#private-leave { pointer-events: auto; position: absolute; top: 36px; left: 50%; transform: translateX(-50%); padding: 7px 12px; background: #171522e6; color: #e9e4f2; border: 1px solid #51475f; border-radius: 7px; cursor: pointer; }
+@media (min-width: 600px) and (max-height: 850px) {
+  #private-dialog { padding-block: 20px; }
+  #private-dialog .private-row, #private-dialog aside { margin-top: 12px; padding-block: 12px; }
+}
+@media (max-width: 480px) {
+  #private-dialog .private-row { align-items: stretch; flex-direction: column; gap: 6px; }
+  #private-dialog .menu-select { width: 100%; max-width: 100%; }
+}
 #menu-overlay .home-join .menu-play {
   min-height: 50px; padding: 9px 16px; margin-top: 0; border: 1px solid #b9eb7c;
   border-radius: 7px; background: var(--menu-lime); color: #1b2611;
@@ -586,6 +613,7 @@
         </div>
         <div id="net-debug" class="debug" hidden></div>
         <div id="performance-label"></div>
+        <button id="private-leave" type="button" hidden>Leave private arena</button>
         <div id="zoom-label">Zoom 100%</div>
         <div id="footer-text">Esc leave · Mouse / Space boost · Scroll zoom · 0 reset zoom · F11 full screen</div>
     </div>
@@ -629,6 +657,7 @@
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--menu-panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--menu-panel)"/></svg>
               Settings
             </button>
+            <button id="btn-private" class="menu-button menu-settings-button home-settings" type="button" aria-haspopup="dialog" aria-controls="private-dialog">Private server +</button>
             <button id="btn-play" class="menu-play" type="submit">Play</button>
           </form>
           <button id="btn-cancel-join" class="menu-button menu-cancel" type="button" hidden>Cancel connection</button>
@@ -656,6 +685,23 @@
       </div>
     </section>
 
+    <dialog id="private-dialog" aria-labelledby="private-title">
+      <form id="private-form">
+        <button id="private-close" class="menu-button" type="button" aria-label="Close private server setup">×</button>
+        <header><small>BEZELSNAKE</small><h2 id="private-title">Private server</h2>
+          <p>Your world. Your rules.<br>Customise your solo arena before jumping into the game.</p></header>
+        <label class="private-row"><span><strong>Map size</strong><span class="menu-setting-help" id="private-size-help">Choose the scale of your arena.</span></span>
+          <select id="private-size" class="menu-select" aria-describedby="private-size-help"><option value="large">Large</option><option value="normal">Normal</option><option value="small">Small</option><option value="dome">Battledome</option></select></label>
+        <h3 id="private-bg-title">Background</h3><p>Choose the appearance of your arena.</p>
+        <div id="private-backgrounds" class="background-options" role="radiogroup" aria-labelledby="private-bg-title"></div>
+        <label class="private-row"><span><strong>Game mode</strong><span class="menu-setting-help" id="private-mode-help"></span></span>
+          <select id="private-mode" class="menu-select" aria-describedby="private-mode-help"><option value="food">Infinite food gen</option><option value="bots">Massive bot gen</option></select></label>
+        <aside><strong>Behind the idea</strong><p>Inspired by Smash’s Slither.io private server runs. Try a field of glowing food or take on four giant snakes.</p>
+          <a href="https://www.youtube.com/channel/UC_qVvdPdMIZDEc6zdj06ilA" target="_blank" rel="noopener noreferrer">Explore Smash’s YouTube channel ↗</a></aside>
+        <button class="menu-play" type="submit">▶ &nbsp;Play</button>
+        <p id="private-summary" aria-live="polite"></p>
+      </form>
+    </dialog>
     <section id="screen-settings" class="menu-settings-page" aria-labelledby="settings-title" hidden>
       <button id="btn-home" class="menu-back" type="button" aria-controls="screen-home"><span aria-hidden="true">←</span> Back to home</button>
       <div class="menu-settings-heading">
@@ -955,6 +1001,7 @@
         if (!gl) {
             document.getElementById('status-text').textContent = 'WebGL 2 is unavailable. Enable browser graphics acceleration or try another browser.';
             document.getElementById('btn-play').disabled = true;
+            document.getElementById('btn-private').disabled = true;
             document.getElementById('btn-settings').disabled = true;
             throw new Error('WebGL 2 context creation failed');
         }
@@ -1530,7 +1577,7 @@ const FoodEffects = (() => {
     }
     function capture(food,eaterId,at=clock()){
         const quality=Appearance.get();
-        const wyrm=Settings.look==='wyrm';
+        const wyrm=GameState.privateArena || Settings.look==='wyrm';
         if((!wyrm&&!quality.foodSuction)||!food||!Number.isInteger(eaterId)||!Number.isFinite(at))return false;
         const snake=GameState.snakes.get(eaterId);
         if(!snake||snake.dead)return false;
@@ -1551,7 +1598,7 @@ const FoodEffects = (() => {
         return true;
     }
     function sample(at=clock()){
-        if(Settings.look!=='wyrm'&&!Appearance.get().foodSuction){clear();return [];}
+        if(!GameState.privateArena&&Settings.look!=='wyrm'&&!Appearance.get().foodSuction){clear();return [];}
         const visible=[];
         for(let i=items.length-1;i>=0;i--){
             const item=items[i],snake=GameState.snakes.get(item.eaterId),age=at-item.at;
@@ -2207,7 +2254,10 @@ class Snake {
         const distance=Math.min(this.msl,this.sp*vfr/4);
         const sepChange=.002*vfr;this.sep+=clamp(this.wsep-this.sep,-sepChange,sepChange);
         const speedDiff=this.sp-this.tsp;
-        this.tsp+=speedDiff*(1-Math.exp(-(speedDiff>0?.05:.1)*vfr));
+        if (GameState.privateArena && speedDiff) {
+            const delta = speedDiff * (speedDiff > 0 ? .1 : .3) + Math.sign(speedDiff) * .0001;
+            this.tsp += Math.sign(delta) * Math.min(Math.abs(delta), Math.abs(speedDiff));
+        } else this.tsp+=speedDiff*(1-Math.exp(-(speedDiff>0?.05:.1)*vfr));
         if(this.tsp>this.fsp)this.sfr+=(this.tsp-this.fsp)*vfr*.021;
         // tsp is a boost animation value only. Forward motion uses sp.
         this.lengthCorrection.advance(ticks);this.cfl=this.tl+this.fl-.6;
@@ -2234,7 +2284,7 @@ class Snake {
         this.bodyPacketAge=Math.max(0,now-this.packetArrivedAt);
         this.x=this.xx+this.fx;this.y=this.yy+this.fy;this.angle=this.ang;
         this.visualHead.x=this.x;this.visualHead.y=this.y;this.visualHead.angle=this.ehang;
-        const doubleDensity=Settings.look==='wyrm'&&!this.customSkin&&this.skinId===60;
+        const doubleDensity=(GameState.privateArena||Settings.look==='wyrm')&&!this.customSkin&&this.skinId===60;
         this.segments=nativeOutline(this,doubleDensity?this.msl*this.sep/72:undefined);
         if(Number.isFinite(this.segments.neckAngle))this.wehang=normalizeAngle(this.segments.neckAngle);
         this.lastRender=now;return true;
@@ -2943,9 +2993,9 @@ const TeamArena = (() => {
         return ServerTiming.normalizeKey(value);
     }
     function presence() {
-        const player = GameState.player;
+        const player = GameState.privateArena ? null : GameState.player;
         return {nickname:player?.name || $('input-name').value || 'BezelSnake User', score:player?.score || 0,
-            x:player?.xx || 0, y:player?.yy || 0, rank:GameState.rank || 0,
+            x:player?.xx || 0, y:player?.yy || 0, rank:GameState.privateArena ? 0 : GameState.rank || 0,
             server:player ? (server(network.endpoint || network.selectedTarget) || '_GAME_MENU_') : '_GAME_MENU_',
             snakeId:player ? id(player) : 0};
     }
@@ -3362,14 +3412,14 @@ const TeamArena = (() => {
                 const dx=Math.max(Math.abs(cameraX-centerX),Math.abs(cameraX+viewW-centerX));
                 const dy=Math.max(Math.abs(cameraY-centerY),Math.abs(cameraY+viewH-centerY));
                 if(Math.hypot(dx,dy)<serverRadius-2/CONFIG.CAMERA_ZOOM)return;
-                const color=boundary.direction<0?[.52,.26,.29]:boundary.direction>0?[.27,.42,.31]:[.53,.44,.24];
+                const color=GameState.privateArena?.rimColor || (boundary.direction<0?[.52,.26,.29]:boundary.direction>0?[.27,.42,.31]:[.53,.44,.24]);
                 const u=this.arenaUniforms;
                 gl.useProgram(arenaProgram);
                 gl.uniform2f(u.camera,cameraX,cameraY);
                 gl.uniform2f(u.viewSize,viewW,viewH);
                 gl.uniform2f(u.center,centerX,centerY);
                 gl.uniform1f(u.radius,serverRadius);
-                gl.uniform1f(u.width,32/CONFIG.CAMERA_ZOOM);
+                gl.uniform1f(u.width,(GameState.privateArena ? 5 : 32)/CONFIG.CAMERA_ZOOM);
                 gl.uniform3f(u.color,color[0],color[1],color[2]);
                 gl.bindVertexArray(this.arenaVAO);
                 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -3449,7 +3499,7 @@ const TeamArena = (() => {
                 flush();
                 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
-                const w=Settings.wyrm,snakes=[...scene.snakes.values()].filter(s=>!s.dead&&s.lastRender!==null&&s.segments.length)
+                const w=scene.privateArena ? WYRM_DEFAULT : Settings.wyrm,snakes=[...scene.snakes.values()].filter(s=>!s.dead&&s.lastRender!==null&&s.segments.length)
                     .sort((a,b)=>Number(a.isPlayer)-Number(b.isPlayer));
                 const boostPass=front=>{
                     if(!w.boost||w.mode==='skinless'||(front&&w.style==='simple'))return;
@@ -3509,7 +3559,7 @@ const TeamArena = (() => {
                     }
                     }
                     const head=snake.visualHead,face=snake.isPlayer&&Settings.quickFace?snake.ang:head.angle;
-                    const gaze=scene.preview?scene.gaze:snake.isPlayer&&Settings.localEyes&&mouseActive?
+                    const gaze=scene.preview?scene.gaze:snake.isPlayer&&(scene.privateArena||Settings.localEyes)&&mouseActive?
                         Math.atan2(cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM-head.y,cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM-head.x):snake.wang;
                     const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
                     WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14));
@@ -3530,14 +3580,15 @@ const TeamArena = (() => {
                 
                 // Draw Grid
                 gl.useProgram(gridProgram);
-                gl.uniform1i(backgroundUniform, Settings.background === 'hex' ? 1 : Settings.background === 'light' ? 2 : 0);
+                const background = GameState.privateArena?.background ?? Settings.background;
+                gl.uniform1i(backgroundUniform, background === 'hex' ? 1 : background === 'light' ? 2 : 0);
                 gl.uniform2f(gl.getUniformLocation(gridProgram, "u_camera"), cameraX, cameraY);
                 gl.uniform2f(gl.getUniformLocation(gridProgram, "u_viewSize"), viewW, viewH);
                 gl.bindVertexArray(this.gridVAO);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
                 this.drawArena(cameraX,cameraY,viewW,viewH);
-                if(Settings.look==='wyrm'){
+                if(GameState.privateArena||Settings.look==='wyrm'){
                     this.renderWyrm(cameraX,cameraY,viewW,viewH,projMatrix);
                     this.presentScene();
                     return true;
@@ -3685,7 +3736,7 @@ const TeamArena = (() => {
                 }
             }
             function draw(cameraX,cameraY,now){
-                team(teamView,now);
+                if (!GameState.privateArena) team(teamView,now);
                 const z=CONFIG.CAMERA_ZOOM,w=innerWidth,h=innerHeight;
                 for(const s of GameState.snakes.values()){
                     if(s.dead||s.lastRender===null)continue;
@@ -3747,7 +3798,7 @@ const TeamArena = (() => {
                 const timing=p?` | draw ${renderFps?Math.round(renderFps):'…'} fps | move ~${p.timing.length>1?Math.round(p.cadence):'…'} ms | reference motion · home / response | knot age ${Math.round(p.bodyPacketAge)} ms | turn age ${p.lastHeadingAt===null?'…':Math.round(Math.max(0,clock()-p.lastHeadingAt))} ms`:'';
                 const diagnostics=network.diagnostics()+timing;
                 if (Settings.diagnostics) { $('menu-debug').textContent=diagnostics; $('net-debug').textContent=diagnostics; }
-                $('performance-label').textContent=p?`${renderFps?Math.round(renderFps):'…'} FPS · ${network.lastPong??'…'} ms`:'';
+                $('performance-label').textContent=p?`${renderFps?Math.round(renderFps):'…'} FPS · ${GameState.privateArena?'Private arena':(network.lastPong??'…')+' ms'}`:'';
                 this.hudLength.textContent=p?.score??'—';
                 this.hudRank.textContent=GameState.rank||'—';
                 this.hudTotal.textContent=GameState.total||'—';
@@ -3767,7 +3818,266 @@ const TeamArena = (() => {
                 this.minimapCtx.fill();
                 this.minimapCtx.fillStyle='#9b8ae8';
                 for(const s of GameState.snakes.values())if(s!==p&&s.lastRender!==null){this.minimapCtx.beginPath();this.minimapCtx.arc(s.x*mapScale,s.y*mapScale,2,0,TAU);this.minimapCtx.fill();}
-                TeamArena.draw(this.minimapCtx, teamView, mapScale);
+                if (!GameState.privateArena) TeamArena.draw(this.minimapCtx, teamView, mapScale);
+            }
+        }
+
+        // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
+        // This session owns its arena, bots and food. It never opens a relay connection.
+        class PrivateArena {
+            constructor(size, mode, background) {
+                this.mode = mode;
+                this.radius = {large:25500, normal:21600*.98, small:7000, dome:3450}[size];
+                this.rimColor = size === 'dome' ? [.42,.88,.38] : [.84,.28,.27];
+                this.background = background;
+                this.nextId = 2;
+                this.spawnAngle = Math.random()*TAU;
+                this.nextFood = 0;
+                this.pendingBots = mode === 'bots' ? 4 : 0;
+                this.deaths = 0;
+                this.nextRefresh = 0;
+                this.frame = 0;
+                this.lastTime = clock();
+                this.left = this.right = false;
+                this.multiplier = [];
+                this.scoreBase = [0];
+                for (let i=0; i<411; i++) {
+                    this.multiplier.push((1-i/411)**2.25);
+                    this.scoreBase.push(this.scoreBase[i]+1/this.multiplier[i]);
+                }
+            }
+            start() {
+                network.clearWorld();
+                GameState.privateArena = this;
+                GameState.arenaRadius = this.radius;
+                GameState.step = 42;
+                ArenaBoundary.configure(this.radius,this.radius,clock(),'private');
+                const c = this.radius, name = $('input-name').value.trim() || 'BezelSnake User';
+                const p = this.makeSnake(1,name,0,c,c,0,[{x:c-84,y:c},{x:c-42,y:c}]);
+                p.isPlayer = true;
+                if (ArenaSkin.beads.length) { p.beads=ArenaSkin.beads.slice(); p.customSkin=true; }
+                GameState.player = p;
+                GameState.camera = {x:c,y:c};
+                mouseActive=keyBoost=mouseBoost=false;
+                AimInput.reset();
+                zoomTarget=CONFIG.CAMERA_ZOOM=Settings.zoom;
+                this.refresh(clock()-400);
+                AppUI.startGame();
+                ui.update();
+            }
+            makeSnake(id,name,skin,x,y,angle,trail) {
+                const s = new Snake(id,name,skin,x,y,angle,angle,BodyFrame.spawn(clock(),trail,0),4.25);
+                s.skinId=skin; s.beads=WyrmLook.presets[skin]; s.msp=12;
+                s.acceleration=0; s.lastDrop=0; s.nextTurn=0;
+                s.score=this.score(s);
+                s.update(clock());
+                GameState.snakes.set(id,s);
+                return s;
+            }
+            score(s) {
+                const i=Math.min(410,s.sct);
+                return Math.floor((this.scoreBase[Math.min(411,s.sct)]+s.fam/this.multiplier[i]-1)*15-5);
+            }
+            inside(x,y,margin=0) {
+                return (x-this.radius)**2+(y-this.radius)**2 < (this.radius-margin)**2;
+            }
+            addFood(x,y,size,colour,now) {
+                if (!this.inside(x,y,12)) return;
+                if (GameState.food.size>=3600) GameState.food.delete(GameState.food.keys().next().value);
+                GameState.food.set(++this.nextFood,{x,y,size,orb:WyrmLook.orbs[colour%10],
+                    orbRadius:WyrmLook.foodRadius(size),born:now,growMs:400});
+            }
+            replenishFood(now) {
+                const p=GameState.player;
+                const reach=clamp(Math.hypot(innerWidth,innerHeight)/CONFIG.CAMERA_ZOOM*.70,900,2700);
+                for (const [id,f] of GameState.food) {
+                    if ((f.x-p.xx)**2+(f.y-p.yy)**2 > (reach*1.12)**2) GameState.food.delete(id);
+                }
+                const target=Math.min(3200,Math.ceil(Math.PI*reach**2/1700));
+                // Short, overlapping scatter trails resemble fresh drops from several snakes.
+                for (let attempt=0; attempt<target/5 && GameState.food.size<target; attempt++) {
+                    const angle=Math.random()*TAU, r=Math.sqrt(Math.random())*reach;
+                    let x=p.xx+Math.cos(angle)*r, y=p.yy+Math.sin(angle)*r, heading=Math.random()*TAU;
+                    if (!this.inside(x,y,18)) continue;
+                    const colour=Math.floor(Math.random()*10), count=5+Math.floor(Math.random()*12);
+                    for (let j=0; j<count && GameState.food.size<target; j++) {
+                        this.addFood(x+(Math.random()-.5)*30,y+(Math.random()-.5)*30,9+Math.random()*10,colour,now);
+                        heading+=(Math.random()-.5)*.65;
+                        x+=Math.cos(heading)*19; y+=Math.sin(heading)*19;
+                    }
+                }
+            }
+            spawnBot() {
+                const player=GameState.player;
+                for (let attempt=0; attempt<40; attempt++) {
+                    const initial=this.nextId<=5 && attempt===0;
+                    const a=initial ? this.spawnAngle+(this.nextId-2)*Math.PI/2 : Math.random()*TAU;
+                    const r=initial ? 1500 : 1300+Math.random()*(attempt<26?1000:2400);
+                    const cx=player.xx+Math.cos(a)*r, cy=player.yy+Math.sin(a)*r;
+                    if (!this.inside(cx,cy,760)) continue;
+                    // Reserve room for the entire coiled body, including against an existing long tail.
+                    const occupied=[...GameState.snakes.values()].some(s=>{
+                        const clearance=720+s.radius;
+                        return Math.hypot(cx-s.xx,cy-s.yy)<clearance ||
+                            s.pts.some(q=>!q.dying && Math.abs(q.xx-cx)<clearance &&
+                                (q.xx-cx)**2+(q.yy-cy)**2<clearance**2);
+                    });
+                    if (occupied) continue;
+                    const target=9500+Math.random()*1000;
+                    const count=this.scoreBase.findIndex(base=>(base-1)*15-5>=target);
+                    const trail=[], start=Math.random()*TAU, sign=Math.random()<.5?-1:1;
+                    let phase=0;
+                    for (let j=0; j<count; j++) {
+                        const radius=250+21*phase, theta=start+sign*phase;
+                        trail.push({x:cx+Math.cos(theta)*radius,y:cy+Math.sin(theta)*radius});
+                        phase+=25/radius;
+                    }
+                    const head=trail[0], neck=trail[1], angle=Math.atan2(head.y-neck.y,head.x-neck.x);
+                    const id=this.nextId++, names=['Basalt','Comet','Ribbon','Monarch','Cinder','Tide','Copper','Lumen'];
+                    this.makeSnake(id,names[(id-2)%names.length]+' (bot)',9+Math.floor(Math.random()*25),
+                        head.x,head.y,angle,trail.reverse());
+                    return true;
+                }
+                return false;
+            }
+            aimBot(s,now) {
+                const p=GameState.player;
+                if (now>=s.nextTurn || Math.hypot(s.goalX-s.xx,s.goalY-s.yy)<160) {
+                    const angle=Math.random()*TAU, r=350+Math.random()*1450;
+                    s.goalX=p.xx+Math.cos(angle)*r; s.goalY=p.yy+Math.sin(angle)*r;
+                    const dx=s.goalX-this.radius, dy=s.goalY-this.radius;
+                    const factor=Math.min(1,(this.radius-480)/Math.max(1,Math.hypot(dx,dy)));
+                    s.goalX=this.radius+dx*factor; s.goalY=this.radius+dy*factor;
+                    s.nextTurn=now+3000+Math.random()*4000;
+                }
+                return Math.atan2(s.goalY-s.yy,s.goalX-s.xx);
+            }
+            steer(s,angle,boost,vfr) {
+                s.wang=normalizeAngle(angle);
+                const d=angleDiff(s.wang,s.ang);
+                s.dir=Math.abs(d)<.00001?0:d<0?1:2;
+                s.acceleration=clamp(s.acceleration+(boost ? .015 : -.02)*vfr/(1+.305*(s.sc-1)),0,1);
+                s.sp=s.ssp+(12-s.ssp)*s.acceleration;
+                s.spang=Math.min(1,s.sp/4.8);
+            }
+            boostMass(s,now,vfr) {
+                if (now-s.lastDrop<150) return;
+                s.lastDrop=now;
+                if (s.sct>2 || s.fam>=.14) {
+                    const tail=s.pts.find(q=>!q.dying);
+                    if (tail) this.addFood(tail.xx,tail.yy,3+Math.random()**2.5,s.beads[0],now);
+                }
+                s.fam-=.16*this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))];
+                if (s.fam<=0) {
+                    if (s.sct===2) { s.fam=0; this.steer(s,s.wang,false,vfr); }
+                    else { s.fam+=1; s.retireTail(true); }
+                }
+                s.syncLength();
+            }
+            appendKnot(s) {
+                if (s.chl<1) return;
+                const grow=s.fam>=1;
+                if (grow) { s.fam-=1; s.sct++; } else s.retireTail();
+                const last=s.pts.at(-1);
+                s.pts.push(new BodyPoint(s.xx,s.yy,Math.hypot(s.xx-last.xx,s.yy-last.yy)/s.msl));
+                let n=0;
+                for (let j=s.pts.length-4; j>=0; j--) {
+                    const q=s.pts[j], lead=s.pts[j+1], w=.43*Math.min(++n,4)/4;
+                    q.xx+=(lead.xx-q.xx)*w; q.yy+=(lead.yy-q.yy)*w; q.smu=s.smuAt(n+2);
+                }
+                if (grow) s.syncLength(); else s.syncSize();
+                s.positionCorrection.add([0,0,1-s.chl]);
+                s.chl=0;
+                s.wehang=normalizeAngle(Math.atan2(s.yy-last.yy,s.xx-last.xx));
+            }
+            eat(s,now) {
+                const reach=(.36*29*s.sc+31)*s.sp/4.8;
+                const x=s.xx+Math.cos(s.ang)*reach,y=s.yy+Math.sin(s.ang)*reach;
+                const hit=1600*s.sc**1.3;
+                for (const [id,f] of GameState.food) {
+                    if ((x-f.x)**2+(y-f.y)**2>hit) continue;
+                    s.fam+=this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))]*f.size**2*25/7845;
+                    s.syncLength();
+                    FoodEffects.capture(f,s.id,now);
+                    GameState.food.delete(id);
+                }
+                s.score=this.score(s);
+            }
+            hitsBody(s,x,y) {
+                const ox=s.tipX??x+.01, oy=s.tipY??y;
+                s.tipX=x; s.tipY=y;
+                function distanceSquared(px,py,ax,ay,bx,by) {
+                    const dx=bx-ax,dy=by-ay;
+                    const t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+                    return (ax+t*dx-px)**2+(ay+t*dy-py)**2;
+                }
+                for (const other of GameState.snakes.values()) {
+                    if (s===other) continue;
+                    const hit=s.radius+other.radius;
+                    let bx=other.xx, by=other.yy;
+                    for (let j=other.pts.length-1; j>=0; j--) {
+                        const q=other.pts[j];
+                        if (q.dying) break;
+                        if (Math.max(x,ox)+hit>=Math.min(bx,q.xx) && Math.min(x,ox)-hit<=Math.max(bx,q.xx) &&
+                            Math.max(y,oy)+hit>=Math.min(by,q.yy) && Math.min(y,oy)-hit<=Math.max(by,q.yy) &&
+                            Math.min(distanceSquared(x,y,bx,by,q.xx,q.yy),distanceSquared(q.xx,q.yy,ox,oy,x,y))<hit**2) return true;
+                        bx=q.xx; by=q.yy;
+                    }
+                }
+                return false;
+            }
+            loseBot(s,now) {
+                GameState.snakes.delete(s.id);
+                for (const q of s.pts) if (!q.dying) {
+                    this.addFood(q.xx+(Math.random()-.5)*s.radius,q.yy+(Math.random()-.5)*s.radius,
+                        10+8*Math.random(),s.beads[Math.floor(Math.random()*s.beads.length)],now);
+                }
+                if (++this.deaths%2===0) this.pendingBots+=2;
+            }
+            refresh(now) {
+                if (this.mode==='food') this.replenishFood(now);
+                while (this.pendingBots && this.spawnBot()) this.pendingBots--;
+                const sorted=[...GameState.snakes.values()].sort((a,b)=>b.score-a.score);
+                GameState.leaderboard=sorted.map(s=>({name:s.name,score:s.score,colour:s.beads[0],self:s.isPlayer}));
+                GameState.rank=sorted.indexOf(GameState.player)+1;
+                GameState.total=sorted.length;
+                this.nextRefresh=now+220;
+            }
+            tick(now) {
+                const vfr=clamp((now-this.lastTime)/8,0,5);
+                this.lastTime=now;
+                if (!vfr) return true;
+                const before=Math.floor(this.frame);
+                this.frame+=vfr;
+                const ticks=Math.floor(this.frame)-before;
+                for (const s of GameState.snakes.values()) {
+                    let angle=s.targetAngle;
+                    if (!s.isPlayer) angle=this.aimBot(s,now);
+                    else if (this.left!==this.right) angle=s.ang+(this.left?-1:1);
+                    const boost=s.isPlayer && GameState.inputs.boost;
+                    this.steer(s,angle,boost,vfr);
+                    if (boost) this.boostMass(s,now,vfr);
+                    s.step(vfr,ticks);
+                    this.appendKnot(s);
+                    s.update(now);
+                    this.eat(s,now);
+                }
+                const dead=[];
+                for (const s of GameState.snakes.values()) {
+                    const x=s.xx+Math.cos(s.ehang)*s.radius,y=s.yy+Math.sin(s.ehang)*s.radius;
+                    if (!this.inside(x,y) || this.hitsBody(s,x,y)) dead.push(s);
+                }
+                if (dead.includes(GameState.player)) { this.end(); return false; }
+                for (const s of dead) this.loseBot(s,now);
+                if (now>=this.nextRefresh || dead.length) this.refresh(now);
+                return true;
+            }
+            end() {
+                GameState.privateArena=null;
+                network.clearWorld();
+                keyBoost=mouseBoost=mouseActive=false;
+                AimInput.reset();
+                AppUI.showHome(true);
             }
         }
 
@@ -3820,9 +4130,16 @@ const TeamArena = (() => {
         let mouseActive=false,mouseBoost=false,keyBoost=false,lastInput=0,lastUi=0;
         let renderFps=0,renderFrames=0,fpsSince=performance.now();
         let zoomTarget=CONFIG.DEFAULT_ZOOM,lastZoomTime=performance.now();
-        canvas.addEventListener('wheel',e=>{if(!GameState.player||e.ctrlKey)return;e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);zoomTarget=clamp(zoomTarget*Math.exp(-clamp(dy,-400,400)*.0017),CONFIG.MIN_ZOOM,CONFIG.MAX_ZOOM);},{passive:false});
+        canvas.addEventListener('wheel',e=>{
+            if(!GameState.player||e.ctrlKey)return;
+            e.preventDefault();
+            const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+            const arena=GameState.privateArena;
+            const minimum=arena ? Math.min(CONFIG.MIN_ZOOM,Math.min(innerWidth,innerHeight)*.96/(2*Math.min(7000,arena.radius))) : CONFIG.MIN_ZOOM;
+            zoomTarget=clamp(zoomTarget*Math.exp(-clamp(dy,-400,400)*.0017),minimum,CONFIG.MAX_ZOOM);
+        },{passive:false});
         window.addEventListener('keydown',e=>{if(e.key==='0'&&GameState.player&&!e.ctrlKey&&!e.metaKey){zoomTarget=Settings.zoom;}});
-        function syncBoost(){GameState.inputs.boost=mouseBoost||keyBoost;network.sendBoost(GameState.inputs.boost);}
+        function syncBoost(){GameState.inputs.boost=mouseBoost||keyBoost;if(!GameState.privateArena)network.sendBoost(GameState.inputs.boost);}
         const AimInput = {
             rawAvailable: window.isSecureContext === true && 'onpointerrawupdate' in window,
             eventName: null, lastPointer: null, lastSampleTime: -Infinity,
@@ -3854,16 +4171,27 @@ const TeamArena = (() => {
             const p = GameState.player, now = clock();
             if (!p) return;
             const dx = sample.clientX - innerWidth / 2, dy = sample.clientY - innerHeight / 2;
-            if (Math.hypot(dx, dy) <= 3) return;
+            if (Math.hypot(dx, dy) <= (GameState.privateArena ? 4 : 3)) return;
             p.targetAngle = Math.atan2(dy, dx);
-            network.sendAngle(p.targetAngle);
+            if (!GameState.privateArena) network.sendAngle(p.targetAngle);
             lastInput = now;
         }
         AimInput.bind();
         canvas.addEventListener('pointerdown',e=>{if(e.button===0&&GameState.player){mouseBoost=true;syncBoost();}});
         window.addEventListener('pointerup',()=>{mouseBoost=false;syncBoost();});
         window.addEventListener('pointercancel',()=>{mouseBoost=false;syncBoost();});
-        window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(network.ws||GameState.player)network.leave('Left game','escape');else if(!$('screen-settings').hidden)AppUI.showHome(true);}if(e.code==='Space'&&GameState.player){e.preventDefault();keyBoost=true;syncBoost();}});
+        window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(GameState.privateArena)GameState.privateArena.end();else if(network.ws||GameState.player)network.leave('Left game','escape');else if(!$('screen-settings').hidden)AppUI.showHome(true);}if(e.code==='Space'&&GameState.player){e.preventDefault();keyBoost=true;syncBoost();}});
+        function privateTurn(e) {
+            const arena=GameState.privateArena;
+            if (!arena || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+            e.preventDefault();
+            arena[e.key==='ArrowLeft'?'left':'right']=e.type==='keydown';
+            if (e.type==='keyup' && !mouseActive) GameState.player.targetAngle=GameState.player.ang;
+        }
+        window.addEventListener('keydown',privateTurn);
+        window.addEventListener('keyup',privateTurn);
+        window.addEventListener('blur',()=>{if(GameState.privateArena)GameState.privateArena.left=GameState.privateArena.right=false;});
+        window.addEventListener('pagehide',()=>GameState.privateArena?.end());
         window.addEventListener('keyup',e=>{if(e.code==='Space'){keyBoost=false;syncBoost();}});
         window.addEventListener('blur',()=>{keyBoost=mouseBoost=false;syncBoost();});
         document.addEventListener('visibilitychange',()=>{if(document.hidden){keyBoost=mouseBoost=false;syncBoost();}});
@@ -3872,15 +4200,21 @@ const TeamArena = (() => {
             CONFIG.CAMERA_ZOOM=lerp(CONFIG.CAMERA_ZOOM,zoomTarget,1-Math.exp(-zoomDt/65));
             if(GameState.player){
                 const p=GameState.player;
-                if(mouseActive&&time-lastInput>=8){const dx=GameState.mouse.x-innerWidth/2,dy=GameState.mouse.y-innerHeight/2;if(Math.hypot(dx,dy)>3){p.targetAngle=Math.atan2(dy,dx);network.sendAngle(p.targetAngle);}lastInput=time;}
+                if(!GameState.privateArena&&mouseActive&&time-lastInput>=8){const dx=GameState.mouse.x-innerWidth/2,dy=GameState.mouse.y-innerHeight/2;if(Math.hypot(dx,dy)>3){p.targetAngle=Math.atan2(dy,dx);network.sendAngle(p.targetAngle);}lastInput=time;}
                 // Match packet processing's clock; a RAF timestamp can precede a packet already applied.
                 const simulationTime=clock();
-                advanceWorld(simulationTime);
-                for(const [id,s] of GameState.snakes){if(simulationTime>=s.removeAt){GameState.snakes.delete(id);continue;}s.update(simulationTime);}
+                if (GameState.privateArena) {
+                    if (!GameState.privateArena.tick(simulationTime)) { requestAnimationFrame(gameLoop); return; }
+                } else {
+                    advanceWorld(simulationTime);
+                    for(const [id,s] of GameState.snakes){if(simulationTime>=s.removeAt){GameState.snakes.delete(id);continue;}s.update(simulationTime);}
+                }
                 const head=p.visualHead||p;
                 GameState.camera.x=head.x+Motion.cameraCorrection.value[0];GameState.camera.y=head.y+Motion.cameraCorrection.value[1];
                 const camX=GameState.camera.x-innerWidth/(2*CONFIG.CAMERA_ZOOM),camY=GameState.camera.y-innerHeight/(2*CONFIG.CAMERA_ZOOM);
-                if (renderer.render(camX,camY,innerWidth,innerHeight) === false) network.leave(Graphics.error,'graphics-error');
+                if (renderer.render(camX,camY,innerWidth,innerHeight) === false) {
+                    if (GameState.privateArena) GameState.privateArena.end(); else network.leave(Graphics.error,'graphics-error');
+                }
                 else {renderFrames++;ArenaLabels.draw(camX,camY,simulationTime);}
                 if(time-fpsSince>=500){renderFps=renderFrames*1000/(time-fpsSince);renderFrames=0;fpsSince=time;}
             }else{renderFps=0;renderFrames=0;fpsSince=time;if(!document.hidden){if(!$('screen-settings').hidden)SkinPreview.draw(time);else if(!$('screen-home').hidden)HomeSkin.draw(time);}}
@@ -3897,6 +4231,8 @@ const TeamArena = (() => {
                 $('screen-settings').hidden = true;
                 $('btn-settings').hidden = false;
                 $('btn-settings').disabled = false;
+                $('btn-private').disabled = false;
+                $('private-leave').hidden = true;
                 $('btn-cancel-join').hidden = true;
                 $('menu-overlay').style.display = 'flex';
                 $('ui-layer').style.display = 'none';
@@ -3914,6 +4250,7 @@ const TeamArena = (() => {
                 $('settings-title').focus({ preventScroll: true });
             },
             connecting() {
+                $('btn-private').disabled = true;
                 $('btn-settings').disabled = true;
                 $('btn-cancel-join').hidden = false;
                 $('btn-copy-report').hidden = true;
@@ -3922,8 +4259,9 @@ const TeamArena = (() => {
                 $('report-copy-status').textContent = '';
             },
             startGame() {
-                TeamUI.setPlaying(true);
-                RoundStats.begin();
+                TeamUI.setPlaying(!GameState.privateArena);
+                $('private-leave').hidden = !GameState.privateArena;
+                if (!GameState.privateArena) RoundStats.begin();
                 $('menu-overlay').style.display = 'none';
                 $('ui-layer').style.display = 'block';
                 $('btn-cancel-join').hidden = true;
@@ -3987,6 +4325,43 @@ const TeamArena = (() => {
                 $('btn-apply-rendering').disabled = !pending;
             }
         };
+        (() => {
+            const dialog=$('private-dialog'), form=$('private-form'), size=$('private-size'), mode=$('private-mode');
+            const backgrounds=$('private-backgrounds');
+            for (const source of document.querySelectorAll('.background-card .background-choice')) {
+                const label=source.cloneNode(true), radio=label.querySelector('input');
+                radio.name='private-background';
+                radio.defaultChecked=radio.value==='hex';
+                backgrounds.append(label);
+            }
+            function refresh() {
+                const bots=mode.value==='bots';
+                for (const option of size.options) option.disabled=bots && option.value!=='large';
+                if (bots) size.value='large';
+                $('private-size-help').textContent=bots?'Giant bots need a Large arena.':'Choose the scale of your arena.';
+                $('private-mode-help').textContent=bots?'Four giants to start. Defeat two to spawn the next pair.':'Large, colourful snake drops keep appearing around you.';
+                const selected=form.elements['private-background'].value;
+                const names={hex:'Hex',light:'Light grid',classic:'Classic grid'};
+                $('private-summary').textContent=size.selectedOptions[0].text+' arena · '+names[selected]+' · '+mode.selectedOptions[0].text;
+            }
+            $('btn-private').onclick=()=>{
+                if (network.ws || GameState.player) return;
+                form.reset(); refresh(); dialog.showModal(); size.focus({preventScroll:true});
+            };
+            form.onchange=refresh;
+            $('private-close').onclick=()=>dialog.close();
+            dialog.addEventListener('click',e=>{
+                const r=dialog.getBoundingClientRect();
+                if (e.target===dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) dialog.close();
+            });
+            form.onsubmit=e=>{
+                e.preventDefault();
+                if (!dialog.open || network.ws || GameState.player) return;
+                const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value);
+                dialog.close(); arena.start();
+            };
+            $('private-leave').onclick=()=>GameState.privateArena?.end();
+        })();
         $('btn-settings').addEventListener('click', () => AppUI.showSettings());
         for (const radio of document.getElementsByName('arena-background')) {
             radio.addEventListener('change', () => {
