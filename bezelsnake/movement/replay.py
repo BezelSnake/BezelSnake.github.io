@@ -1,0 +1,238 @@
+"""Compare the shipped browser client with a native build of movement.c.
+
+Requires Python, Playwright, Chrome and Zig 0.13.0. Run:
+    python replay.py [path-to-zig]
+"""
+import ctypes as C
+import math
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+F, I, P = C.c_float, C.c_int, C.c_void_p
+FLOATS = C.POINTER(F)
+
+
+def native(lib):
+    dll = C.CDLL(str(lib))
+    signatures = {
+        "configure": (None, [I] + [F] * 7),
+        "start_frame": (F, [C.c_double, I]), "packet_buffer": (P, []),
+        "spawn_snake": (P, [I, I, I]), "turn_id": (I, [I, I]),
+        "apply_turn": (I, [P, I]), "move_snake": (I, [P, I, I, I]),
+        "resize_snake": (None, [P, F, I]), "mouse_axis": (I, [F, F]),
+        "aim_angle": (F, [I, I]), "sample_heading": (I, [P, I, I, F]),
+        "key_turn": (I, [P, I, I, F]), "step_snake": (I, [P, F, I]),
+        "boost_due": (I, [I, I, F, F]), "read_snake": (FLOATS, [P]),
+        "camera_frame": (FLOATS, [P, F, I, I, I, F, F]),
+        "outline": (I, [P, F, F, F, F]), "bead_buffer": (FLOATS, []),
+        "destroy_snake": (None, [P]),
+    }
+    for name, (result, args) in signatures.items():
+        fn = getattr(dll, name)
+        fn.restype, fn.argtypes = result, args
+    return dll
+
+
+def u24(n):
+    return list(n.to_bytes(3, "big"))
+
+
+def u16(n):
+    return list(struct.pack(">H", n))
+
+
+def packet(op, data):
+    return [0, 0, ord(op), *data]
+
+
+def fixture():
+    setup = packet("a", [*u24(21600), *u16(300), *u16(256), 0, 0, 48,
+                         *u16(425), *u16(50), *u16(1200), *u16(33),
+                         *u16(28), *u16(430), 19, 42])
+    spawn = packet("s", [0, 1, *u24(0), 48, *u24(0), *u16(4500), *u24(5300000),
+                          0, *u24(6000), *u24(5000), 0, 0, 255,
+                          *u24(6000 - 42 * 5 * 24), *u24(5000),
+                          *([211, 127] * 23), 0, 0])
+    return setup, spawn
+
+
+def trace():
+    frames = []
+    for j in range(720):
+        cmds = []
+        phase = j % 90
+        if j % 9 == 0:
+            cmds.append(packet("7" if j % 18 else "d",
+                               [(5*j) % 256, (5*j+35) % 256, 192 if phase < 38 else 81]))
+        if j and j % 13 == 0:
+            cmds.append(packet("G", u16((j*1397) % 65536)))
+        if j and j % 57 == 0:
+            cmds.append(packet("N", [*u16((j*1573) % 65536), *u24(6500000)]))
+        if j % 93 == 20:
+            cmds.append(packet("h", [0, 1, *u24(2500000)]))
+        if j % 114 == 77:
+            cmds.append(packet("r", [0, 1]))
+        if j % 89 == 3:
+            cmds.append(packet("=", [*u16((j*1234) % 65536), *u16(1200+j//4), *u16(1000+j//6)]))
+        angle = j*.021
+        dx, dy = round(210*math.cos(angle)), round(135*math.sin(angle))
+        if j % 91 == 5:
+            dx = dy = 0
+        dt = [1000/60, 1000/120, 1000/144, 1000/30][(j//120) % 4]
+        frames.append(dict(dt=53 if j%79==11 else dt, cmds=cmds, dx=dx, dy=dy,
+                           left=15<=phase<28, right=53<=phase<70,
+                           boost=phase<38, lag=200<=j<222))
+    return frames
+
+
+def reference(api, spawn, frames):
+    def load(data):
+        C.memmove(api.packet_buffer(), bytes(data), len(data))
+        return len(data)
+    api.configure(19, 42, .033, 4.8, 4.25, .5, 12, .43)
+    me = api.spawn_snake(load(spawn), 27, 0)
+    assert me
+    now, x, y, boosted, last_boost = 1000., 0, 0, False, -1000.
+    out = []
+    try:
+        for f in frames:
+            now += f["dt"]
+            packed = api.mouse_axis(f["dx"], f["dy"])
+            if packed:
+                x, y = packed >> 16, C.c_int16(packed).value
+            api.start_frame(f["dt"], f["lag"])
+            wire = []
+            key = api.key_turn(me, f["left"], f["right"], now)
+            if key >= 0:
+                wire.append([252, key])
+            if api.boost_due(f["boost"], boosted, now, last_boost):
+                boosted, last_boost = f["boost"], now
+                wire.append([253 if boosted else 254])
+            aim = api.sample_heading(me, x, y, now)
+            if aim >= 0:
+                wire.append([aim])
+            for cmd in f["cmds"]:
+                op = chr(cmd[2])
+                size = load(cmd)
+                if op in "d7":
+                    assert api.turn_id(size, 1) == 1
+                    api.apply_turn(me, 1)
+                elif op in "hr":
+                    fam = int.from_bytes(cmd[5:], "big") / 16777215 if op=="h" else api.read_snake(me)[16]
+                    api.resize_snake(me, fam, op=="r")
+                else:
+                    assert api.move_snake(me, size, 3, True)
+            assert api.step_snake(me, api.aim_angle(x, y), True)
+            cx, cy, z = api.camera_frame(me, 1, True, True, boosted, 960, 640)[:3]
+            n = api.outline(me, cx-480/z-84, cy-320/z-84, cx+480/z+84, cy+320/z+84)
+            state = api.read_snake(me)[:28]
+            pts = api.bead_buffer()[:n*5]
+            out.append((wire, [state[0]+state[13], state[1]+state[14], *state[2:9],
+                               cx, cy, z, state[15], state[16]],
+                        [v for i,v in enumerate(pts) if i%5<2]))
+    finally:
+        api.destroy_snake(me)
+    return out
+
+
+BROWSER = """([setup,spawn,frames])=>{
+    const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer));
+    feed(setup);feed(spawn);
+    const p=GameState.player, sent=[];
+    if(!(p instanceof OnlineSnake)||!p.handle)throw Error('Native snake missing');
+    network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push(Array.from(b))};
+    Settings.lookAhead=Settings.autoZoom=Settings.localEyes=true;
+    zoomTarget=1;Motion.time=t;network.timestampFrames=true;
+    // Rendering gets its actual camera, body and neck below. Skip drawing pixels during this replay.
+    renderer.render=()=>true;ArenaLabels.draw=()=>{};
+    const results=frames.map(f=>{
+        t+=f.dt;f.cmds.forEach(a=>network.acceptFrame(new DataView(Uint8Array.from(a).buffer),t));
+        onAimMovement({clientX:480+f.dx,clientY:320+f.dy,timeStamp:t,pointerId:1});
+        AimInput.left=f.left;AimInput.right=f.right;GameState.inputs.boost=f.boost;
+        Motion.lagging=f.lag;gameLoop(t);
+        return [sent.splice(0),[p.visualHead.x,p.visualHead.y,p.angle,p.wang,p.visualHead.angle,p.wehang,
+            p.sp,p.tsp,p.sfr,GameState.camera.x,GameState.camera.y,CONFIG.CAMERA_ZOOM,
+            p.body.count,p.body.fullness],p.segments.flatMap(pt=>[pt.x,pt.y])];
+    });
+    if(network.rejected)throw Error('Rejected replay packets');
+    const previous=p;
+    feed(spawn);
+    if(previous.handle||!GameState.player.handle)throw Error('ID replacement leaked a handle');
+    const remote=spawn.slice();remote[4]=2;feed(remote);
+    const other=GameState.snakes.get(2);
+    feed([0,0,52,0,2,64,150]);feed([0,0,103,0,2,64,0]);
+    if(!other||other.dir!==2||other.sp<=8||GameState.player.sp!==4.5)throw Error('Remote packet routing');
+    feed([0,0,115,0,2,1]);
+    for(let i=0;i<50;i++){t+=16;gameLoop(t);}
+    if(other.handle||GameState.snakes.has(2))throw Error('Remote retirement');
+    const own=GameState.player;network.clearWorld();
+    if(own.handle||GameState.snakes.size)throw Error('Session cleanup');
+    for(const protocol of [11,14]){
+        const legacy=setup.slice(0,26);legacy[25]=protocol;feed(legacy);
+        const first=spawn.slice();
+        if(protocol===11)first.splice(26,1);
+        first.splice(-2,2,211,127);
+        feed(first);
+        const me=GameState.player,previousCount=me.sct;
+        feed([0,0,110,4,176,3,232,128,0,0]);
+        feed([0,0,71,129,126]);
+        if(me.sct!==previousCount+1||me.xx!==1201||me.yy!==998)throw Error('Legacy knot handling');
+        network.clearWorld();
+    }
+    return results;
+}"""
+
+
+def main():
+    zig = sys.argv[1] if len(sys.argv)>1 else "zig"
+    setup, spawn = fixture()
+    frames = trace()
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = Path(tmp)/("motion.dll" if sys.platform=="win32" else "motion.so")
+        target = ["-target","x86_64-windows-gnu"] if sys.platform=="win32" else []
+        subprocess.run([zig,"cc",*target,"-shared","-O3","-ffp-contract=off","-o",str(lib),
+                        str(HERE/"movement.c")],check=True)
+        api = native(lib)
+        try:
+            expected = reference(api, spawn, frames)
+        finally:
+            if sys.platform=="win32":
+                import _ctypes
+                _ctypes.FreeLibrary(api._handle)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
+        page = browser.new_page(viewport={"width":960,"height":640})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("window.t=1000;performance.now=()=>t;requestAnimationFrame=()=>1;")
+        page.goto((HERE.parent/"index.html").as_uri())
+        actual = page.evaluate(BROWSER, [setup,spawn,frames])
+        browser.close()
+        assert not errors, errors
+    max_head = max_face = max_camera = max_bead = samples = sent = 0
+    for i, ((wire, state, beads), (commands, observed, points)) in enumerate(zip(expected, actual)):
+        assert commands==wire, (i, commands, wire)
+        assert len(beads)==len(points) and len(points)>=2, (i,len(beads),len(points))
+        assert all(math.isfinite(x) for x in observed+points)
+        sent += len(commands)
+        samples += len(points)//2
+        max_head=max(max_head, math.dist(state[:2],observed[:2]))
+        max_face=max(max_face,*[abs(math.remainder(a-b,2*math.pi)) for a,b in zip(state[2:6],observed[2:6])])
+        max_camera=max(max_camera,math.dist(state[9:11],observed[9:11]))
+        max_bead=max(max_bead,*[math.dist(beads[j:j+2],points[j:j+2]) for j in range(0,len(points),2)])
+        for j in [6,7,8,11,12,13]:
+            assert abs(state[j]-observed[j])<.001,(i,j,state[j],observed[j])
+    assert len(actual)==len(frames) and sent>100
+    assert max_head<.02 and max_face<.002 and max_camera<.02 and max_bead<.03
+    print(f"{len(frames)} frames, {sent} identical outgoing commands, {samples} bead positions")
+    print(f"Max difference: head {max_head:.6f}, camera {max_camera:.6f}, bead {max_bead:.6f} world units, angle {math.degrees(max_face):.6f} degrees")
+
+
+if __name__ == "__main__":
+    main()
