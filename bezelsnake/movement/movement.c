@@ -1700,7 +1700,8 @@ API(read_snake) float *read_snake(const snake *o) {
       o->xx,  o->yy,    o->ang,   o->wang,      o->ehang,    o->wehang, o->sp,
       o->tsp, o->sfr,   o->sc,    o->ssp,       o->fsp,      o->msp,    o->fx,
       o->fy,  o->sct,   o->fam,   o->alive_amt, o->dead_amt, o->rex,    o->rey,
-      o->dir, o->scang, o->spang, o->sep,       o->msl,      o->chl,    o->cfl};
+      o->dir, o->scang, o->spang, o->sep,       o->msl,      o->chl,    o->cfl,
+      o->fa};
   memcpy(snapshot, values, sizeof(values));
   return snapshot;
 }

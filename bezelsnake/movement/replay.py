@@ -164,6 +164,18 @@ BROWSER = """([setup,spawn,frames])=>{
     const previous=p;
     feed(spawn);
     if(previous.handle||!GameState.player.handle)throw Error('ID replacement leaked a handle');
+    const eater=GameState.player;
+    feed([0,0,70,4,3,1,185,218,50]); // Sector (4,3), world position (1209,986).
+    t+=500;
+    feed([0,0,101,64]);gameLoop(t);
+    feed([0,0,60,4,3,185,218,0,1]); // Eat by snake 1.
+    const first=FoodEffects.sample(t)[0],middle=FoodEffects.sample(t+164)[0];
+    const heading=eater.ang+eater.fa,reach=(43-24*.25)*.75;
+    const x=1209*.75+(eater.x+Math.cos(heading)*reach)*.25;
+    const y=986*.75+(eater.y+Math.sin(heading)*reach)*.25;
+    if(!first||!middle||first.x!==1209||first.y!==986||!(Math.abs(eater.fa)>.01)||
+       !(Math.hypot(middle.x-x,middle.y-y)<1e-6)||!(middle.radius<first.radius)||
+       FoodEffects.sample(t+328).length)throw Error('Online food suction');
     const remote=spawn.slice();remote[4]=2;feed(remote);
     const other=GameState.snakes.get(2);
     feed([0,0,52,0,2,64,150]);feed([0,0,103,0,2,64,0]);
