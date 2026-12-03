@@ -668,7 +668,7 @@
               <div class="home-label-line"><label for="input-server">Server</label><span id="server-hint">IP address + port</span></div>
               <input id="input-server" type="text" value="51.91.19.175:444" placeholder="198.244.231.35:444" maxlength="512" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="server-hint">
             </div>
-            <p id="steering-timing-mode" class="home-timing-info" role="status">Auto · choosing server timing</p>
+            <p id="steering-timing-mode" class="home-timing-info" role="status">Wyrm steering · 50 ms</p>
             <button id="btn-settings" class="menu-button menu-settings-button home-settings" type="button" aria-controls="screen-settings">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--menu-panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--menu-panel)"/></svg>
               Settings
@@ -731,8 +731,8 @@
           <label class="menu-setting-row">Wiggling pellets<span class="menu-switch"><input type="checkbox" name="pelletWiggle"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Glimmering pellets<span class="menu-switch"><input type="checkbox" name="pelletGlimmer"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         </details>
-        <label class="private-row" for="private-quick-face"><span><strong>Responsive head</strong><span class="menu-setting-help">Turn the face with your current heading.</span></span>
-          <span class="menu-switch"><input id="private-quick-face" name="quickFace" type="checkbox"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
+        <label class="private-row" for="private-quick-face"><span><strong>Responsive head</strong><span class="menu-setting-help">Off. The head follows the curve of the neck.</span></span>
+          <span class="menu-switch"><input id="private-quick-face" type="checkbox" disabled><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         <aside><strong>Behind the idea</strong><p>Inspired by Smash’s Slither.io private server runs. Try a field of glowing food or take on four giant snakes.</p>
           <a href="https://www.youtube.com/channel/UC_qVvdPdMIZDEc6zdj06ilA" target="_blank" rel="noopener noreferrer">Explore Smash’s YouTube channel ↗</a></aside>
         <button class="menu-play" type="submit">▶ &nbsp;Play</button>
@@ -761,8 +761,8 @@
           <span class="menu-switch"><input id="setting-raw-input" type="checkbox" aria-describedby="setting-raw-input-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
         </label>
         <div class="menu-setting-row menu-select-row">
-          <label class="menu-setting-text" for="setting-connection-timing"><strong>Connection compatibility</strong><span id="setting-connection-timing-help" class="menu-setting-help">Auto chooses for the server and remembers connection drops. On uses 34 ms; Off uses 16 ms. Applies when you join.</span></label>
-          <select id="setting-connection-timing" class="menu-select" aria-describedby="setting-connection-timing-help"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select>
+          <label class="menu-setting-text" for="setting-connection-timing"><strong>Steering updates</strong><span id="setting-connection-timing-help" class="menu-setting-help">Wyrm samples aim each frame and sends a changed heading after 50 ms. Applies on join.</span></label>
+          <select id="setting-connection-timing" class="menu-select" aria-describedby="setting-connection-timing-help"><option value="wyrm">Wyrm · 50 ms</option><option value="auto">Auto by server</option><option value="on">34 ms</option><option value="off">16 ms</option></select>
         </div>
         <label class="menu-setting-row menu-setting-last" for="setting-diagnostics">
           <span class="menu-setting-text"><strong>Connection details</strong><span id="setting-diagnostics-help" class="menu-setting-help">Show connection and packet information for troubleshooting.</span></span>
@@ -773,11 +773,11 @@
       <div class="menu-settings-card menu-appearance-card">
         <h2 class="menu-section-label">APPEARANCE</h2>
         <label class="menu-setting-row" for="setting-quick-face">
-          <span class="menu-setting-text"><strong>Responsive face</strong><span id="setting-quick-face-help" class="menu-setting-help">Follow the snake’s current heading with less visual smoothing.</span></span>
-          <span class="menu-switch"><input id="setting-quick-face" type="checkbox" aria-describedby="setting-quick-face-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
+          <span class="menu-setting-text"><strong>Responsive face</strong><span id="setting-quick-face-help" class="menu-setting-help">Off. The head follows the curve of the neck.</span></span>
+          <span class="menu-switch"><input id="setting-quick-face" type="checkbox" disabled aria-describedby="setting-quick-face-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
         </label>
         <label class="menu-setting-row" for="setting-local-eyes">
-          <span class="menu-setting-text"><strong>Mouse-following eyes</strong><span id="setting-local-eyes-help" class="menu-setting-help">Pupils look toward your mouse immediately, with the same eye size.</span></span>
+          <span class="menu-setting-text"><strong>Mouse-following eyes</strong><span id="setting-local-eyes-help" class="menu-setting-help">Pupils track your pointer at Wyrm’s eye movement speed.</span></span>
           <span class="menu-switch"><input id="setting-local-eyes" type="checkbox" checked aria-describedby="setting-local-eyes-help"><span class="menu-switch-track" aria-hidden="true"></span></span>
         </label>
         <div class="menu-zoom-setting">
@@ -918,8 +918,8 @@
         }
         const DEFAULT_SETTINGS = Object.freeze({
             wyrm:WYRM_DEFAULT, background:'hex',
-            quickFace: true, localEyes: true, rawInput: true,
-            diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'auto'
+            localEyes: true, rawInput: true,
+            diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'wyrm', motionVersion: 1
         });
         function readSettings(){
         const Settings = { ...DEFAULT_SETTINGS };
@@ -928,11 +928,12 @@
             if (saved && typeof saved === 'object') {
                 if (['light','classic'].includes(saved.background)) Settings.background=saved.background;
                 Settings.wyrm=wyrmPreferences(saved.wyrm??{boost:saved.halo});
-                for (const key of ['quickFace', 'localEyes', 'rawInput', 'diagnostics', 'lowLatency']) {
+                for (const key of ['localEyes', 'rawInput', 'diagnostics', 'lowLatency']) {
                     if (typeof saved[key] === 'boolean') Settings[key] = saved[key];
                 }
                 if (Number.isFinite(saved.zoom)) Settings.zoom = Math.min(1.65, Math.max(0.42, saved.zoom));
-                if (['auto', 'on', 'off'].includes(saved.connectionTiming)) Settings.connectionTiming = saved.connectionTiming;
+                if (['on','off','wyrm'].includes(saved.connectionTiming) || (saved.motionVersion===1 && saved.connectionTiming==='auto'))
+                    Settings.connectionTiming=saved.connectionTiming;
             }
         } catch {}
         return Settings;
@@ -1162,6 +1163,8 @@
 // BezelSnake Web movement translation from for-loop9/vlither, GPL-3.0.
 // Reference commit: 8612bc12186547fc385ea38a399b144973338384.
 // Sources: app/src/network/callback.c, game/oef.c, game/game_data.c.
+// Online frame clock, steering and camera timing follow disis-om/wyrm-android
+// f688b899 (OM Rajput, GPL-3.0), game/{loop,input,oef,redraw}.c.
 // Network positions, visual correction errors and sampled graphics stay separate.
 const TAU = Math.PI * 2;
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
@@ -1224,9 +1227,10 @@ const ServerTiming = (() => {
         return memory;
     }
     function select(mode, address, profile = null) {
-        mode = ['auto', 'on', 'off'].includes(mode) ? mode : 'auto';
+        mode = ['auto', 'on', 'off','wyrm'].includes(mode) ? mode : 'wyrm';
         const serverKey = normalizeKey(address);
         const result = { mode, intervalMs: 34, serverKey, source: 'safe-default', kind: 'unknown', sid: null, learned: false };
+        if (mode==='wyrm') return {...result,intervalMs:50,source:'wyrm'};
         if (mode !== 'auto') return { ...result, intervalMs: mode === 'on' ? 34 : 16, source: 'manual' };
         if (serverKey && records().has(serverKey)) return { ...result, source: 'learned', learned: true };
         const validProfile = profile && normalizeKey(profile.serverKey) === serverKey && profile.serverKey === serverKey;
@@ -1332,13 +1336,13 @@ const WyrmLook = (() => {
         return {radius:food.orbRadius*lerp(first,ease(first),.66),alpha};
     }
     function light(index) { return 1-.05*(6-Math.abs(index%13-6)); }
-    function eyes(head,scale,face,gaze,skin,draw) {
+    function eyes(head,scale,face,gaze,skin,draw,lookX=2.3*Math.cos(gaze),lookY=2.3*Math.sin(gaze)) {
         const dx=Math.cos(face),dy=Math.sin(face);
         const iris=skin===63?black:skin===64?[1,1,.5]:skin===25?[1,.34,.035]:skin===44?[.83,.83,.83]:white;
         for (const side of [-1,1]) {
             draw(head.x+(6*dx-side*6.5*dy)*scale,head.y+(6*dy+side*6.5*dx)*scale,6*scale,iris);
-            draw(head.x+(6.5*dx-side*6*dy+2.3*Math.cos(gaze))*scale,
-                head.y+(6.5*dy+side*6*dx+2.3*Math.sin(gaze))*scale,
+            draw(head.x+(6.5*dx-side*6*dy+lookX)*scale,
+                head.y+(6.5*dy+side*6*dx+lookY)*scale,
                 (skin===63?2.5:skin===41?4.5:3.5)*scale,skin===63?[.8,.8,.8]:black);
         }
     }
@@ -1730,6 +1734,7 @@ class Snake {
         // Preserve the spawn turn field, which the uploaded C snapshot reads but omits assigning.
         this.dir=turn===1||turn===2?turn:0;this.targetAngle=this.wang;
         this.ehang=this.wehang=this.ang;this.sp=speed;this.tsp=speed;this.sfr=0;
+        this.lookX=0;this.lookY=0;
         this.msl=GameState.step>0?GameState.step:42;this.pointAngle=pointAngle;
         this.sct=body.count;this.fam=body.fullness;this.body={...body,knots:undefined};
         this.pts=body.knots.map(p=>new BodyPoint(p.x,p.y));
@@ -1809,7 +1814,7 @@ class Snake {
         // The reference's etm has no producer and remains zero. Do not invent RTT compensation.
         this.xx=x;this.yy=y;this.chl=0;
         this.positionCorrection.add([dx,dy,-previousProgress]);
-        if(this.isPlayer)Motion.cameraCorrection.add([this.xx+this.fx-oldVisualX,this.yy+this.fy-oldVisualY]);
+        if(this.isPlayer)Motion.cameraCorrection.add([this.xx+this.fx-oldVisualX,this.yy+this.fy-oldVisualY],false);
         const elapsed=arrived-this.packetArrivedAt;
         if(elapsed>0&&elapsed<2000){this.timing.push(elapsed);if(this.timing.length>12)this.timing.shift();this.cadence=this.timing.reduce((a,b)=>a+b,0)/this.timing.length;}
         this.packetArrivedAt=arrived;this.body.time=arrived;
@@ -1820,10 +1825,10 @@ class Snake {
         const distance=Math.min(this.msl,this.sp*vfr/4);
         const sepChange=.002*vfr;this.sep+=clamp(this.wsep-this.sep,-sepChange,sepChange);
         const speedDiff=this.sp-this.tsp;
-        if (GameState.privateArena && speedDiff) {
+        if (!this.dead && speedDiff) {
             const delta = speedDiff * (speedDiff > 0 ? .1 : .3) + Math.sign(speedDiff) * .0001;
             this.tsp += Math.sign(delta) * Math.min(Math.abs(delta), Math.abs(speedDiff));
-        } else this.tsp+=speedDiff*(1-Math.exp(-(speedDiff>0?.05:.1)*vfr));
+        }
         if(this.tsp>this.fsp)this.sfr+=(this.tsp-this.fsp)*vfr*.021;
         // tsp is a boost animation value only. Forward motion uses sp.
         this.lengthCorrection.advance(ticks);this.cfl=this.tl+this.fl-.6;
@@ -1835,6 +1840,15 @@ class Snake {
             if(angleDiff(this.wang,this.ang)<0){this.ang=this.wang;this.dir=0;}
         }else this.ang=this.wang;
         this.ehang=normalizeAngle(this.ehang+angleDiff(this.wehang,this.ehang)*(1-Math.pow(.88,ticks)));
+        if(!GameState.privateArena){
+            const gaze=this.isPlayer&&Settings.localEyes&&mouseActive?this.targetAngle:this.wang;
+            const delta=vfr/6;
+            let reach=2.3;
+            if(!this.customSkin && this.skinId===27)reach=4;
+            if(!this.customSkin && this.skinId===41)reach=3;
+            this.lookX+=clamp(reach*Math.cos(gaze)-this.lookX,-delta,delta);
+            this.lookY+=clamp(reach*Math.sin(gaze)-this.lookY,-delta,delta);
+        }
         if(!this.dead){this.xx+=Math.cos(this.ang)*distance;this.yy+=Math.sin(this.ang)*distance;this.chl+=distance/this.msl;}
         if(ticks>0){
             let dying=0;
@@ -1857,22 +1871,39 @@ class Snake {
     }
 }
 
-// Shared elapsed-time progression for all snakes, including bundled packets.
-// No minimum timestamp spacing is invented for successive movement packets.
-const Motion={time:null,frame:0,lagMultiplier:1,lagging:false,pingAt:null,cameraCorrection:new CorrectionRing(2,CAMERA_WEIGHTS),
-    reset(){this.time=null;this.frame=0;this.lagMultiplier=1;this.lagging=false;this.pingAt=null;this.cameraCorrection=new CorrectionRing(2,CAMERA_WEIGHTS);}
+// Wyrm oef.c ft_step_ms: estimate the display period and carry timing error forward.
+const Motion={time:null,frame:0,period:0,debt:0,offFrames:0,lagMultiplier:1,lagging:false,pingAt:null,cameraCorrection:new CorrectionRing(2,CAMERA_WEIGHTS),
+    reset(){this.time=null;this.frame=0;this.period=this.debt=this.offFrames=0;this.lagMultiplier=1;this.lagging=false;this.pingAt=null;this.cameraCorrection=new CorrectionRing(2,CAMERA_WEIGHTS);},
+    frameStep(raw){
+        if(raw<=0||raw>250){this.debt=0;return raw;}
+        if(!this.period)this.period=raw;
+        const ratio=raw/this.period,count=Math.round(ratio);
+        if(count<1||Math.abs(ratio-count)>.35){
+            if(++this.offFrames>=20){this.period=raw;this.offFrames=0;}
+            const elapsed=raw+this.debt;
+            this.debt=0;return Math.max(0,elapsed);
+        }
+        this.offFrames=0;
+        const error=raw/count-this.period;
+        this.period += error * (Math.abs(error) > .1*this.period ? .1 : .02);
+        const elapsed=count*this.period;
+        this.debt+=raw-elapsed;
+        const payment=Math.abs(this.debt)>4*this.period?this.debt:this.debt*.1;
+        this.debt-=payment;
+        return elapsed+payment;
+    }
 };
 function advanceWorld(now){
     if(Motion.time===null){Motion.time=now;return;}
     if(now<=Motion.time)return;
-    let vfr=clamp((now-Motion.time)/8,0,5);Motion.time=now;
-    if(Motion.pingAt!==null&&now-Motion.pingAt>750)Motion.lagging=true;
-    Motion.lagMultiplier=clamp(Motion.lagMultiplier+(Motion.lagging?-.05:.05)*vfr,.2,1);
+    let vfr=clamp(Motion.frameStep(now-Motion.time)/8,0,5);Motion.time=now;
+    if(Motion.pingAt!==null&&clock()-Motion.pingAt>750)Motion.lagging=true;
+    Motion.lagMultiplier=Motion.lagging?Math.max(.2,Motion.lagMultiplier*.85):Math.min(1,Motion.lagMultiplier+.05);
     vfr*=Motion.lagMultiplier;
     const before=Math.floor(Motion.frame);Motion.frame+=vfr;const ticks=Math.floor(Motion.frame)-before;
     for(const s of GameState.snakes.values())s.step(vfr,ticks);
-    // Unlike the C redraw-only ring, advance camera errors by elapsed 8 ms ticks.
-    Motion.cameraCorrection.advance(ticks);
+    Motion.cameraCorrection.advance(1);
+    return ticks;
 }
 
 /**
@@ -1906,7 +1937,7 @@ function nativeOutline(s, spacing) {
     const hy = finite(s?.yy) + finite(s?.fy);
     const points = [{x: hx, y: hy}];
     const distances = [0];
-    points.neckAngle = finite(s?.ehang, finite(s?.ang));
+    points.neckAngle = finite(s?.ang);
     points.truncated = false;
     const pts = s?.pts;
     const msl = finite(s?.msl);
@@ -2106,12 +2137,8 @@ function nativeOutline(s, spacing) {
             }
         }
     }
-    for (let i = 1; i < points.length; i++) {
-        const dx = hx - points[i].x, dy = hy - points[i].y;
-        if (Math.hypot(dx, dy) > EPS) {
-            points.neckAngle = Math.atan2(dy, dx);
-            break;
-        }
+    if (points.length >= 2) {
+        points.neckAngle = Math.atan2(points[1].y - hy, points[1].x - hx) + Math.PI;
     }
     return points;
 }
@@ -2585,7 +2612,7 @@ const TeamArena = (() => {
 
         class Network {
             constructor(){this.ws=null;this.playerName='';this.pingInterval=null;this.deadline=null;this.helloDeadline=null;this.reset();}
-            reset(){this.angleIntervalMs=34;this.timingChoice=null;this.serverProfile=null;this.connectionTimingMode='auto';this.foodEater=-1;this.cancelControlTimers();this.pendingAngle=null;this.pendingBoost=null;this.lastAngleSentAt=-Infinity;this.lastBoostSentAt=-Infinity;this.lastPingSentAt=-Infinity;this.txAngles=0;this.txBoosts=0;this.txPings=0;this.lastReceiveAt=null;this.lastSession=null;this.sessionStartedAt=clock();this.relayReady=false;this.relayError='';this.relayDisconnect=null;this.browserClose=null;this.browserSocketError=false;this.clientEnd=null;this.roundEnd=null;this.lastHeartbeatTickAt=null;this.maxHeartbeatGapMs=0;this.selectedTarget='';this.endpoint='';this.timestampFrames=false;this.lastAngle=-1;this.lastBoost=false;this.spawnSent=false;this.challengeReplies=0;this.spawnRequests=0;this.rx=0;this.rejected=0;this.types=new Map();this.unknown=new Map();this.foodSector=-1;this.eatenSector=-1;this.foodColor=0;this.scoreBase=[];this.scoreMultiplier=[];this.baseSpeed=0;this.speedPerScale=0;this.lastPong=null;this.pingAt=null;}
+            reset(){this.angleIntervalMs=50;this.timingChoice=null;this.serverProfile=null;this.connectionTimingMode='wyrm';this.foodEater=-1;this.cancelControlTimers();this.pendingAngle=null;this.pendingBoost=null;this.lastAngleSentAt=-Infinity;this.lastBoostSentAt=-Infinity;this.lastPingSentAt=-Infinity;this.txAngles=0;this.txBoosts=0;this.txPings=0;this.lastReceiveAt=null;this.lastSession=null;this.sessionStartedAt=clock();this.relayReady=false;this.relayError='';this.relayDisconnect=null;this.browserClose=null;this.browserSocketError=false;this.clientEnd=null;this.roundEnd=null;this.lastHeartbeatTickAt=null;this.maxHeartbeatGapMs=0;this.selectedTarget='';this.endpoint='';this.timestampFrames=false;this.lastAngle=-1;this.lastBoost=false;this.spawnSent=false;this.challengeReplies=0;this.spawnRequests=0;this.rx=0;this.rejected=0;this.types=new Map();this.unknown=new Map();this.foodSector=-1;this.eatenSector=-1;this.foodColor=0;this.scoreBase=[];this.scoreMultiplier=[];this.baseSpeed=0;this.speedPerScale=0;this.lastPong=null;this.pingAt=null;}
             clearWorld(){RoundStats.finish();FoodEffects.clear();ArenaBoundary.reset();TeamArena.reset();Motion.reset();ArenaLabels.reset();GameState.snakes.clear();GameState.food.clear();GameState.player=null;Object.assign(GameState,{protocol:0,sectorSize:0,step:0,tailFollow:.43,turnRate:.033,speedAngleDivisor:4.8,baseSpeed:4.25,speedPerScale:.5,arenaRadius:21600,rank:null,total:null,leaderboard:null});GameState.inputs.boost=false;}
             status(s){$('status-text').textContent=s;}
             connectionStage(){return GameState.player?'playing':GameState.protocol?'world setup':this.spawnSent?'waiting for spawn':'connecting';}
@@ -2666,7 +2693,7 @@ const TeamArena = (() => {
                     this.dispatch(frame,arrived);i+=length;
                 }
             }
-            dispatch(v,arrived=clock()){advanceWorld(arrived);const type=String.fromCharCode(v.getUint8(2));this.types.set(type,(this.types.get(type)||0)+1);
+            dispatch(v,arrived=clock()){const type=String.fromCharCode(v.getUint8(2));this.types.set(type,(this.types.get(type)||0)+1);
                 try{if(type==='6'){this.handleHandshake(v,0);return;}if(type==='a'){this.setup(v);return;}if(type==='p'){Motion.pingAt=null;Motion.lagging=false;if(this.pingAt!==null)this.lastPong=Math.round(clock()-this.pingAt);this.pingAt=null;return;}if(type==='v'){this.roundEnd={payload:v.byteLength>3?v.getUint8(3):null,payloadBytes:v.byteLength-3};this.leave('Round ended. Press PLAY to rejoin.','round-end');return;}
                     if(GameState.protocol<11||GameState.protocol>19){this.unknown.set(type,(this.unknown.get(type)||0)+1);return;}
                     if(type==='l')this.parseLeaderboard(v);else if(type==='S')TeamArena.packet(v,arrived);else if(type==='s')this.parseSnake(v);else if('gGnN+='.includes(type))this.parseMovement(type,v);else if('FbfcC<w'.includes(type))this.parseFood(type,v);else if(type==='z')ArenaBoundary.packet(v,arrived);else if('rh'.includes(type))this.bodySize(type,v);else if('eE345d7'.includes(type))this.updateSpeed(type,v);else this.unknown.set(type,(this.unknown.get(type)||0)+1);
@@ -2802,7 +2829,7 @@ const TeamArena = (() => {
             }
             sendAngle(angle){
                 if(!this.ws||this.ws.readyState!==WebSocket.OPEN||!GameState.player||!Number.isFinite(angle))return;
-                const value=((Math.round(angle*251/TAU)%251)+251)%251;
+                const value=Math.min(250,Math.floor(normalizeAngle(angle)*251/TAU));
                 if(value===this.lastAngle){this.pendingAngle=null;clearTimeout(this.angleTimer);this.angleTimer=null;return;}
                 this.pendingAngle=value;this.flushAngle(this.ws);
             }
@@ -2835,6 +2862,7 @@ const TeamArena = (() => {
                 socket.send(new Uint8Array([value?253:254]));this.lastBoost=value;this.lastBoostSentAt=clock();this.txBoosts++;
             }
             sendPing(){
+                if(this.pingAt!==null && clock()-this.pingAt>3000)this.pingAt=null;
                 if(!this.ws||this.ws.readyState!==WebSocket.OPEN||this.pingAt!==null||clock()-this.lastPingSentAt<250||this.ws.bufferedAmount>65536)return;
                 this.pingAt=this.lastPingSentAt=clock();Motion.pingAt=this.pingAt;this.ws.send(new Uint8Array([251]));this.txPings++;
             }
@@ -3167,12 +3195,13 @@ const TeamArena = (() => {
                         }
                     }
                     }
-                    const head=snake.visualHead,quickFace=scene.privateArena?.quickFace??Settings.quickFace;
-                    const face=snake.isPlayer&&quickFace?snake.ang:head.angle;
+                    const head=snake.visualHead,face=head.angle;
                     const gaze=scene.preview?scene.gaze:snake.isPlayer&&(scene.privateArena||Settings.localEyes)&&mouseActive?
                         Math.atan2(cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM-head.y,cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM-head.x):snake.wang;
                     const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
-                    WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14));
+                    const live=!scene.preview&&!scene.privateArena;
+                    WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14),
+                        live?snake.lookX:undefined,live?snake.lookY:undefined);
                 };
                 for(const snake of snakes)drawSnake(snake);
                 flush();
@@ -3466,9 +3495,8 @@ const TeamArena = (() => {
         // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
         // This session owns its arena, bots and food. It never opens a relay connection.
         class PrivateArena {
-            constructor(size, mode, background, pelletEffects={}, quickFace=false) {
+            constructor(size, mode, background, pelletEffects={}) {
                 this.mode = mode;
-                this.quickFace = quickFace;
                 this.pelletEffects=mode==='food'?pelletEffects:{};
                 this.field=mode==='food'?new PrivateFoodField(pelletEffects.clusterGlow):null;
                 this.foodIndex=this.field || new PrivateFoodField();
@@ -3940,7 +3968,7 @@ const TeamArena = (() => {
         window.addEventListener('resize', resize);
         resize();
 
-        let mouseActive=false,mouseBoost=false,keyBoost=false,lastInput=0,lastUi=0;
+        let mouseActive=false,mouseBoost=false,keyBoost=false,lastUi=0;
         let renderFps=0,renderFrames=0,fpsSince=performance.now();
         let zoomTarget=CONFIG.DEFAULT_ZOOM,lastZoomTime=performance.now();
         canvas.addEventListener('wheel',e=>{
@@ -3952,10 +3980,16 @@ const TeamArena = (() => {
             zoomTarget=clamp(zoomTarget*Math.exp(-clamp(dy,-400,400)*.0017),minimum,CONFIG.MAX_ZOOM);
         },{passive:false});
         window.addEventListener('keydown',e=>{if(e.key==='0'&&GameState.player&&!e.ctrlKey&&!e.metaKey){zoomTarget=Settings.zoom;}});
-        function syncBoost(){GameState.inputs.boost=mouseBoost||keyBoost;if(!GameState.privateArena)network.sendBoost(GameState.inputs.boost);}
+        function syncBoost(releaseNow=false){
+            GameState.inputs.boost=mouseBoost||keyBoost;
+            if(!GameState.privateArena && (releaseNow || network.connectionTimingMode!=='wyrm'))
+                network.sendBoost(GameState.inputs.boost);
+        }
         const AimInput = {
             rawAvailable: window.isSecureContext === true && 'onpointerrawupdate' in window,
             eventName: null, lastPointer: null, lastSampleTime: -Infinity,
+            sampledX:null,sampledY:null,sampledAt:-Infinity,
+            left:false,right:false,turnTicks:0,turnSentAt:-Infinity,
             bind() {
                 if (this.eventName) window.removeEventListener(this.eventName, onAimMovement);
                 this.eventName = Settings.rawInput && this.rawAvailable ? 'pointerrawupdate' : 'pointermove';
@@ -3963,7 +3997,30 @@ const TeamArena = (() => {
                 this.lastSampleTime = -Infinity;
                 window.addEventListener(this.eventName, onAimMovement, { passive: true });
             },
-            reset() { this.lastPointer = null; this.lastSampleTime = -Infinity; }
+            reset(){
+                this.lastPointer=null;this.lastSampleTime=-Infinity;
+                this.sampledX=this.sampledY=null;this.sampledAt=-Infinity;
+                this.clearKeys();this.turnSentAt=-Infinity;
+            },
+            clearKeys(){this.left=this.right=false;this.turnTicks=0;},
+            sample(p,now){
+                const dx=mouseActive?GameState.mouse.x-innerWidth/2:0;
+                const dy=mouseActive?GameState.mouse.y-innerHeight/2:0;
+                if(mouseActive)p.targetAngle=Math.atan2(dy,dx);
+                if(dx===this.sampledX && dy===this.sampledY)return;
+                if(network.connectionTimingMode==='wyrm' && now-this.sampledAt<=network.angleIntervalMs)return;
+                this.sampledX=dx;this.sampledY=dy;this.sampledAt=now;
+                network.sendAngle(dx*dx+dy*dy>256?p.targetAngle:p.wang);
+            },
+            turn(ticks,now){
+                this.turnTicks+=(Number(this.right)-Number(this.left))*ticks;
+                if(!this.turnTicks||now-this.turnSentAt<=150)return;
+                const ws=network.ws;
+                if(!ws||ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>65536)return;
+                const amount=clamp(this.turnTicks,-127,127);
+                ws.send(new Uint8Array([252,amount>0?128+amount:-amount]));
+                this.turnTicks-=amount;this.turnSentAt=now;
+            }
         };
         function onAimMovement(event) {
             if (event.isPrimary === false) return;
@@ -3981,45 +4038,54 @@ const TeamArena = (() => {
             }
             GameState.mouse = { x: sample.clientX, y: sample.clientY };
             mouseActive = true;
-            const p = GameState.player, now = clock();
+            const p = GameState.player;
             if (!p) return;
             const dx = sample.clientX - innerWidth / 2, dy = sample.clientY - innerHeight / 2;
-            if (Math.hypot(dx, dy) <= (GameState.privateArena ? 4 : 3)) return;
-            p.targetAngle = Math.atan2(dy, dx);
-            if (!GameState.privateArena) network.sendAngle(p.targetAngle);
-            lastInput = now;
+            if(GameState.privateArena){
+                if(Math.hypot(dx,dy)>4)p.targetAngle=Math.atan2(dy,dx);
+            }else if(network.connectionTimingMode!=='wyrm')AimInput.sample(p,clock());
         }
         AimInput.bind();
         canvas.addEventListener('pointerdown',e=>{if(e.button===0&&GameState.player){mouseBoost=true;syncBoost();}});
         window.addEventListener('pointerup',()=>{mouseBoost=false;syncBoost();});
         window.addEventListener('pointercancel',()=>{mouseBoost=false;syncBoost();});
         window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(GameState.privateArena)GameState.privateArena.end();else if(network.ws||GameState.player)network.leave('Left game','escape');else if(!$('screen-settings').hidden)AppUI.showHome(true);}if(e.code==='Space'&&GameState.player){e.preventDefault();keyBoost=true;syncBoost();}});
-        function privateTurn(e) {
+        function keyboardTurn(e) {
             const arena=GameState.privateArena;
-            if (!arena || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
-            e.preventDefault();
-            arena[e.key==='ArrowLeft'?'left':'right']=e.type==='keydown';
-            if (e.type==='keyup' && !mouseActive) GameState.player.targetAngle=GameState.player.ang;
+            if (!GameState.player || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+            const controls=arena||AimInput;
+            const side=e.key==='ArrowLeft'?'left':'right';
+            if (e.type==='keyup') {
+                if (controls[side] && arena && !mouseActive) GameState.player.targetAngle=GameState.player.ang;
+                controls[side]=false;
+                return;
+            }
+            if (e.defaultPrevented || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
+            e.preventDefault();controls[side]=true;
         }
-        window.addEventListener('keydown',privateTurn);
-        window.addEventListener('keyup',privateTurn);
-        window.addEventListener('blur',()=>{if(GameState.privateArena)GameState.privateArena.left=GameState.privateArena.right=false;});
+        window.addEventListener('keydown',keyboardTurn);
+        window.addEventListener('keyup',keyboardTurn);
+        window.addEventListener('blur',()=>{AimInput.clearKeys();if(GameState.privateArena)GameState.privateArena.left=GameState.privateArena.right=false;});
         window.addEventListener('pagehide',()=>GameState.privateArena?.end());
         window.addEventListener('keyup',e=>{if(e.code==='Space'){keyBoost=false;syncBoost();}});
-        window.addEventListener('blur',()=>{keyBoost=mouseBoost=false;syncBoost();});
-        document.addEventListener('visibilitychange',()=>{if(document.hidden){keyBoost=mouseBoost=false;syncBoost();}});
+        window.addEventListener('blur',()=>{keyBoost=mouseBoost=false;syncBoost(true);});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden){keyBoost=mouseBoost=false;AimInput.clearKeys();syncBoost(true);}});
         function gameLoop(time){
             const zoomDt=clamp(time-lastZoomTime,0,100);lastZoomTime=time;
             CONFIG.CAMERA_ZOOM=lerp(CONFIG.CAMERA_ZOOM,zoomTarget,1-Math.exp(-zoomDt/65));
+            if(!GameState.player)Motion.time=time;
             if(GameState.player){
                 const p=GameState.player;
-                if(!GameState.privateArena&&mouseActive&&time-lastInput>=8){const dx=GameState.mouse.x-innerWidth/2,dy=GameState.mouse.y-innerHeight/2;if(Math.hypot(dx,dy)>3){p.targetAngle=Math.atan2(dy,dx);network.sendAngle(p.targetAngle);}lastInput=time;}
-                // Match packet processing's clock; a RAF timestamp can precede a packet already applied.
                 const simulationTime=clock();
                 if (GameState.privateArena) {
                     if (!GameState.privateArena.tick(simulationTime)) { requestAnimationFrame(gameLoop); return; }
                 } else {
-                    advanceWorld(simulationTime);
+                    if(network.connectionTimingMode==='wyrm' && simulationTime-network.lastBoostSentAt>50)
+                        network.sendBoost(GameState.inputs.boost);
+                    AimInput.sample(p,simulationTime);
+                    // Apply all headings received before this display frame to the same movement step.
+                    const ticks=advanceWorld(time);
+                    AimInput.turn(ticks||0,simulationTime);
                     for(const [id,s] of GameState.snakes){if(simulationTime>=s.removeAt){GameState.snakes.delete(id);continue;}s.update(simulationTime);}
                 }
                 const head=p.visualHead||p;
@@ -4092,14 +4158,13 @@ const TeamArena = (() => {
                 $('setting-vsync').indeterminate = true;
                 $('setting-vsync').disabled = true;
                 $('setting-diagnostics').checked = Settings.diagnostics;
-                $('setting-quick-face').checked = Settings.quickFace;
                 $('setting-local-eyes').checked = Settings.localEyes;
                 $('setting-low-latency').checked = Settings.lowLatency;
                 $('setting-raw-input').checked = Settings.rawInput && AimInput.rawAvailable;
                 $('setting-raw-input').disabled = !AimInput.rawAvailable;
                 $('setting-connection-timing').value = Settings.connectionTiming;
                 const choice = ServerTiming.select(Settings.connectionTiming, $('input-server').value);
-                $('steering-timing-mode').textContent = (choice.mode === 'auto' ? 'Auto' : choice.mode === 'on' ? 'Compatibility on' : 'Compatibility off') + ' · ' + choice.intervalMs + ' ms' + (choice.learned ? ' · remembered for this server' : '');
+                $('steering-timing-mode').textContent = (choice.mode === 'wyrm'?'Wyrm':choice.mode === 'auto'?'Auto':'Manual') + ' steering · ' + choice.intervalMs + ' ms' + (choice.learned ? ' · remembered for this server' : '');
                 $('skin-preview-preset').textContent='Wyrm · '+$('wyrm-mode').selectedOptions[0].text;
                 $('raw-input-status').textContent = AimInput.rawAvailable ?
                     (Settings.rawInput ? 'Active' : 'Off') : 'Standard input here';
@@ -4151,7 +4216,7 @@ const TeamArena = (() => {
                 const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value,{
                     glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked,
                     clusterGlow:form.elements.clusterGlow.checked
-                },form.elements.quickFace.checked);
+                });
                 dialog.close(); arena.start();
             };
             $('private-leave').onclick=()=>GameState.privateArena?.end();
@@ -4184,7 +4249,7 @@ const TeamArena = (() => {
         });
         for (const [id, key] of [
             ['setting-diagnostics', 'diagnostics'],
-            ['setting-quick-face', 'quickFace'], ['setting-local-eyes', 'localEyes'], ['setting-low-latency', 'lowLatency'],
+            ['setting-local-eyes', 'localEyes'], ['setting-low-latency', 'lowLatency'],
             ['setting-raw-input', 'rawInput']
         ]) {
             $(id).addEventListener('change', () => {
@@ -4196,7 +4261,7 @@ const TeamArena = (() => {
         }
         $('setting-connection-timing').addEventListener('change', () => {
             const mode = $('setting-connection-timing').value;
-            Settings.connectionTiming = ['auto','on','off'].includes(mode) ? mode : 'auto';
+            Settings.connectionTiming = ['auto','on','off','wyrm'].includes(mode) ? mode : 'wyrm';
             saveSettings();AppUI.refreshSettings();
         });
         $('input-server').addEventListener('input', () => { if (!network.ws) AppUI.refreshSettings(); });
@@ -4230,7 +4295,6 @@ const TeamArena = (() => {
             if (network.ws || $('btn-play').disabled) return;
             const name = $('input-name').value.trim().slice(0, 15) || 'BezelSnake User';
             try { localStorage.setItem('wyrm-player-name', name); } catch {}
-            mouseActive = false;
             mouseBoost = keyBoost = false;
             AimInput.reset();
             zoomTarget = CONFIG.CAMERA_ZOOM = Settings.zoom;
