@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101317">
+  <meta property="og:image" content="assets/poster.jpg">
+  <title>Kart Garage · Smash Karts</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="preload" href="assets/display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="garage.css">
+  <script src="garage.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="rail topline">
+    <span class="brand"><i class="flag" aria-hidden="true"></i>KART GARAGE</span>
+    <a class="site" href="https://smashkarts.io/" target="_blank" rel="noopener noreferrer">Official site <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <main class="rail lobby" id="lobby">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="genre">Multiplayer kart combat</p>
+        <h1 id="title">SMASH<br><em>KARTS</em></h1>
+        <p class="intro">Grab a weapon crate and take on the arena.</p>
+        <button class="launch" id="play"><span class="triangle" aria-hidden="true"></span>Play Smash Karts</button>
+      </div>
+    </section>
+    <div class="details">
+      <section class="panel controls"><h2>Driving controls</h2>
+        <div class="binding"><span>Steer &amp; drive</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><small>or arrow keys</small></span></div>
+        <div class="binding"><span>Use weapon</span><kbd class="wide">Space</kbd></div>
+      </section>
+      <section class="panel prefs"><h2>Launch settings</h2>
+        <label class="preference" for="start-fullscreen"><span>Start in fullscreen</span><input id="start-fullscreen" type="checkbox" role="switch"><i aria-hidden="true"></i></label>
+        <p>Applies the next time you launch the game.</p>
+      </section>
+    </div>
+    <footer><span><i class="status-dot" aria-hidden="true"></i> Web client</span><span>Game by Tall Team</span></footer>
+  </main>
+  <section id="session" aria-label="Smash Karts session" hidden>
+    <div class="session-bar">
+      <button id="back" class="toolbar-btn">‹ Garage</button>
+      <span class="session-title">SMASH KARTS</span>
+      <span class="spacer"></span>
+      <a href="https://smashkarts.io/" class="toolbar-btn" target="_blank" rel="noopener noreferrer">Open directly ↗</a>
+      <button id="fullscreen" class="toolbar-btn">Fullscreen</button>
+    </div>
+    <div id="stage">
+      <div id="loading" role="status"><i class="spinner" aria-hidden="true"></i> Opening Smash Karts…</div>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <dialog id="leave" aria-labelledby="leave-title">
+      <h2 id="leave-title">Leave the game?</h2>
+      <p>Returning to the garage closes this game session.</p>
+      <form method="dialog"><button value="stay" class="toolbar-btn" autofocus>Keep playing</button><button value="leave" class="exit-btn">Leave game</button></form>
+    </dialog>
+  </section>
+</body></html>
