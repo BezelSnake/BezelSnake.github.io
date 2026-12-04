@@ -201,6 +201,48 @@ BROWSER = """([setup,spawn,frames])=>{
 }"""
 
 
+def check_ntl(page, setup, spawn):
+    """Exercise the two independent rate limits and the one-pixel dead zone."""
+    page.reload()
+    page.click("#btn-settings")
+    page.check('input[name="steering-method"][value="ntl"]')
+    assert page.is_hidden("#wyrm-controls") and page.input_value("#ntl-aim-ms") == "33"
+    page.reload()
+    assert page.text_content("#steering-timing-mode") == "NTL steering · 33 ms"
+    packets = page.evaluate("""([setup,spawn]) => {
+        const sent=[];
+        network.connectionTimingMode='ntl';
+        network.angleIntervalMs=33;
+        network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push([t,...b])};
+        network.timestampFrames=true;
+        const feed=bytes=>network.acceptFrame(new DataView(Uint8Array.from(bytes).buffer),t);
+        feed(setup);feed(spawn);
+        Motion.time=t;
+        function frame(time,dx,dy){
+            t=time;
+            window.dispatchEvent(new MouseEvent('mousemove',{clientX:480+dx,clientY:320+dy}));
+            advanceWorld(t,GameState.player);
+        }
+        frame(1000,20,0);
+        frame(1033,0,20);
+        frame(1034,0,20);
+        frame(1068,0,20); // An unchanged sample still starts the next interval.
+        frame(1070,-20,0);
+        frame(1102,-20,0);
+        feed([0,0,69,64]); // Change the server's wanted angle to pi/2.
+        frame(1136,1,0);
+        const key=type=>window.dispatchEvent(new KeyboardEvent(type,{code:'Space'}));
+        key('keydown');
+        t=1186; key('keyup');
+        frame(1186,1,0);
+        frame(1187,1,0);
+        network.clearWorld();
+        return sent;
+    }""", [setup, spawn])
+    assert packets == [[1000,0],[1034,62],[1102,125],[1136,62],
+                       [1136,253],[1187,254]], packets
+
+
 def main():
     zig = sys.argv[1] if len(sys.argv)>1 else "zig"
     setup, spawn = fixture()
@@ -225,6 +267,7 @@ def main():
         page.add_init_script("window.t=1000;performance.now=()=>t;requestAnimationFrame=()=>1;")
         page.goto((HERE.parent/"index.html").as_uri())
         actual = page.evaluate(BROWSER, [setup,spawn,frames])
+        check_ntl(page, setup, spawn)
         browser.close()
         assert not errors, errors
     max_head = max_face = max_camera = max_bead = samples = sent = 0

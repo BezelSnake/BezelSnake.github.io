@@ -99,6 +99,8 @@ static uint8_t packet[MAX_PACKET];
 static gpt beads[MAX_BEADS]; /* Shared scratch, copied by the renderer before
                                 drawing the next snake. */
 static float frame_count, wyrm_air_zoom, look_lav, look_lav_d;
+static bool ntl_mode;
+static double ntl_frames, ntl_lag;
 static int last_x, last_y, last_heading;
 static float last_aim_ms;
 static bool want_heading;
@@ -336,6 +338,9 @@ void configure(int protocol, float msl, float turn, float speed_div, float base,
   world.data.follow_view = true;
   world.data.lag_mult = 1;
   frame_count = 0;
+  ntl_mode = false;
+  ntl_frames = 0;
+  ntl_lag = 1;
   ft_period_ms = ft_hint_ms = ft_debt_ms = 0;
   ft_off_frames = 0;
   wyrm_air_zoom = 1;
@@ -385,6 +390,19 @@ API(start_frame) float start_frame(double elapsed, int lagging) {
   return vfr;
 }
 API(frame_ticks) int frame_ticks(void) { return world.data.vfrb; }
+/* NTL 9.79 advances the simulation from the raw animation callback clock.
+   Keep its fractional tick phase in double precision as in the JS client. */
+API(start_ntl_frame) float start_ntl_frame(double elapsed, int lagging) {
+  ntl_mode = true;
+  ntl_lag = lagging ? fmax(.2, ntl_lag * .85) : fmin(1, ntl_lag + .05);
+  double step = fmin(5, fmax(0, elapsed / 8)) * ntl_lag;
+  double prior = ntl_frames;
+  ntl_frames += step;
+  world.data.vfrb = (int)(floor(ntl_frames) - floor(prior));
+  world.data.vfr = (float)step;
+  world.data.lag_mult = (float)ntl_lag;
+  return world.data.vfr;
+}
 API(spawn_snake) snake *spawn_snake(int alen, int trail_offset, int custom) {
   if (alen > MAX_PACKET || trail_offset < 25 || trail_offset > alen - 6 ||
       (alen - trail_offset - 6) % 2)
@@ -490,7 +508,8 @@ API(spawn_snake) snake *spawn_snake(int alen, int trail_offset, int custom) {
   o.msl = msl;
   o.ang = ang;
   o.eang = o.wang = wang;
-  o.sp = o.tsp = speed;
+  o.sp = speed;
+  o.tsp = ntl_mode ? 0 : speed;
   o.spang = o.sp / gdata->data.spangdv;
   if (o.spang > 1)
     o.spang = 1;
@@ -894,7 +913,10 @@ API(step_snake) int step_snake(snake *o, float gaze, int local_eyes) {
        tiny epsilon which guarantees that the value reaches its target.
        `tsp` drives boost presentation; head displacement still continues to use
        authoritative `sp` below. */
-    if (o->tsp != o->sp) {
+    if (ntl_mode) {
+      float delta = .3f * world.data.vfr;
+      o->tsp += fminf(delta, fmaxf(-delta, o->sp - o->tsp));
+    } else if (o->tsp != o->sp) {
       if (o->tsp < o->sp) {
         o->tsp += (o->sp - o->tsp) * .1f;
         o->tsp += 1e-4f;
@@ -973,7 +995,19 @@ API(step_snake) int step_snake(snake *o, float gaze, int local_eyes) {
       else if (vang > 0)
         o->edir = 2;
     }
-  if (o->edir == 1) {
+  if (ntl_mode && o->edir) {
+    float speed = o->cv == 41 && !o->cusk ? .038f : .1f;
+    float delta = remainderf(o->wehang - o->ehang, PI2);
+    float step = speed * world.data.vfr;
+    if (fabsf(delta) <= step) {
+      o->ehang = o->wehang;
+      o->edir = 0;
+    } else {
+      o->ehang += o->edir == 1 ? -step : step;
+      if (o->ehang < 0) o->ehang += PI2;
+      if (o->ehang >= PI2) o->ehang -= PI2;
+    }
+  } else if (o->edir == 1) {
     float tang = fmodf(o->wehang - o->ehang, PI2);
     if (tang < 0)
       tang += PI2;
@@ -1190,7 +1224,7 @@ int outline(snake *o, float left, float top, float right, float bottom) {
     }
     if (o->iiv != iiv) {
       o->iiv = iiv;
-      if (iiv)
+      if (iiv && !ntl_mode)
         o->ehang = o->wehang = o->ang;
     }
   }
@@ -1521,9 +1555,23 @@ int outline(snake *o, float left, float top, float right, float bottom) {
   }
 
 finished:
-  o->wehang =
-      q >= 2 ? atan2f(beads[1].yy - beads[0].yy, beads[1].xx - beads[0].xx) + PI
-             : o->ang;
+  o->wehang = o->ang;
+  if (q >= 2) {
+    float dx = beads[1].xx - beads[0].xx, dy = beads[1].yy - beads[0].yy;
+    if (ntl_mode) {
+      /* NTL samples the neck tangent from a 256 by 256 atan2 table. */
+      const int limits[] = {4, 8, 16, 127}, scales[] = {32, 16, 8, 1};
+      for (int i = 0; i < 4; i++) {
+        int limit = limits[i];
+        if (dx >= -limit && dy >= -limit && dx < limit && dy < limit) {
+          dx = floorf(dx * scales[i]);
+          dy = floorf(dy * scales[i]);
+          break;
+        }
+      }
+    }
+    o->wehang = atan2f(dy, dx) + PI;
+  }
   return q;
 }
 
