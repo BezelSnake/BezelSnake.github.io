@@ -153,7 +153,9 @@ BROWSER = """([setup,spawn,frames])=>{
     renderer.render=()=>true;ArenaLabels.draw=()=>{};
     const results=frames.map(f=>{
         t+=f.dt;f.cmds.forEach(a=>network.acceptFrame(new DataView(Uint8Array.from(a).buffer),t));
-        onAimMovement({clientX:480+f.dx,clientY:320+f.dy,timeStamp:t,pointerId:1});
+        // These inputs have already been sampled at the native frame boundary.
+        // The separate pointer test exercises events between frames.
+        AimInput.point(f.dx,f.dy);
         AimInput.left=f.left;AimInput.right=f.right;GameState.inputs.boost=f.boost;
         Motion.lagging=f.lag;gameLoop(t);
         return [sent.splice(0),[p.visualHead.x,p.visualHead.y,p.angle,p.wang,p.visualHead.angle,p.wehang,
@@ -199,6 +201,52 @@ BROWSER = """([setup,spawn,frames])=>{
     }
     return results;
 }"""
+
+
+def check_wyrm_pointer(page, setup, spawn):
+    """Exercise event-time sends and the strict native gate, with no paint callbacks."""
+    page.reload()
+    packets = page.evaluate("""([setup,spawn])=>{
+        const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer));
+        feed(setup);feed(spawn);
+        const packets=[], timers=new Map();
+        let nextTimer=0;
+        window.setTimeout=(fn,delay)=>{timers.set(++nextTimer,{fn,at:t+delay});return nextTimer};
+        window.clearTimeout=id=>timers.delete(id);
+        const wake=time=>{
+            t=time;
+            for(const [id,timer] of [...timers]){
+                if(timer.at<=time){timers.delete(id);timer.fn();}
+            }
+        };
+        const socket={readyState:1,bufferedAmount:0,send:b=>packets.push([t,...b])};
+        network.ws=socket;
+        const point=(time,x,y)=>{
+            t=time;
+            window.dispatchEvent(new PointerEvent(AimInput.eventName,
+                {clientX:480+x,clientY:320+y,isPrimary:true,pointerId:1}));
+        };
+        point(1001,120,0);
+        point(1015,0,120);
+        point(1025,-120,0); // Most recent axis wins.
+        if(timers.size!==1)throw Error('Expected one pending heading');
+        wake(1051); // Exactly 50 ms is still inside the gate.
+        wake(1052);
+        point(1110,-120,0); // Same byte must stay quiet.
+        socket.bufferedAmount=100000;
+        point(1120,0,-120);
+        socket.bufferedAmount=0;
+        t=1130;advanceWorld(t,GameState.player); // Retry through the normal frame.
+        point(1135,120,0);
+        releaseControls();wake(1185);
+        advanceWorld(t,GameState.player);
+        point(1190,120,0); // Fresh pointer input after returning.
+        point(1195,0,-120);
+        network.ws={...socket,send:()=>{throw Error('Old heading crossed sessions')}};
+        wake(1250);
+        return packets;
+    }""", [setup, spawn])
+    assert packets == [[1001,0],[1052,125],[1130,188],[1190,0]], packets
 
 
 def check_ntl(page, setup, spawn):
@@ -267,6 +315,7 @@ def main():
         page.add_init_script("window.t=1000;performance.now=()=>t;requestAnimationFrame=()=>1;")
         page.goto((HERE.parent/"index.html").as_uri())
         actual = page.evaluate(BROWSER, [setup,spawn,frames])
+        check_wyrm_pointer(page, setup, spawn)
         check_ntl(page, setup, spawn)
         browser.close()
         assert not errors, errors

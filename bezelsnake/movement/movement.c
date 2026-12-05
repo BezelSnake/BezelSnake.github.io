@@ -1628,6 +1628,11 @@ API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
   last_heading = value;
   return value;
 }
+/* A pointer event may arrive between frames. The browser can wake up at the
+   same gate used by sample_heading without tracking a second send clock. */
+API(heading_wait) float heading_wait(float now) {
+  return want_heading ? fmaxf(0, ARENA_AIM_MS - (now - last_aim_ms)) : -1;
+}
 API(boost_due) int boost_due(int active, int sent, float now, float last) {
   return active != sent && now - last > ARENA_BOOST_MS;
 }
