@@ -250,47 +250,6 @@ static inline bool arena_decode_turn(const uint8_t *a, size_t len, int version,
   return r.ok && r.pos == len;
 }
 
-/* Wyrm game/oef.c, lines 82–85. */
-static double ft_period_ms; /* learnt display period, 0 = not yet */
-static double ft_hint_ms;   /* from the platform (Swappy / display link) */
-static double ft_debt_ms;   /* real time not yet given to the game */
-static int ft_off_frames;   /* frames in a row that fit no period */
-
-/* Wyrm game/oef.c, lines 97–128. */
-static double ft_step_ms(double raw) {
-  if (raw <= 0.0 || raw > 250.0) {
-    ft_debt_ms = 0;
-    return raw;
-  }
-  if (ft_period_ms <= 0.0)
-    ft_period_ms = ft_hint_ms > 0.0 ? ft_hint_ms : raw;
-  double ratio = raw / ft_period_ms;
-  long n = lround(ratio);
-  if (n < 1 || fabs(ratio - (double)n) > 0.35) {
-    if (++ft_off_frames >= 20) {
-      ft_period_ms = raw; /* the display changed rate: learn it again */
-      ft_off_frames = 0;
-    }
-    /* Not a whole number of periods: the plain step, plus anything still
-       owed, so no real time is ever lost. */
-    double plain = raw + ft_debt_ms;
-    ft_debt_ms = 0;
-    return plain > 0.0 ? plain : 0.0;
-  }
-  ft_off_frames = 0;
-  /* Learn the period from every frame (a frame of two vsyncs counts as two);
-     faster while it is far off, as after a refresh-rate change. */
-  double one = raw / (double)n;
-  ft_period_ms += (one - ft_period_ms) *
-                  (fabs(one - ft_period_ms) > 0.1 * ft_period_ms ? 0.1 : 0.02);
-  double step = (double)n * ft_period_ms;
-  ft_debt_ms += raw - step;
-  double pay =
-      fabs(ft_debt_ms) > 4.0 * ft_period_ms ? ft_debt_ms : ft_debt_ms * 0.1;
-  ft_debt_ms -= pay;
-  return step + pay;
-}
-
 /* Wyrm game/game_data.c, lines 139–151. */
 void recalc_sep_mults(game_data *gdata) {
   int n = 0;
@@ -341,8 +300,6 @@ void configure(int protocol, float msl, float turn, float speed_div, float base,
   ntl_mode = false;
   ntl_frames = 0;
   ntl_lag = 1;
-  ft_period_ms = ft_hint_ms = ft_debt_ms = 0;
-  ft_off_frames = 0;
   wyrm_air_zoom = 1;
   look_lav = 0;
   look_lav_d = 75;
@@ -380,7 +337,9 @@ void configure(int protocol, float msl, float turn, float speed_div, float base,
 }
 
 API(start_frame) float start_frame(double elapsed, int lagging) {
-  float vfr = (float)(ft_step_ms(elapsed) / 8.0);
+  /* The browser steps on both paint and timer callbacks. Display-period
+     snapping would repay timer jitter as extra movement on later frames. */
+  float vfr = (float)(elapsed / 8.0);
   gdata->data.lag_mult = arena_lag_step(gdata->data.lag_mult, lagging);
   vfr = fminf(5, fmaxf(0, vfr)) * gdata->data.lag_mult;
   float prior = frame_count;

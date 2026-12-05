@@ -99,6 +99,7 @@ def reference(api, spawn, frames):
     me = api.spawn_snake(load(spawn), 27, 0)
     assert me
     now, x, y, boosted, last_boost = 1000., 0, 0, False, -1000.
+    gaze = 0.
     out = []
     try:
         for f in frames:
@@ -106,7 +107,16 @@ def reference(api, spawn, frames):
             packed = api.mouse_axis(f["dx"], f["dy"])
             if packed:
                 x, y = packed >> 16, C.c_int16(packed).value
-            api.start_frame(f["dt"], f["lag"])
+            ticks = math.ceil(f["dt"] / (1000/60)) if f["dt"] > 40 else 1
+            dt = f["dt"] / ticks
+            # All fixture packets and inputs arrive at the end of this frame.
+            # During recovery the earlier intervals use the previous heading.
+            for _ in range(1, ticks):
+                api.start_frame(dt, f["lag"])
+                assert api.step_snake(me, gaze, True)
+                cx, cy, z = api.camera_frame(me, 1, True, True, f["boost"], 960, 640)[:3]
+                api.outline(me, cx-480/z-84, cy-320/z-84, cx+480/z+84, cy+320/z+84)
+            api.start_frame(dt, f["lag"])
             wire = []
             key = api.key_turn(me, f["left"], f["right"], now)
             if key >= 0:
@@ -128,7 +138,8 @@ def reference(api, spawn, frames):
                     api.resize_snake(me, fam, op=="r")
                 else:
                     assert api.move_snake(me, size, 3, True)
-            assert api.step_snake(me, api.aim_angle(x, y), True)
+            gaze = api.aim_angle(x, y)
+            assert api.step_snake(me, gaze, True)
             cx, cy, z = api.camera_frame(me, 1, True, True, boosted, 960, 640)[:3]
             n = api.outline(me, cx-480/z-84, cy-320/z-84, cx+480/z+84, cy+320/z+84)
             state = api.read_snake(me)[:28]
@@ -262,6 +273,55 @@ def check_wyrm_pointer(page, setup, spawn):
                        [1320,0],[1320,253],[1371,254],[1380,62]], packets
 
 
+def check_missed_paint(page, setup, spawn):
+    """Keep real turns and elapsed travel while paint or the GPU is late."""
+    page.reload()
+    page.evaluate("""([setup,spawn])=>{
+        const timers=new Map();let id=0,timerRuns=0;
+        window.setTimeout=(fn,delay)=>{timers.set(++id,{fn,at:t+delay});return id};
+        window.clearTimeout=i=>timers.delete(i);
+        function until(end){
+            for(;;){
+                const first=[...timers].sort((a,b)=>a[1].at-b[1].at)[0];
+                if(!first || first[1].at>end)break;
+                t=Math.max(t,first[1].at);timers.delete(first[0]);first[1].fn();
+                if(++timerRuns>100)throw Error('Timer did not yield');
+            }
+            t=end;
+        }
+        const view=a=>new DataView(Uint8Array.from(a).buffer);
+        const sent=[];network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push([...b])};
+        network.timestampFrames=true;
+        network.dispatch(view(setup));network.dispatch(view(spawn));
+        const p=GameState.player,draws=[];
+        renderer.render=()=>{draws.push(t);return true};
+        let ready=false;OnlineFrames.gpuReady=()=>ready;
+        gameLoop(t);
+        until(1055);
+        window.dispatchEvent(new PointerEvent(AimInput.eventName,{isPrimary:true,clientX:480,clientY:500}));
+        until(1070);
+        if(p.ang!==0 || !sent.some(b=>b[0]===62))throw Error('Unconfirmed turn');
+        network.acceptFrame(view([0,0,52,64]),t);
+        until(1101);
+        if(!(p.ang>0) || draws.length!==1)throw Error('Physics blocked by busy GPU');
+        const before=p.ang;
+        ready=true;network.acceptFrame(view([0,0,69,192]),t);
+        until(1121);
+        if(!(p.ang<before) || draws.length!==2)throw Error('Confirmed reversal missed the next free submission');
+        network.acceptFrame(view([0,0,52,0]),t);
+        t+=90;gameLoop(t);
+        if(p.ang!==0 || Math.abs(p.visualHead.x-p.segments[0].x)>.01)throw Error('Body did not settle');
+        const x=p.xx;
+        t+=90;gameLoop(t);
+        if(Math.abs((p.xx-x)-90/8*p.sp/4)>.01)throw Error('Lost or double-counted elapsed motion');
+        const pos=p.xx;
+        t+=4000;gameLoop(t);
+        if(p.xx-pos>120/8*p.sp/4+.01)throw Error('Unbounded resume');
+        network.clearWorld();until(t+200);
+        if(OnlineFrames.timer!==null || OnlineFrames.fence!==null)throw Error('Clock outlived session');
+    }""", [setup, spawn])
+
+
 def check_ntl(page, setup, spawn):
     """Exercise the two independent rate limits and the one-pixel dead zone."""
     page.reload()
@@ -329,6 +389,7 @@ def main():
         page.goto((HERE.parent/"index.html").as_uri())
         actual = page.evaluate(BROWSER, [setup,spawn,frames])
         check_wyrm_pointer(page, setup, spawn)
+        check_missed_paint(page, setup, spawn)
         check_ntl(page, setup, spawn)
         browser.close()
         assert not errors, errors
