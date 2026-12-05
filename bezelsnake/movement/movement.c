@@ -502,6 +502,7 @@ API(turn_id) int turn_id(int bytes, int own_id) {
     return -1;
   return update.own ? own_id : update.id;
 }
+API(turn_wanted) float turn_wanted(void) { return update.wang; }
 API(apply_turn) int apply_turn(snake *o, int is_my_snake) {
   if (o->dead)
     return 0;

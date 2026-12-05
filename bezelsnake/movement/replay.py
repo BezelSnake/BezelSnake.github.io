@@ -322,6 +322,40 @@ def check_missed_paint(page, setup, spawn):
     }""", [setup, spawn])
 
 
+def check_control_receipts(page, setup, spawn):
+    page.reload()
+    page.evaluate("""([setup,spawn])=>{
+        const view=b=>new DataView(Uint8Array.from(b).buffer);
+        network.dispatch(view(setup));network.dispatch(view(spawn));
+        const remote=spawn.slice();remote[4]=2;network.dispatch(view(remote));
+        const p=GameState.player,other=GameState.snakes.get(2);
+        network.timestampFrames=false;
+        network.ws={readyState:1,bufferedAmount:0,send:()=>{}};
+        const draws=[];
+        OnlineFrames.gpuReady=()=>true;
+        renderer.render=()=>{draws.push(t);return true};
+        gameLoop(t);
+        t+=60;gameLoop(t);
+        t++;window.dispatchEvent(new PointerEvent(AimInput.eventName,{isPrimary:true,clientX:480,clientY:500}));
+        if(network.lastAngle!==62)throw Error('Pointer aim was not sent');
+        const last=draws.length;
+        t+=3;network.acceptFrame(view([52,0,2,64]),t); // The other snake turns.
+        t++;network.acceptFrame(view([51,108]),t);      // Own speed only.
+        if(draws.length!==last)throw Error('Unrelated data triggered a turn draw');
+        t+=3;network.acceptFrame(view([0,1,112,34,52,64]),t); // Bundled pong and matching own turn.
+        if(draws.length!==last+1 || other.wang<1.5 || p.sp!==6 || p.ang<=0 || p.lastHeadingAt!==t)
+            throw Error('Bundled turn was delayed or processed out of order');
+        network.pingAt=Motion.pingAt=t;
+        t+=10;network.acceptFrame(view([112]),t);
+        t+=33;network.pollFrames();
+        if(network.lastPong!==10 || network.pingAt!==null)throw Error('Displayed ping includes the render queue');
+        network.pingAt=Motion.pingAt=t;
+        network.dispatch(view([0,0,112]),t-1);
+        if(network.pingAt!==t)throw Error('Stale pong cleared a later ping');
+        network.clearWorld();
+    }""", [setup, spawn])
+
+
 def check_ntl(page, setup, spawn):
     """Exercise the two independent rate limits and the one-pixel dead zone."""
     page.reload()
@@ -390,6 +424,7 @@ def main():
         actual = page.evaluate(BROWSER, [setup,spawn,frames])
         check_wyrm_pointer(page, setup, spawn)
         check_missed_paint(page, setup, spawn)
+        check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
         browser.close()
         assert not errors, errors
