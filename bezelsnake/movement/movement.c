@@ -1619,12 +1619,14 @@ API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
   if (!want_heading || now - last_aim_ms <= ARENA_AIM_MS)
     return -1;
   want_heading = false;
-  last_aim_ms = now;
   last_x = x;
   last_y = y;
   int value = heading_byte(x * x + y * y > 256 ? atan2f(y, x) : me->wang);
   if (value == last_heading)
     return -1;
+  /* Raw pointer events can move within one wire heading. Only an outgoing
+     turn should start the web transport's next 50 ms interval. */
+  last_aim_ms = now;
   last_heading = value;
   return value;
 }

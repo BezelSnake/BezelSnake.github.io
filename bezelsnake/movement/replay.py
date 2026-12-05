@@ -241,12 +241,25 @@ def check_wyrm_pointer(page, setup, spawn):
         releaseControls();wake(1185);
         advanceWorld(t,GameState.player);
         point(1190,120,0); // Fresh pointer input after returning.
-        point(1195,0,-120);
+        point(1260,120,1); // New axis, but still heading byte zero.
+        point(1265,0,-120); // The previous wobble must not delay this correction.
+        point(1270,120,0);
+        point(1275,0,-120); // Return to the sent direction before the timer.
+        wake(1316);
+        t=1320;
+        canvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:600,clientY:320,
+            pointerType:'mouse',pointerId:1,isPrimary:true,button:0}));
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+        t=1328;window.dispatchEvent(new PointerEvent('pointerup',{button:0}));
+        t=1330;window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));
+        wake(1370);wake(1371); // Gated boost release works between paints.
+        point(1380,0,120);point(1385,0,-120);
         network.ws={...socket,send:()=>{throw Error('Old heading crossed sessions')}};
-        wake(1250);
+        wake(1450);
         return packets;
     }""", [setup, spawn])
-    assert packets == [[1001,0],[1052,125],[1130,188],[1190,0]], packets
+    assert packets == [[1001,0],[1052,125],[1130,188],[1190,0],[1265,188],
+                       [1320,0],[1320,253],[1371,254],[1380,62]], packets
 
 
 def check_ntl(page, setup, spawn):
