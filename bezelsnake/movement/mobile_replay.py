@@ -45,6 +45,17 @@ def check(browser):
     page.locator("#btn-home").tap()
     page.locator("#btn-private").tap()
     page.locator("#private-form [type=submit]").tap()
+    bar=page.locator("#mobile-zoom")
+    rect=bar.bounding_box()
+    assert rect and rect["y"]<=4 and abs(rect["x"]+rect["width"]/2-195)<1
+    fingers("touchStart",(1,167,22))
+    fingers("touchMove",(1,193,22))
+    page.wait_for_function("zoomTarget/CONFIG.DEFAULT_ZOOM > .8",polling=10)
+    first_scale=page.evaluate("zoomTarget")
+    fingers("touchMove",(1,194,22))
+    page.wait_for_function("before=>zoomTarget>before",arg=first_scale,polling=10)
+    assert page.evaluate("!TouchControls.steering && !GameState.inputs.boost && zoomTarget===CONFIG.CAMERA_ZOOM")
+    fingers("touchEnd")
     fingers("touchStart", (1, 105, 400))
     assert not boost()
     initial = page.evaluate("TouchControls.heading")
@@ -86,9 +97,9 @@ def check(browser):
     assert not page.locator("#miss-boost").is_checked()
 
     def play():
-        page.locator("#btn-home").tap()
-        page.locator("#btn-private").tap()
-        page.locator("#private-form [type=submit]").tap()
+        page.locator("#btn-home").click()
+        page.locator("#btn-private").click()
+        page.locator("#private-form [type=submit]").click()
 
     play()
     button = page.locator("#touch-boost").bounding_box()
@@ -139,7 +150,45 @@ def check(browser):
     page.wait_for_function("!GameState.inputs.boost", polling=10, timeout=1500)
     assert not boost(), "A moving second finger kept boosting"
     fingers("touchEnd")
+    page.locator("#private-leave").click()
+    page.locator("#btn-settings").click()
+    page.locator('[name=mobile-zoom-edge][value=bottom]').check()
+    play()
+    rect=bar.bounding_box()
+    assert rect and abs(rect["y"]+rect["height"]-844)<1 and abs(rect["x"]+rect["width"]/2-195)<1
+    page.locator("#private-leave").click()
+    page.locator("#btn-settings").click()
+    page.locator('[name=mobile-zoom-method][value=pinch]').check()
+    assert page.locator("#miss-boost").is_disabled() and not page.locator("#miss-boost").is_checked()
+    play()
+    assert bar.is_hidden()
+    fingers("touchStart",(1,100,400))
+    fingers("touchStart",(1,100,400),(2,200,400))
+    initial,heading=page.evaluate("[zoomTarget,TouchControls.heading]")
+    fingers("touchMove",(1,85,400),(2,230,400))
+    page.wait_for_function("before=>Math.abs(zoomTarget/before-1.45)<.001",arg=initial,polling=10)
+    fingers("touchMove",(1,105,400),(2,185,400))
+    page.wait_for_function("before=>Math.abs(zoomTarget/before-.8)<.001",arg=initial,polling=10)
+    assert page.evaluate("TouchControls.heading")==heading and not boost()
+    fingers("touchEnd")
+    assert page.evaluate("!TouchControls.pinch && !TouchControls.steering && !TouchControls.lastTap")
+    # First finger lifts mid-pinch. The remaining finger resumes from its new
+    # position with precisely the aim vector from before the pinch.
+    page.evaluate("""()=>{
+        const fire=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{
+            pointerType:'touch',pointerId:id,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+        fire('pointerdown',10,110,400);fire('pointerdown',11,210,430);
+        const s=TouchControls.steering,oldX=s.vx,oldY=s.vy;
+        fire('pointermove',11,245,435);
+        fire('pointerup',10,110,400);
+        if(TouchControls.pinch || s.id!==11 || s.vx!==oldX || s.vy!==oldY)throw Error('Pinch handoff jumped');
+        fire('pointermove',11,248,439);
+        if(Math.abs(s.vx-oldX-3*Settings.touchGain)>.001 ||
+           Math.abs(s.vy-oldY-4*Settings.touchGain)>.001)throw Error('Steering resumed from stale coordinates');
+        fire('pointercancel',11,248,439);
+    }""")
     page.reload()
+    assert page.evaluate("Settings.mobileZoomMethod==='pinch' && Settings.mobileZoomEdge==='bottom'")
     assert page.evaluate("!TouchControls.experimental && Settings.mobileBoostMode==='button' && Settings.touchGain===2 && Settings.boostOpacity===45")
     # Same arrow input enters both existing online modes through their normal controls.
     for mode in ("wyrm", "ntl"):
@@ -156,6 +205,20 @@ def check(browser):
         assert page.evaluate("!AimInput.usingMouse && AimInput.hasAxis && AimInput.mouseDX<0 && AimInput.mouseDY>0 && !GameState.inputs.boost")
         assert page.evaluate("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)"), (mode, page.evaluate("wire"))
         fingers("touchCancel")
+        # A confirmed mobile Wyrm turn may be submitted half a 60 Hz frame
+        # after the previous extra draw. NTL continues through its regular path.
+        page.evaluate("""mode=>{
+            const t=performance.now();
+            performance.now=()=>t;
+            Motion.time=t-10;OnlineFrames.lastExtra=OnlineFrames.lastDraw=t-10;
+            OnlineFrames.period=1000/60;OnlineFrames.gpuReady=()=>true;
+            let draws=0;
+            OnlineFrames.drawBetween=()=>{draws++};
+            network.timestampFrames=true;
+            network.lastAngle=62;
+            network.acceptFrame(new DataView(Uint8Array.of(0,0,52,64).buffer),t);
+            if(draws!==(mode==='wyrm'?1:0))throw Error('Unexpected confirmed-turn redraw in '+mode);
+        }""",mode)
     page.reload()
     for width, height in [(844,390),(667,375),(568,320),(320,568),(360,740),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})

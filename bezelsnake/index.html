@@ -624,6 +624,20 @@ html, body, #menu-overlay { overscroll-behavior:none; }
 #touch-boost { --diameter:56px; --alpha:.65; position:absolute; right:max(4px,env(safe-area-inset-right)); bottom:max(50px,calc(env(safe-area-inset-bottom) + 40px)); width:calc(var(--diameter) + 36px); height:calc(var(--diameter) + 36px); display:grid; place-items:center; background:none; border:0; border-radius:50%; touch-action:none; pointer-events:auto; -webkit-tap-highlight-color:transparent; }
 #touch-boost span { display:grid; place-items:center; width:var(--diameter); height:var(--diameter); border:2px solid #e9e5f2; color:white; background:#282434; border-radius:50%; font:600 calc(var(--diameter) * .54)/1 system-ui; opacity:var(--alpha); pointer-events:none; }
 #touch-boost[data-held="true"] span { background:#455a31; border-color:#c7f899; }
+#mobile-zoom { position:absolute; z-index:2; left:50%; transform:translateX(-50%); top:env(safe-area-inset-top,0px); width:clamp(96px,32vw,156px); height:44px; margin:0; padding:0; border:0; appearance:none; background:transparent; accent-color:#ba91fa; touch-action:none; pointer-events:auto; }
+#mobile-zoom[data-edge="bottom"] { top:auto; bottom:env(safe-area-inset-bottom,0px); }
+#mobile-zoom::-webkit-slider-runnable-track { height:5px; background:#9765d2; border-radius:4px; box-shadow:0 0 2px #190c2d; }
+#mobile-zoom::-moz-range-track { height:5px; background:#9765d2; border-radius:4px; box-shadow:0 0 2px #190c2d; }
+#mobile-zoom::-webkit-slider-thumb { appearance:none; width:14px; height:14px; margin-top:-4.5px; background:#e3ccff; border:2px solid #7c4ab6; border-radius:50%; }
+#mobile-zoom::-moz-range-thumb { width:10px; height:10px; background:#e3ccff; border:2px solid #7c4ab6; border-radius:50%; }
+#ui-layer:is([data-zoom-bar="top"],[data-zoom-bar="bottom"]) #zoom-label { display:none; }
+#ui-layer[data-zoom-bar="top"] #performance-label { top:calc(env(safe-area-inset-top,0px) + 42px); }
+#ui-layer[data-zoom-bar="top"] #private-leave { top:calc(env(safe-area-inset-top,0px) + 61px); }
+@media (max-width:480px) {
+  #ui-layer[data-zoom-bar="top"] #leaderboard-container { top:calc(env(safe-area-inset-top,0px) + 98px); }
+}
+#ui-layer[data-zoom-bar="bottom"] #bottom-hud { bottom:calc(env(safe-area-inset-bottom,0px) + 58px); }
+#ui-layer[data-zoom-bar="bottom"] #footer-text { bottom:calc(env(safe-area-inset-bottom,0px) + 42px); }
 #touch-arrow { position:absolute; left:0; top:0; width:14px; height:14px; border-top:3px solid #dbf4b6; border-right:3px solid #dbf4b6; filter:drop-shadow(0 1px 2px #171222); pointer-events:none; }
 #menu-overlay #home-more { display:none; }
 #android-cutout { text-align:left; color:#c7bdd4; font-size:13px; margin-top:8px; }
@@ -727,6 +741,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
         <button id="touch-boost" type="button" aria-label="Hold to boost" hidden><span aria-hidden="true">↑</span></button>
         <div id="touch-arrow" aria-hidden="true" hidden></div>
         <div id="zoom-label">Zoom 100%</div>
+        <input id="mobile-zoom" type="range" min="5" max="190" step="any" value="100" aria-label="Arena zoom" hidden>
         <div id="footer-text">Mouse or A/D steer · Click, W or Space boost · Scroll zoom · 0 reset zoom · Esc leave</div>
     </div>
 
@@ -958,6 +973,15 @@ html, body, #menu-overlay { overscroll-behavior:none; }
         <h2 class="menu-section-label" id="mobile-heading">Mobile controls</h2>
         <p class="menu-setting-help">Touch anywhere in the arena and drag to turn the arrow. Lift and place your thumb again to keep steering from the same heading.</p>
         <div id="mobile-aim-range"></div>
+        <fieldset class="touch-choice"><legend>Zoom control</legend>
+          <label><input type="radio" name="mobile-zoom-method" value="bar"> Zoom bar</label>
+          <label><input type="radio" name="mobile-zoom-method" value="pinch"> Pinch to zoom</label>
+        </fieldset>
+        <fieldset class="touch-choice" id="mobile-zoom-position"><legend>Bar position</legend>
+          <label><input type="radio" name="mobile-zoom-edge" value="top"> Top center</label>
+          <label><input type="radio" name="mobile-zoom-edge" value="bottom"> Bottom center</label>
+        </fieldset>
+        <p class="menu-setting-help" id="mobile-pinch-help" hidden>Spread two fingers to zoom in or bring them together to zoom out. Lift either finger to resume steering. Pinch uses the second touch, so missed boost detection is off.</p>
         <fieldset class="touch-choice"><legend>Boost gesture</legend>
           <label><input type="radio" name="touch-mode" value="double" aria-controls="tap-options"> Double tap to boost</label>
           <label><input type="radio" name="touch-mode" value="button" aria-controls="button-options"> Boost button</label>
@@ -1051,7 +1075,8 @@ html, body, #menu-overlay { overscroll-behavior:none; }
             {key:'boostOpacity',host:'button-options',title:'Button opacity',min:20,max:100,step:5,initial:65,unit:'%',left:'Faint',right:'Solid'}
         ];
         const DEFAULT_SETTINGS = Object.freeze({
-            mobileBoostMode:'double', ...Object.fromEntries(touchRanges.map(r=>[r.key,r.initial])),
+            mobileBoostMode:'double', mobileZoomMethod:'bar', mobileZoomEdge:'top',
+            ...Object.fromEntries(touchRanges.map(r=>[r.key,r.initial])),
             wyrm:WYRM_DEFAULT, background:'hex',
             localEyes: true, rawInput: true, autoZoom:true, lookAhead:false,
             diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'wyrm', steeringMethod: 'wyrm', ntlAimMs: 33, motionVersion: 1
@@ -1068,6 +1093,8 @@ html, body, #menu-overlay { overscroll-behavior:none; }
                 }
                 if (saved.steeringMethod === 'ntl') Settings.steeringMethod = 'ntl';
                 if (saved.mobileBoostMode === 'button') Settings.mobileBoostMode='button';
+                if (saved.mobileZoomMethod === 'pinch') Settings.mobileZoomMethod='pinch';
+                if (saved.mobileZoomEdge === 'bottom') Settings.mobileZoomEdge='bottom';
                 for(const {key,min,max,step} of touchRanges){
                     if(Number.isFinite(saved[key])) Settings[key]=Math.min(max,Math.max(min,min+step*Math.round((saved[key]-min)/step)));
                 }
@@ -2167,7 +2194,9 @@ const OnlineFrames={
         if(drawWorld(time))gl.flush(); // Outside rAF, explicitly submit this completed image.
     },
     confirmedTurn(arrived){
-        const earliest=Math.max(this.lastExtra+Math.max(16,this.period),this.lastDraw+3,Motion.time+2);
+        const phoneWyrm=mobilePlay && Settings.steeringMethod==='wyrm' && network.connectionTimingMode!=='ntl';
+        const gap=phoneWyrm?Math.max(6,this.period*.5):Math.max(16,this.period);
+        const earliest=Math.max(this.lastExtra+gap,this.lastDraw+3,Motion.time+2);
         const submit=()=>{
             const time=clock();
             if(!this.active() || this.lastDraw>=arrived || time<earliest || !this.gpuReady())return false;
@@ -4411,6 +4440,19 @@ const TeamArena = (() => {
         const heldKeys=new Set();
         let renderFps=0,renderFrames=0,fpsSince=performance.now();
         let zoomTarget=CONFIG.DEFAULT_ZOOM,lastZoomTime=performance.now();
+        const mobilePlay=matchMedia('(pointer:coarse) and (hover:none)').matches;
+        const zoomBar=$('mobile-zoom');
+        function syncZoomBar(){
+            const percent=zoomTarget/CONFIG.DEFAULT_ZOOM*100;
+            zoomBar.value=String(percent);
+            zoomBar.setAttribute('aria-valuetext',Math.round(percent)+'%');
+        }
+        function setMobileZoom(scale){
+            zoomTarget=clamp(scale,CONFIG.DEFAULT_ZOOM*.05,CONFIG.DEFAULT_ZOOM*1.9);
+            if(GameState.privateArena)CONFIG.CAMERA_ZOOM=zoomTarget;
+            syncZoomBar();
+        }
+        zoomBar.addEventListener('input',()=>setMobileZoom(zoomBar.valueAsNumber*CONFIG.DEFAULT_ZOOM/100));
         function zoomOnline(steps){
             zoomTarget=clamp(zoomTarget*Math.exp(.1*steps),.025,10);
         }
@@ -4570,6 +4612,7 @@ const TeamArena = (() => {
         }
         const TouchControls = {
             steering:null, boostId:null, pending:null, lastTap:null, heading:null, experimental:false,
+            pinch:null,
             available: navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches,
             unit(){return Math.min(innerWidth,innerHeight)/480;},
             playing(){return GameState.player && !GameState.player.dead && $('team-panel').hidden;},
@@ -4590,6 +4633,7 @@ const TeamArena = (() => {
                 this.clearPending();
                 this.setBoost(null);
                 this.steering=this.lastTap=this.heading=null;
+                this.pinch=null;
                 $('touch-arrow').hidden=true;
             },
             down(e,button){
@@ -4604,6 +4648,16 @@ const TeamArena = (() => {
                     return;
                 }
                 if(this.steering){
+                    if(mobilePlay && Settings.mobileZoomMethod==='pinch'){
+                        const s=this.steering;
+                        if(!this.pinch && id!==s.id){
+                            this.pinch={id,x,y,startDistance:Math.max(1,Math.hypot(x-s.x,y-s.y)),startZoom:zoomTarget};
+                            this.lastTap=null;
+                            s.maxDrag=Math.max(13,s.maxDrag);
+                            if(this.boostId===s.id)this.setBoost(null);
+                        }
+                        return;
+                    }
                     if(!this.experimental || Settings.mobileBoostMode!=='button' || this.pending || this.boostId!==null)return;
                     this.pending={id,x,y,ready:false,timer:setTimeout(()=>{
                         if(this.pending?.id===id){this.pending.ready=true;this.checkMiss();}
@@ -4631,6 +4685,13 @@ const TeamArena = (() => {
             move(e){
                 if(e.pointerType!=='touch'||!this.playing())return;
                 const s=this.steering;
+                const pinch=this.pinch;
+                if(pinch && s && (e.pointerId===s.id || e.pointerId===pinch.id)){
+                    const finger=e.pointerId===s.id?s:pinch;
+                    finger.x=e.clientX;finger.y=e.clientY;
+                    setMobileZoom(pinch.startZoom*Math.hypot(s.x-pinch.x,s.y-pinch.y)/pinch.startDistance);
+                    return;
+                }
                 const samples=e.getCoalescedEvents?.();
                 for(const point of samples?.length?samples:[e]){
                     const x=point.clientX,y=point.clientY;
@@ -4661,6 +4722,14 @@ const TeamArena = (() => {
             end(e){
                 if(e.pointerType!=='touch')return;
                 const id=e.pointerId,s=this.steering;
+                const pinch=this.pinch;
+                if(pinch && s && (id===s.id || id===pinch.id)){
+                    // Keep the aim vector and rebase to the finger still touching the arena.
+                    if(id===s.id){s.id=pinch.id;s.x=pinch.x;s.y=pinch.y;}
+                    s.startX=s.x;s.startY=s.y;
+                    this.pinch=null;
+                    return;
+                }
                 if(this.boostId===id)this.setBoost(null);
                 if(this.pending?.id===id)this.clearPending();
                 if(s?.id!==id)return;
@@ -4840,6 +4909,11 @@ const TeamArena = (() => {
                 $('report-copy-status').textContent = '';
             },
             startGame() {
+                const showBar=mobilePlay && Settings.mobileZoomMethod==='bar';
+                zoomBar.hidden=!showBar;
+                zoomBar.dataset.edge=Settings.mobileZoomEdge;
+                $('ui-layer').dataset.zoomBar=showBar?Settings.mobileZoomEdge:'';
+                if(showBar)syncZoomBar();
                 const ntl=!GameState.privateArena && network.connectionTimingMode==='ntl';
                 OnlineFrames.schedule();
                 const controls=ntl?'Mouse or ←/→ steer · Click, Shift, ↑ or Space boost':'Mouse or A/D steer · Click, W or Space boost';
@@ -5026,7 +5100,11 @@ const TeamArena = (() => {
             const button=Settings.mobileBoostMode==='button';
             for(const radio of document.getElementsByName('touch-mode'))radio.checked=radio.value===Settings.mobileBoostMode;
             $('tap-options').hidden=button;$('button-options').hidden=!button;
-            $('miss-boost').disabled=!button;$('miss-boost').checked=TouchControls.experimental;
+            const pinch=Settings.mobileZoomMethod==='pinch';
+            for(const radio of document.getElementsByName('mobile-zoom-method'))radio.checked=radio.value===Settings.mobileZoomMethod;
+            for(const radio of document.getElementsByName('mobile-zoom-edge'))radio.checked=radio.value===Settings.mobileZoomEdge;
+            $('mobile-zoom-position').hidden=pinch;$('mobile-pinch-help').hidden=!pinch;
+            $('miss-boost').disabled=!button||pinch;$('miss-boost').checked=TouchControls.experimental;
             for(const {key,unit} of touchRanges){
                 $(key).value=Settings[key];$(key+'-value').value=Settings[key]+unit;
                 $(key).setAttribute('aria-valuetext',Settings[key]+unit);
@@ -5041,8 +5119,17 @@ const TeamArena = (() => {
                 saveSettings();refreshTouchSettings();
             });
         }
+        for(const [group,key] of [['mobile-zoom-method','mobileZoomMethod'],['mobile-zoom-edge','mobileZoomEdge']]){
+            for(const radio of document.getElementsByName(group)){
+                radio.addEventListener('change',()=>{
+                    Settings[key]=radio.value;
+                    if(Settings.mobileZoomMethod==='pinch')TouchControls.experimental=false;
+                    saveSettings();refreshTouchSettings();
+                });
+            }
+        }
         $('miss-boost').addEventListener('change',e=>{
-            TouchControls.experimental=e.target.checked && Settings.mobileBoostMode==='button' &&
+            TouchControls.experimental=e.target.checked && Settings.mobileZoomMethod==='bar' && Settings.mobileBoostMode==='button' &&
                 confirm('Enable missed boost detection for this session? Resting a second finger on the arena while steering can start a boost and spend mass.');
             refreshTouchSettings();
         });
