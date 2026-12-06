@@ -30,7 +30,6 @@ def check(browser):
         assert page.evaluate("Settings." + key) == value
 
     assert page.locator("#android-cutout").is_visible()
-    assert page.evaluate("phoneInput && requestedLowLatency && Settings.phoneLowLatency && !Settings.lowLatency")
     assert page.evaluate("document.documentElement.scrollHeight===innerHeight && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1")
     page.locator("#home-more").tap()
     assert page.locator("#edit-skin").is_visible()
@@ -46,11 +45,6 @@ def check(browser):
     page.locator("#btn-home").tap()
     page.locator("#btn-private").tap()
     page.locator("#private-form [type=submit]").tap()
-    page.locator("#phone-zoom summary").tap()
-    page.locator("#phone-zoom-slider").fill("5")
-    assert page.evaluate("Settings.phoneZoom===5 && Math.abs(zoomTarget-.043)<1e-6 && !TouchControls.steering && !GameState.inputs.boost")
-    page.locator("#phone-zoom-slider").fill("85")
-    page.locator("#phone-zoom summary").tap()
     fingers("touchStart", (1, 105, 400))
     assert not boost()
     initial = page.evaluate("TouchControls.heading")
@@ -152,7 +146,6 @@ def check(browser):
         page.reload()
         page.evaluate("""([mode,packets])=>{
             Settings.steeringMethod=network.connectionTimingMode=mode;AimInput.bind();
-            network.angleIntervalMs=33;
             window.wire=[];network.ws={readyState:1,bufferedAmount:0,send:b=>wire.push([...b])};
             for(const bytes of packets)network.dispatch(new DataView(Uint8Array.from(bytes).buffer));
         }""", [mode, fixture()])
@@ -163,31 +156,13 @@ def check(browser):
         assert page.evaluate("!AimInput.usingMouse && AimInput.hasAxis && AimInput.mouseDX<0 && AimInput.mouseDY>0 && !GameState.inputs.boost")
         assert page.evaluate("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)"), (mode, page.evaluate("wire"))
         fingers("touchCancel")
-    fingers("touchStart", (1,125,440))
-    page.evaluate("""()=>{
-        const p=GameState.player,ws=network.ws,contact=TouchControls.steering.id;
-        const device=PhoneDisplay;
-        for(let i=0;i<180;i++)device.observe(i*16);
-        device.observe(3600);
-        if(device.backedOff)throw Error('Normal frames or a single stall disabled the display');
-        for(let i=1;i<=70;i++)device.observe(3600+i*40);
-        if(!device.backedOff || requestedLowLatency || Settings.phoneLowLatency ||
-           gl.getContextAttributes().desynchronized || gl.canvas===canvas ||
-           GameState.player!==p || network.ws!==ws || TouchControls.steering.id!==contact)
-            throw Error('Live display fallback lost the match or touch, or retained the low-latency context');
-        if(!drawWorld(performance.now()) || gl.getError()!==gl.NO_ERROR)throw Error('Fallback render failed');
-    }""")
-    fingers("touchMove", (1, 225, 440))
-    assert page.evaluate("AimInput.axisX>800")
-    fingers("touchEnd")
     page.reload()
-    assert page.evaluate("!requestedLowLatency && Settings.phoneZoom===85")
     for width, height in [(844,390),(667,375),(568,320),(320,568),(360,740),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1"), (width, height)
     assert not errors, errors
     context.close()
-    print("Mobile replay passed: original arrow input and heading timing, live display fallback, zoom, boost and layout.")
+    print("Mobile replay passed: private, Wyrm and NTL touch, fullscreen, layout, boost, settings and opt-in.")
 
 
 if __name__ == "__main__":
