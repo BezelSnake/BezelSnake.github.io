@@ -2180,8 +2180,7 @@ const OnlineFrames={
     },
     confirmedTurn(arrived){
         if(phoneInput && !requestedLowLatency)return;
-        const gap=phoneInput?Math.max(6,this.period*.5):Math.max(16,this.period);
-        const earliest=Math.max(this.lastExtra+gap,this.lastDraw+3,Motion.time+2);
+        const earliest=Math.max(this.lastExtra+Math.max(16,this.period),this.lastDraw+3,Motion.time+2);
         const submit=()=>{
             const time=clock();
             if(!this.active() || this.lastDraw>=arrived || time<earliest || !this.gpuReady())return false;
@@ -2953,23 +2952,18 @@ const TeamArena = (() => {
                     socket.send(Uint8Array.of(252, turnLeft ? amount : amount + 128));
                 }
                 this.boost(net, boost, now);
-                this.aim(net,player,now,dx,dy);
-            }
-            aim(net,player,now,dx,dy,reportWait=false){
-                const socket=net.ws;
-                if(!socket || socket.readyState!==WebSocket.OPEN || socket.bufferedAmount>65536)return;
                 const first = net.lastAngle === -1;
-                const remaining=net.angleIntervalMs-(now-this.sampledAt);
-                if(!first && remaining>=0 && !reportWait)return;
-                const aiming=dx*dx+dy*dy>1;
-                const target=aiming?Math.atan2(dy,dx):player.wang;
+                if (!first && now - this.sampledAt <= net.angleIntervalMs) return;
+                this.sampledAt = now;
+                let angle = player.wang;
+                if (dx * dx + dy * dy > 1) {
+                    angle = Math.atan2(dy, dx);
+                    player.targetAngle = angle;
+                }
                 const circle = 2 * Math.PI;
-                let angle=target%circle;
+                angle %= circle;
                 if (angle < 0) angle += circle;
                 const heading = Math.trunc(251 * angle / circle);
-                if(!first && remaining>=0)return heading===net.lastAngle?undefined:remaining;
-                this.sampledAt=now;
-                if(aiming)player.targetAngle=target;
                 if (first || heading !== net.lastAngle) {
                     socket.send(Uint8Array.of(heading));
                     net.lastAngle = heading;
@@ -4669,7 +4663,7 @@ const TeamArena = (() => {
             }
         }
         const TouchControls = {
-            steering:null, boostId:null, pending:null, lastTap:null, heading:null, experimental:false,ntlTimer:null,
+            steering:null, boostId:null, pending:null, lastTap:null, heading:null, experimental:false,
             available: navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches,
             unit(){return Math.min(innerWidth,innerHeight)/480;},
             playing(){return GameState.player && !GameState.player.dead && $('team-panel').hidden;},
@@ -4687,7 +4681,6 @@ const TeamArena = (() => {
                 this.pending=null;
             },
             reset(){
-                clearTimeout(this.ntlTimer);this.ntlTimer=null;
                 this.clearPending();
                 this.setBoost(null);
                 this.steering=this.lastTap=this.heading=null;
@@ -4714,15 +4707,13 @@ const TeamArena = (() => {
                 const p=GameState.player,angle=this.heading??p.ang;
                 // Wyrm v9.0.7 mobile_controls.c, original Arrow mode: seed from the
                 // last aim, then accumulate screen-space deltas without a stick radius.
-                const limit=phoneInput?clamp(12*this.unit(),8,16):Infinity;
-                const seed=Math.min(limit,58*p.sc*(.35+.35/Math.max(1,(p.sct+16)/36))*this.unit());
+                const seed=58*p.sc*(.35+.35/Math.max(1,(p.sct+16)/36))*this.unit();
                 const last=this.lastTap;
                 const double=Settings.mobileBoostMode==='double' && last && e.timeStamp>=last.end &&
                     e.timeStamp-last.end<=Settings.tapGap && Math.max(Math.abs(x-last.x),Math.abs(y-last.y))<92*this.unit();
                 this.lastTap=null;
                 const vx=Math.cos(angle)*seed,vy=Math.sin(angle)*seed;
-                this.steering={id,x,y,startX:x,startY:y,start:e.timeStamp,maxDrag:0,lastMove:-Infinity,
-                    limit,rawAt:-Infinity,sampleAt:e.timeStamp,vx,vy,drawX:vx,drawY:vy,double};
+                this.steering={id,x,y,startX:x,startY:y,start:e.timeStamp,maxDrag:0,lastMove:-Infinity,vx,vy,drawX:vx,drawY:vy,double};
                 this.aim();
                 if(double)this.setBoost(id);
             },
@@ -4734,7 +4725,6 @@ const TeamArena = (() => {
             move(e){
                 if(e.pointerType!=='touch'||!this.playing())return;
                 const s=this.steering;
-                let moved=false;
                 const samples=e.getCoalescedEvents?.();
                 for(const point of samples?.length?samples:[e]){
                     const x=point.clientX,y=point.clientY;
@@ -4743,31 +4733,12 @@ const TeamArena = (() => {
                         this.clearPending();
                     }
                     if(s?.id!==e.pointerId)continue;
-                    // pointermove can replay a whole batch already delivered raw.
-                    if(point.timeStamp<s.sampleAt)continue;
-                    if(e.type==='pointerrawupdate')s.rawAt=Math.max(s.rawAt,point.timeStamp);
-                    else if(point.timeStamp<=s.rawAt)continue;
-                    s.sampleAt=point.timeStamp;
-                    if(x===s.x && y===s.y)continue;
-                    moved=true;s.lastMove=clock();
+                    if(x!==s.x || y!==s.y)s.lastMove=clock();
                     s.maxDrag=Math.max(s.maxDrag,Math.hypot(x-s.startX,y-s.startY));
                     s.vx+=(x-s.x)*Settings.touchGain;s.vy+=(y-s.y)*Settings.touchGain;
-                    if(phoneInput){
-                        const length=Math.hypot(s.vx,s.vy);
-                        if(length>s.limit){s.vx*=s.limit/length;s.vy*=s.limit/length;}
-                    }
                     s.x=x;s.y=y;
                 }
-                if(moved){this.aim();this.checkMiss();}
-            },
-            ntlAim(p){
-                const wait=network.ntl.aim(network,p,clock(),AimInput.mouseDX,AimInput.mouseDY,true);
-                if(this.ntlTimer!==null || !Number.isFinite(wait))return;
-                this.ntlTimer=setTimeout(()=>{
-                    this.ntlTimer=null;
-                    if(GameState.player===p && !p.dead && !document.hidden && $('team-panel').hidden && network.connectionTimingMode==='ntl')
-                        this.ntlAim(p);
-                },Math.ceil(wait)+1);
+                if(s?.id===e.pointerId){this.aim();this.checkMiss();}
             },
             aim(){
                 const {vx,vy}=this.steering,length=Math.hypot(vx,vy);
@@ -4780,11 +4751,6 @@ const TeamArena = (() => {
                 AimInput.point(dx,dy);
                 if(GameState.privateArena)p.targetAngle=this.heading;
                 else if(network.connectionTimingMode!=='ntl')AimInput.sample(p,clock(),true);
-                else if(phoneInput)this.ntlAim(p);
-                if(phoneInput){
-                    const z=CONFIG.CAMERA_ZOOM;
-                    this.draw(GameState.camera.x-innerWidth/(2*z),GameState.camera.y-innerHeight/(2*z));
-                }
             },
             end(e){
                 if(e.pointerType!=='touch')return;
@@ -4803,13 +4769,8 @@ const TeamArena = (() => {
             draw(camX,camY){
                 const s=this.steering,p=GameState.player;
                 if(!s || !p || p.dead)return;
+                s.drawX+=(s.vx-s.drawX)*.6;s.drawY+=(s.vy-s.drawY)*.6;
                 const angle=this.heading,z=CONFIG.CAMERA_ZOOM,head=p.visualHead||p;
-                if(phoneInput){
-                    const offset=(p.radius||15*p.sc)*z+14;
-                    s.drawX=Math.cos(angle)*offset;s.drawY=Math.sin(angle)*offset;
-                }else{
-                    s.drawX+=(s.vx-s.drawX)*.6;s.drawY+=(s.vy-s.drawY)*.6;
-                }
                 const x=(head.x-camX)*z+s.drawX,y=(head.y-camY)*z+s.drawY;
                 const arrow=$('touch-arrow');
                 arrow.hidden=false;
@@ -4819,7 +4780,6 @@ const TeamArena = (() => {
         canvas.addEventListener('pointerdown',e=>TouchControls.down(e,false));
         $('touch-boost').addEventListener('pointerdown',e=>TouchControls.down(e,true));
         window.addEventListener('pointermove',e=>TouchControls.move(e),{passive:true});
-        if(phoneInput && AimInput.rawAvailable)window.addEventListener('pointerrawupdate',e=>TouchControls.move(e),{passive:true});
         for(const name of ['pointerup','pointercancel','lostpointercapture']){
             window.addEventListener(name,e=>TouchControls.end(e));
         }

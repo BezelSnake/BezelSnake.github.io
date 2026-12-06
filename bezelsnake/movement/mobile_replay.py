@@ -1,5 +1,4 @@
 """Exercise real touch contacts in Chromium. Run with the replay.py dependencies."""
-import math
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -59,13 +58,7 @@ def check(browser):
     fingers("touchMove", (1, 145, 422))
     assert page.evaluate("TouchControls.heading") != initial
     after = page.evaluate("[TouchControls.steering.vx,TouchControls.steering.vy]")
-    expected = math.atan2(vector[1]+44,vector[0]+80)
-    assert abs(math.atan2(after[1],after[0])-expected)<.01
-    assert math.hypot(*after)<=16.01
-    fingers("touchMove", (1, 320, 422))
-    fingers("touchMove", (1, 307, 422))
-    page.wait_for_function("AimInput.axisX < -900", polling=10)
-    assert page.locator("#touch-arrow").is_visible(), "Visual input waited for a world frame"
+    assert abs(after[0] - vector[0] - 80) < .01 and abs(after[1] - vector[1] - 44) < .01
     page.evaluate("drawWorld(performance.now())")
     assert page.locator("#touch-arrow").is_visible()
     fingers("touchEnd")
@@ -78,15 +71,6 @@ def check(browser):
     assert boost()
     fingers("touchCancel")
     assert not boost() and page.locator("#touch-arrow").is_hidden()
-    # At the default gain a long sweep used to require dragging all the way back.
-    page.evaluate("Settings.touchGain=1")
-    fingers("touchStart", (1,80,490))
-    fingers("touchMove", (1,290,490))
-    page.wait_for_function("AimInput.axisX>950", polling=10)
-    fingers("touchMove", (1,277,490))
-    page.wait_for_function("AimInput.axisX < -950", polling=10)
-    fingers("touchCancel")
-    page.evaluate("Settings.touchGain=2")
     fingers("touchStart", (1, 150, 490))
     page.wait_for_timeout(360)
     fingers("touchEnd")
@@ -174,8 +158,8 @@ def check(browser):
         }""", [mode, fixture()])
         fingers("touchStart", (1, 125, 440))
         fingers("touchMove", (1, 40, 560))
-        # Neither rendering nor physics gets a frame here. Both wire gates must still drain.
-        page.wait_for_function("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)", polling=10, timeout=1500)
+        page.wait_for_timeout(80)  # Wyrm and NTL each gate outbound headings.
+        page.evaluate("advanceWorld(performance.now(), GameState.player)")
         assert page.evaluate("!AimInput.usingMouse && AimInput.hasAxis && AimInput.mouseDX<0 && AimInput.mouseDY>0 && !GameState.inputs.boost")
         assert page.evaluate("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)"), (mode, page.evaluate("wire"))
         fingers("touchCancel")
@@ -203,7 +187,7 @@ def check(browser):
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1"), (width, height)
     assert not errors, errors
     context.close()
-    print("Mobile replay passed: 1x reversal after a 210 px sweep and 13 px return, between-frame headings, live display fallback, zoom, boost and layout.")
+    print("Mobile replay passed: original arrow input and heading timing, live display fallback, zoom, boost and layout.")
 
 
 if __name__ == "__main__":
