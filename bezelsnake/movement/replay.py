@@ -220,6 +220,7 @@ def check_wyrm_pointer(page, setup, spawn):
     packets = page.evaluate("""([setup,spawn])=>{
         const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer));
         feed(setup);feed(spawn);
+        OnlineFrames.stop(); // This check drives the clock explicitly, including the socket swap.
         const packets=[], timers=new Map();
         let nextTimer=0;
         window.setTimeout=(fn,delay)=>{timers.set(++nextTimer,{fn,at:t+delay});return nextTimer};
@@ -267,6 +268,7 @@ def check_wyrm_pointer(page, setup, spawn):
         point(1380,0,120);point(1385,0,-120);
         network.ws={...socket,send:()=>{throw Error('Old heading crossed sessions')}};
         wake(1450);
+        network.clearWorld();
         return packets;
     }""", [setup, spawn])
     assert packets == [[1001,0],[1052,125],[1130,188],[1190,0],[1265,188],
@@ -374,6 +376,64 @@ def check_desktop_frame_queue(page, setup, spawn):
     }""", [setup, spawn])
 
 
+def check_desktop_turn_shape(page, setup, spawn):
+    """Compare identical mouse turns and arena replies with and without the draw adjustment."""
+    def run(adjust):
+        page.reload()
+        return page.evaluate("""([setup,spawn,adjust])=>{
+            const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer),t);
+            feed(setup);feed(spawn);
+            const p=GameState.player,api=OnlineMotion.api,wire=[],frames=[];
+            if(!adjust)p.shapeDesktopTurn=()=>{};
+            network.ws={readyState:1,bufferedAmount:0,send:b=>wire.push([t,...b])};
+            Motion.time=t;
+            let peak=0,sharper=0,confirmedAt,firstNeck=null,firstFace=null;
+            for(let i=0;i<48;i++){
+                t+=16;
+                const touch=i>=40;
+                if(i===0 || i===16 || i===40)window.dispatchEvent(new PointerEvent(AimInput.eventName,{
+                    pointerType:touch?'touch':'mouse',isPrimary:true,pointerId:1,
+                    clientX:480,clientY:i===16?120:520
+                }));
+                if(i===3){confirmedAt=t;feed([0,0,52,64]);}
+                if(i===19)feed([0,0,69,220]);
+                advanceWorld(t,p);
+                p.update(t,onlineView());
+                const beads=OnlineMotion.floats(api.bead_buffer(),p.segments.length*5);
+                let distance=0;
+                for(const [j,pt] of p.segments.entries()){
+                    const k=j*5;
+                    if(j)distance+=Math.hypot(beads[k]-beads[k-5],beads[k+1]-beads[k-4]);
+                    const shift=Math.hypot(pt.x-beads[k],pt.y-beads[k+1]);
+                    if((j===0 || j===p.segments.length-1 || distance>=2*p.radius || touch || i<3) && shift!==0)
+                        throw Error('Moved an anchored bead or adjusted an ineligible turn');
+                    peak=Math.max(peak,shift/p.radius);
+                }
+                const neck=Math.atan2(p.y-p.segments[1].y,p.x-p.segments[1].x);
+                if(Math.abs(angleDiff(p.ang,neck))>Math.abs(angleDiff(p.ang,p.wehang))+.0001)
+                    throw Error('Neck turned away from actual heading');
+                if(i>=3 && i<16){
+                    if(Math.abs(angleDiff(p.ang,neck))<Math.abs(angleDiff(p.ang,p.wehang))-1e-6)sharper++;
+                    if(firstNeck===null && neck>Math.PI/18)firstNeck=t-confirmedAt;
+                    if(firstFace===null && angleDiff(p.drawFaceAngle,0)>Math.PI/18)firstFace=t-confirmedAt;
+                }
+                if((touch || i<3) && p.drawFaceAngle!==p.ehang)throw Error('Unexpected face lead');
+                frames.push([...OnlineMotion.floats(api.read_snake(p.handle),29),GameState.camera.x,GameState.camera.y]);
+            }
+            network.clearWorld();
+            return {wire,frames,peak,sharper,firstNeck,firstFace};
+        }""", [setup, spawn, adjust])
+
+    base, changed = run(False), run(True)
+    assert base["wire"] == changed["wire"] and len(base["wire"]) >= 2
+    assert base["frames"] == changed["frames"]
+    assert 0 < changed["peak"] < .055 and changed["sharper"] > 0
+    for key in ("firstNeck", "firstFace"):
+        assert changed[key] is not None and changed[key] < base[key], (key, changed[key], base[key])
+    print("Desktop 10-degree turn threshold (ms), neck / face:",
+          [(r["firstNeck"], r["firstFace"]) for r in (base, changed)])
+
+
 def check_control_receipts(page, setup, spawn):
     page.reload()
     page.evaluate("""([setup,spawn])=>{
@@ -477,6 +537,7 @@ def main():
         check_wyrm_pointer(page, setup, spawn)
         check_missed_paint(page, setup, spawn)
         check_desktop_frame_queue(page, setup, spawn)
+        check_desktop_turn_shape(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
         browser.close()

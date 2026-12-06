@@ -1952,7 +1952,33 @@ class OnlineSnake {
         // A newly visible neck resets its orientation during outline sampling.
         const state=OnlineMotion.floats(api.read_snake(this.handle),6);
         this.visualHead.angle=this.ehang=state[4];this.wehang=state[5];
+        this.drawFaceAngle=this.ehang;
+        if(this.isPlayer && !this.dead && this.lastHeadingAt!==null && count>1 &&
+           AimInput.usingMouse && !AimInput.suspended && !AimInput.left && !AimInput.right &&
+           network.connectionTimingMode!=='ntl')this.shapeDesktopTurn();
         return true;
+    }
+    shapeDesktopTurn() {
+        // These are draw beads copied out of Wasm. Rotate only the front of
+        // the neck around the fixed head, towards its actual travel direction.
+        const points=this.segments,head=points[0],reach=2*this.radius;
+        const bend=.18*Math.sin(this.ang-this.wehang);
+        let distance=0,prevX=head.x,prevY=head.y;
+        for(let i=1;i<points.length-1;i++){
+            const p=points[i];
+            distance+=Math.hypot(p.x-prevX,p.y-prevY);
+            if(distance>=reach)break;
+            prevX=p.x;prevY=p.y;
+            const turn=bend*(1-distance/reach)**2;
+            const dx=p.x-head.x,dy=p.y-head.y,c=Math.cos(turn),s=Math.sin(turn);
+            p.x=head.x+dx*c-dy*s;
+            p.y=head.y+dx*s+dy*c;
+        }
+        const dx=head.x-points[1].x,dy=head.y-points[1].y;
+        if(dx!==0 || dy!==0){
+            const tangent=Math.atan2(dy,dx);
+            this.drawFaceAngle=this.ehang+.20*Math.sin(tangent-this.ehang);
+        }
     }
     release() {
         if(this.handle)OnlineMotion.api.destroy_snake(this.handle);
@@ -3503,7 +3529,7 @@ const TeamArena = (() => {
                         Math.atan2(cameraY+GameState.mouse.y/CONFIG.CAMERA_ZOOM-head.y,cameraX+GameState.mouse.x/CONFIG.CAMERA_ZOOM-head.x):snake.wang;
                     const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
                     const live=!scene.preview&&!scene.privateArena;
-                    WyrmLook.eyes(head,snake.sc,head.angle,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14,undefined,opacity),
+                    WyrmLook.eyes(head,snake.sc,snake.drawFaceAngle??head.angle,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14,undefined,opacity),
                         live?snake.lookX:undefined,live?snake.lookY:undefined);
                 };
                 for(const snake of snakes)drawSnake(snake);
