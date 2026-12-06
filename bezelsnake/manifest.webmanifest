@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "BezelSnake",
+  "short_name": "BezelSnake",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111116",
+  "theme_color": "#111116",
+  "icons": [
+    { "src": "../Slither-icon.png", "type": "image/png", "sizes": "542x499" }
+  ]
+}

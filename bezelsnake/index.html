@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="../Slither-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BezelSnake">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <!-- Set this once to your VM relay URL. The proposed address below must be deployed first. -->
     <meta id="bezel-relay-url" name="bezel-relay-url" content="wss://api.bezelsnake.io/bezel-relay">
     <title>BezelSnake</title>
@@ -620,7 +626,8 @@
 #menu-overlay .steering-controls .menu-setting-row:last-child { border-bottom: 0; }
 html, body, #menu-overlay { overscroll-behavior:none; }
 #fullscreen { position:fixed; z-index:32; top:max(5px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right)); width:44px; height:44px; border:1px solid #55505d; border-radius:12px; background:#17141ee8; color:#ebe6f0; font:26px/1 system-ui; cursor:pointer; touch-action:manipulation; }
-#fullscreen-note { position:fixed; z-index:33; top:max(54px,calc(env(safe-area-inset-top) + 50px)); right:8px; max-width:min(320px,90vw); padding:10px 14px; border:1px solid #51465f; border-radius:10px; background:#211c2b; color:white; font:14px/1.45 system-ui; }
+#fullscreen-note { position:fixed; z-index:33; top:max(54px,calc(env(safe-area-inset-top) + 50px)); right:max(8px,env(safe-area-inset-right)); max-width:min(320px,90vw); padding:12px 14px; border:1px solid #51465f; border-radius:10px; background:#211c2b; color:white; font:14px/1.45 system-ui; }
+#fullscreen-dismiss { margin-top:6px; padding:6px 10px; min-height:38px; border:1px solid #766585; border-radius:7px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
 #touch-boost { --diameter:56px; --alpha:.65; position:absolute; right:max(4px,env(safe-area-inset-right)); bottom:max(50px,calc(env(safe-area-inset-bottom) + 40px)); width:calc(var(--diameter) + 36px); height:calc(var(--diameter) + 36px); display:grid; place-items:center; background:none; border:0; border-radius:50%; touch-action:none; pointer-events:auto; -webkit-tap-highlight-color:transparent; }
 #rain-bar { position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 2px); transform:translateX(-50%); display:flex; gap:4px; max-width:calc(100% - 90px); z-index:3; pointer-events:auto; opacity:var(--rain-opacity,.95); }
 #rain-bar button { --ink:var(--rain-mode,#76dde5); color:var(--ink); border:1.5px solid var(--ink); border-radius:7px; background:transparent; min-height:34px; padding:3px 10px; font:600 12px/1.1 system-ui,sans-serif; text-shadow:0 1px 3px #060610; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
@@ -683,7 +690,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
 .touch-range input::-webkit-slider-thumb { appearance:none; width:26px; height:26px; margin-top:-10px; background:#c4e69d; border-radius:50%; border:2px solid #243219; }
 .touch-range input::-moz-range-thumb { width:23px; height:23px; background:#c4e69d; border-radius:50%; border:2px solid #243219; }
 @media (pointer:coarse) {
-  #menu-overlay { height:100dvh; padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left)); overflow:hidden; }
+  #menu-overlay { height:100dvh; padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); overflow:hidden; }
   #menu-overlay .menu-shell { min-height:0; height:100%; }
   #menu-overlay .menu-footer { display:none; }
   #menu-overlay #screen-settings, #menu-overlay #screen-home { overflow:auto; overscroll-behavior:contain; min-height:0; }
@@ -733,7 +740,10 @@ html, body, #menu-overlay { overscroll-behavior:none; }
 <body>
 
     <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false">⛶</button>
-    <output id="fullscreen-note" role="status" hidden></output>
+    <div id="fullscreen-note" hidden>
+      <p id="fullscreen-help" role="status"></p>
+      <button type="button" id="fullscreen-dismiss">Got it</button>
+    </div>
     <canvas id="game-canvas" tabindex="-1" aria-label="Game arena"></canvas>
 
     <div id="ui-layer">
@@ -5431,31 +5441,48 @@ const TeamArena = (() => {
             $('screen-home').scrollTop=0;$('home-more').setAttribute('aria-expanded',String(more));
             $('home-more').textContent=more?'Back to play':'Skin & last round';
         };
+        const homeScreenMode=matchMedia('(display-mode: standalone)');
+        const appleTouchDevice=/iPhone|iPod|iPad/.test(navigator.userAgent) ||
+            (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+        function showFullscreenHelp(){
+            $('fullscreen-help').textContent=appleTouchDevice
+                ? 'To play without browser bars, open BezelSnake in Safari. Tap Share → Add to Home Screen. If you see Open as Web App, turn it on. Tap Add, then launch BezelSnake from its Home Screen icon.'
+                : 'This browser could not enter fullscreen. If your browser has an Install app option, use it to open BezelSnake in its own window.';
+            $('fullscreen-note').hidden=false;
+            $('fullscreen-dismiss').focus({preventScroll:true});
+        }
         function updateFullscreen(){
             const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
             const button=$('fullscreen');
+            button.hidden=!active && (navigator.standalone===true || homeScreenMode.matches);
+            if(active || button.hidden) $('fullscreen-note').hidden=true;
             button.setAttribute('aria-pressed',String(active));
             button.title=active?'Exit fullscreen':'Enter fullscreen';
             button.setAttribute('aria-label',button.title);
         }
-        let fullscreenNoticeTimer;
+        $('fullscreen-dismiss').onclick=()=>{
+            $('fullscreen-note').hidden=true;
+            $('fullscreen').focus({preventScroll:true});
+        };
         $('fullscreen').onclick=async()=>{
             const root=document.documentElement,note=$('fullscreen-note');
-            note.hidden=true;clearTimeout(fullscreenNoticeTimer);
+            note.hidden=true;
             try{
                 if(document.fullscreenElement)await document.exitFullscreen();
-                else if(document.webkitFullscreenElement)document.webkitExitFullscreen();
-                else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
-                else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
-                else throw new Error();
+                else if(document.webkitFullscreenElement)await document.webkitExitFullscreen();
+                else if(root.requestFullscreen && document.fullscreenEnabled!==false)await root.requestFullscreen({navigationUI:'hide'});
+                else if(root.webkitRequestFullscreen && document.webkitFullscreenEnabled!==false)await root.webkitRequestFullscreen();
+                else {showFullscreenHelp();return;}
                 updateFullscreen();
-            }catch{
-                note.textContent='This browser can’t hide its bars here. If it offers an install or home-screen option, open the game from there.';
-                note.hidden=false;fullscreenNoticeTimer=setTimeout(()=>note.hidden=true,7000);
-            }
+            }catch{showFullscreenHelp();}
         };
         document.addEventListener('fullscreenchange',updateFullscreen);
         document.addEventListener('webkitfullscreenchange',updateFullscreen);
+        document.addEventListener('fullscreenerror',showFullscreenHelp);
+        document.addEventListener('webkitfullscreenerror',showFullscreenHelp);
+        homeScreenMode.addEventListener?.('change',updateFullscreen);
+        window.addEventListener('pageshow',updateFullscreen);
+        updateFullscreen();
         $('btn-reset-settings').addEventListener('click', () => {
             Object.assign(Settings, DEFAULT_SETTINGS);
             TouchControls.experimental=false;
