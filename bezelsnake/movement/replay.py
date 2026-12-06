@@ -322,6 +322,58 @@ def check_missed_paint(page, setup, spawn):
     }""", [setup, spawn])
 
 
+def check_desktop_frame_queue(page, setup, spawn):
+    """Exercise the actual HUD, mouse listener and animation loop during a GPU stall."""
+    page.reload()
+    page.evaluate("""([setup,spawn])=>{
+        const view=a=>new DataView(Uint8Array.from(a).buffer);
+        const draws=[],commands=[];
+        const timers=new Map();let nextTimer=0;
+        window.setTimeout=(fn,delay)=>{timers.set(++nextTimer,{fn,at:t+delay});return nextTimer};
+        window.clearTimeout=id=>timers.delete(id);
+        network.ws={readyState:1,bufferedAmount:0,send:b=>commands.push(b[0])};
+        network.timestampFrames=true;
+        network.dispatch(view(setup));network.dispatch(view(spawn));
+        const p=GameState.player;
+        let busy=false;
+        OnlineFrames.gpuReady=()=>!busy;
+        renderer.render=()=>{draws.push(p.ang);return true};
+        const move=(target,x,y,type='mouse')=>target.dispatchEvent(new PointerEvent(AimInput.eventName,{
+            pointerType:type,isPrimary:true,pointerId:1,clientX:x,clientY:y,bubbles:true
+        }));
+        move(canvas,600,320);
+        gameLoop(t);
+        busy=true;
+        t+=16;gameLoop(t); // Permit one frame of CPU/GPU overlap.
+        if(draws.length!==2)throw Error('Serialized normal rendering');
+        t+=60;move($('team-toggle'),480,500);
+        if(commands.at(-1)!==62)throw Error('Collapsed Team button swallowed the mouse turn');
+        $('team-panel').hidden=false;
+        t+=60;move($('team-toggle'),320,320);
+        if(commands.at(-1)!==62)throw Error('Team panel leaked steering');
+        $('team-panel').hidden=true;
+        network.acceptFrame(view([0,0,52,64]),t);
+        t+=16;gameLoop(t);
+        let retry=timers.get(OnlineFrames.drawRetry);
+        if(!retry)throw Error('No retry between paints');
+        t=retry.at;retry.fn(); // The previous draw is still in flight.
+        t+=12;gameLoop(t);
+        if(draws.length!==2||p.ang<=0)throw Error('Queued stale draws or stalled simulation');
+        retry=timers.get(OnlineFrames.drawRetry);
+        if(!retry)throw Error('No retry between paints');
+        busy=false;
+        t+=2;network.acceptFrame(view([0,0,69,192]),t);
+        t=retry.at;retry.fn();
+        if(draws.length!==3||draws[2]!==p.ang)throw Error('Missed latest confirmed pose');
+        if(Math.abs(p.wang-1.5*Math.PI)>.001||p.lastHeadingAt!==t-2)throw Error('Recovery drew an outdated turn');
+        busy=true;
+        move(canvas,480,140,'touch');
+        t+=16;gameLoop(t);
+        if(draws.length!==4)throw Error('Desktop queue policy applied to touch');
+        network.clearWorld();
+    }""", [setup, spawn])
+
+
 def check_control_receipts(page, setup, spawn):
     page.reload()
     page.evaluate("""([setup,spawn])=>{
@@ -424,6 +476,7 @@ def main():
         actual = page.evaluate(BROWSER, [setup,spawn,frames])
         check_wyrm_pointer(page, setup, spawn)
         check_missed_paint(page, setup, spawn)
+        check_desktop_frame_queue(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
         browser.close()

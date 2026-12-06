@@ -1998,13 +1998,15 @@ function advanceWorld(now,player,readInput=true){
 // Paint and WebSocket delivery have separate clocks. Keep the native motion
 // step running during a missed paint, and consume each reply in arrival order.
 const OnlineFrames={
-    timer:null,turnTimer:null,fence:null,lastDraw:-Infinity,lastExtra:-Infinity,lastRaf:null,period:1000/60,
+    timer:null,turnTimer:null,drawRetry:null,fence:null,previousFence:null,lastDraw:-Infinity,lastExtra:-Infinity,lastRaf:null,period:1000/60,
     active(){return !!GameState.player && !GameState.privateArena && network.connectionTimingMode!=='ntl' && !document.hidden;},
     stop(){
         clearTimeout(this.timer);this.timer=null;
         clearTimeout(this.turnTimer);this.turnTimer=null;
+        clearTimeout(this.drawRetry);this.drawRetry=null;
         if(this.fence)gl.deleteSync(this.fence);
-        this.fence=null;this.lastDraw=this.lastExtra=-Infinity;this.lastRaf=null;this.period=1000/60;
+        if(this.previousFence)gl.deleteSync(this.previousFence);
+        this.fence=this.previousFence=null;this.lastDraw=this.lastExtra=-Infinity;this.lastRaf=null;this.period=1000/60;
     },
     schedule(){
         if(this.timer!==null || !this.active())return;
@@ -2047,15 +2049,36 @@ const OnlineFrames={
             this.turnTimer=null;submit();
         },Math.max(3,Math.ceil(earliest-clock())));
     },
-    gpuReady(){
-        if(!this.fence)return true;
-        const status=gl.clientWaitSync(this.fence,0,0);
+    gpuReady(fence=this.fence){
+        if(!fence)return true;
+        const status=gl.clientWaitSync(fence,0,0);
         return status===gl.ALREADY_SIGNALED || status===gl.CONDITION_SATISFIED;
+    },
+    desktopDrawReady(){
+        if(!AimInput.usingMouse || !this.previousFence || this.gpuReady(this.previousFence) || gl.isContextLost())return true;
+        // Allow CPU/GPU overlap for one frame. Once two world draws are in
+        // flight, keep sampling input and simulating until the older one
+        // finishes. Build the replacement from the latest confirmed pose.
+        if(this.drawRetry===null){
+            this.drawRetry=setTimeout(()=>{
+                this.drawRetry=null;
+                if(!this.active() || !AimInput.usingMouse || !this.gpuReady(this.previousFence))return;
+                const now=clock();
+                if(this.advance(now))this.drawBetween(now);
+            },Math.min(4,this.period/2));
+        }
+        return false;
     },
     presented(now){
         this.lastDraw=now;
         clearTimeout(this.turnTimer);this.turnTimer=null;
-        if(this.fence)gl.deleteSync(this.fence);
+        clearTimeout(this.drawRetry);this.drawRetry=null;
+        if(this.previousFence)gl.deleteSync(this.previousFence);
+        if(AimInput.usingMouse)this.previousFence=this.fence;
+        else{
+            if(this.fence)gl.deleteSync(this.fence);
+            this.previousFence=null;
+        }
         this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
     },
     animation(time){
@@ -4296,7 +4319,7 @@ const TeamArena = (() => {
             // Desktop v2.0.0 uses WYRM_DESKTOP and WYRM_SDL_JNI. See mobile_controls.c
             // and game/input.c in disis-om/wyrm-android, release-era source d7577c06.
             rawAvailable: window.isSecureContext === true && 'onpointerrawupdate' in window,
-            eventName: null, lastPointer: null, lastSampleTime: -Infinity,
+            eventName: null, lastPointer: null, lastSampleTime: -Infinity, usingMouse:false,
             axisX:0,axisY:0,hasAxis:false,dirty:true,sampledX:null,sampledY:null,
             left:false,right:false, suspended:false,
             bind() {
@@ -4311,7 +4334,7 @@ const TeamArena = (() => {
             },
             reset(){
                 this.lastPointer=null;this.lastSampleTime=-Infinity;
-                this.suspended=false;
+                this.suspended=false;this.usingMouse=false;
                 this.axisX=this.axisY=0;this.hasAxis=false;this.dirty=true;
                 this.sampledX=this.sampledY=null;
                 this.clearKeys();
@@ -4393,6 +4416,7 @@ const TeamArena = (() => {
             }
             GameState.mouse = { x: sample.clientX, y: sample.clientY };
             mouseActive = true;
+            AimInput.usingMouse = event.pointerType === 'mouse';
             const p = GameState.player;
             const dx = sample.clientX - innerWidth / 2, dy = sample.clientY - innerHeight / 2;
             AimInput.mouseDX=dx;AimInput.mouseDY=dy;
@@ -4487,6 +4511,7 @@ const TeamArena = (() => {
             if(GameState.player){
                 const p=GameState.player;
                 const simulationTime=clock();
+                let draw=true;
                 if (GameState.privateArena) {
                     if (!GameState.privateArena.tick(simulationTime)) { requestAnimationFrame(gameLoop); return; }
                     const head=p.visualHead||p;
@@ -4503,10 +4528,12 @@ const TeamArena = (() => {
                             requestAnimationFrame(gameLoop);return;
                         }
                         if(!OnlineFrames.advance(simulationTime)){requestAnimationFrame(gameLoop);return;}
+                        draw=OnlineFrames.desktopDrawReady();
                     }
-                    updateOnlineOutlines(simulationTime);
+                    if(draw)updateOnlineOutlines(simulationTime);
+                    else if(!p.dead)p.update(simulationTime,onlineView());
                 }
-                drawWorld(simulationTime);
+                if(draw)drawWorld(simulationTime);
                 if(time-fpsSince>=500){renderFps=renderFrames*1000/(time-fpsSince);renderFrames=0;fpsSince=time;}
             }else{renderFps=0;renderFrames=0;fpsSince=time;if(!document.hidden){if($('skin-studio').open)ArenaSkin.draw(time);else if(!$('screen-settings').hidden)SkinPreview.draw(time);else if(!$('screen-home').hidden)HomeSkin.draw(time);}}
             if(time-lastUi>=120){ui.update();$('zoom-label').textContent='Zoom '+Math.round(CONFIG.CAMERA_ZOOM/CONFIG.DEFAULT_ZOOM*100)+'%';lastUi=time;}
@@ -4920,7 +4947,9 @@ const TeamUI = (() => {
             if (event.key === 'Escape') { event.preventDefault(); setOpen(false); byId(playing ? 'game-canvas' : 'team-open-chat').focus({preventScroll:true}); }
         });
         // Let keyup/pointerup reach the existing release handlers, so boost cannot stick.
-        for (const name of ['pointermove','pointerrawupdate']) hud.addEventListener(name, event => event.stopPropagation());
+        for (const name of ['pointermove','pointerrawupdate']) hud.addEventListener(name, event => {
+            if (opened || event.pointerType !== 'mouse') event.stopPropagation();
+        });
         byId('btn-reset-settings').addEventListener('click', leave);
         window.addEventListener('pagehide', leave);
         unsubscribe = client.subscribe(render);
