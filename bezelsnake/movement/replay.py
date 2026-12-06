@@ -113,7 +113,7 @@ def reference(api, spawn, frames):
             # During recovery the earlier intervals use the previous heading.
             for _ in range(1, ticks):
                 api.start_frame(dt, f["lag"])
-                assert api.step_snake(me, gaze, True)
+                assert api.step_snake(me, gaze, False)
                 cx, cy, z = api.camera_frame(me, 1, True, True, f["boost"], 960, 640)[:3]
                 api.outline(me, cx-480/z-84, cy-320/z-84, cx+480/z+84, cy+320/z+84)
             api.start_frame(dt, f["lag"])
@@ -139,7 +139,7 @@ def reference(api, spawn, frames):
                 else:
                     assert api.move_snake(me, size, 3, True)
             gaze = api.aim_angle(x, y)
-            assert api.step_snake(me, gaze, True)
+            assert api.step_snake(me, gaze, False)
             cx, cy, z = api.camera_frame(me, 1, True, True, boosted, 960, 640)[:3]
             n = api.outline(me, cx-480/z-84, cy-320/z-84, cx+480/z+84, cy+320/z+84)
             state = api.read_snake(me)[:28]
@@ -158,7 +158,7 @@ BROWSER = """([setup,spawn,frames])=>{
     const p=GameState.player, sent=[];
     if(!(p instanceof OnlineSnake)||!p.handle)throw Error('Native snake missing');
     network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push(Array.from(b))};
-    Settings.lookAhead=Settings.autoZoom=Settings.localEyes=true;
+    Settings.lookAhead=Settings.autoZoom=true;
     zoomTarget=1;Motion.time=t;network.timestampFrames=true;
     // Rendering gets its actual camera, body and neck below. Skip drawing pixels during this replay.
     renderer.render=()=>true;ArenaLabels.draw=()=>{};
@@ -242,8 +242,8 @@ def check_wyrm_pointer(page, setup, spawn):
         point(1015,0,120);
         point(1025,-120,0); // Most recent axis wins.
         if(timers.size!==1)throw Error('Expected one pending heading');
-        wake(1051); // Exactly 50 ms is still inside the gate.
-        wake(1052);
+        wake(1035); // Exactly 34 ms is still inside the gate.
+        wake(1036);
         point(1110,-120,0); // Same byte must stay quiet.
         socket.bufferedAmount=100000;
         point(1120,0,-120);
@@ -271,7 +271,7 @@ def check_wyrm_pointer(page, setup, spawn):
         network.clearWorld();
         return packets;
     }""", [setup, spawn])
-    assert packets == [[1001,0],[1052,125],[1130,188],[1190,0],[1265,188],
+    assert packets == [[1001,0],[1036,125],[1130,188],[1190,0],[1265,188],
                        [1320,0],[1320,253],[1371,254],[1380,62]], packets
 
 
@@ -476,13 +476,13 @@ def check_ntl(page, setup, spawn):
     page.reload()
     page.click("#btn-settings")
     page.check('input[name="steering-method"][value="ntl"]')
-    assert page.is_hidden("#wyrm-controls") and page.input_value("#ntl-aim-ms") == "33"
+    assert page.is_hidden("#wyrm-steering-controls") and page.locator("#ntl-aim-ms").count() == 0
     page.reload()
-    assert page.text_content("#steering-timing-mode") == "NTL steering · 33 ms"
+    assert page.text_content("#steering-timing-mode").startswith("Auto by server")
     packets = page.evaluate("""([setup,spawn]) => {
         const sent=[];
         network.connectionTimingMode='ntl';
-        network.angleIntervalMs=33;
+        network.angleIntervalMs=ServerTiming.select("example.test:444").intervalMs;
         network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push([t,...b])};
         network.timestampFrames=true;
         const feed=bytes=>network.acceptFrame(new DataView(Uint8Array.from(bytes).buffer),t);
@@ -494,23 +494,23 @@ def check_ntl(page, setup, spawn):
             advanceWorld(t,GameState.player);
         }
         frame(1000,20,0);
-        frame(1033,0,20);
         frame(1034,0,20);
-        frame(1068,0,20); // An unchanged sample still starts the next interval.
-        frame(1070,-20,0);
-        frame(1102,-20,0);
+        frame(1035,0,20);
+        frame(1070,0,20); // An unchanged sample still starts the next interval.
+        frame(1071,-20,0);
+        frame(1105,-20,0);
         feed([0,0,69,64]); // Change the server's wanted angle to pi/2.
-        frame(1136,1,0);
+        frame(1140,1,0);
         const key=type=>window.dispatchEvent(new KeyboardEvent(type,{code:'Space'}));
         key('keydown');
-        t=1186; key('keyup');
-        frame(1186,1,0);
-        frame(1187,1,0);
+        t=1190; key('keyup');
+        frame(1190,1,0);
+        frame(1191,1,0);
         network.clearWorld();
         return sent;
     }""", [setup, spawn])
-    assert packets == [[1000,0],[1034,62],[1102,125],[1136,62],
-                       [1136,253],[1187,254]], packets
+    assert packets == [[1000,0],[1035,62],[1105,125],[1140,62],
+                       [1140,253],[1191,254]], packets
 
 
 def main():

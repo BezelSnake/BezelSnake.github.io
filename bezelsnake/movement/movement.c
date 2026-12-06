@@ -103,6 +103,10 @@ static bool ntl_mode;
 static double ntl_frames, ntl_lag;
 static int last_x, last_y, last_heading;
 static float last_aim_ms;
+static int aim_interval_ms = 34;
+API(set_aim_interval) void set_aim_interval(int ms) {
+  aim_interval_ms = ms == 16 ? 16 : 34;
+}
 static bool want_heading;
 static struct {
   float joystick_axis[2];
@@ -140,7 +144,6 @@ API(destroy_snake) void destroy_snake(snake *o) {
 
 /* Wyrm network/arena_protocol.h, lines 27–120. */
 enum {
-  ARENA_AIM_MS = 50,
   ARENA_EYES_BACK_MS = 33,
   ARENA_TURN_MS = 150,
   ARENA_BOOST_MS = 50,
@@ -1576,7 +1579,7 @@ API(clear_keys) void clear_keys(void) {
 API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
   if (x != last_x || y != last_y)
     want_heading = true;
-  if (!want_heading || now - last_aim_ms <= ARENA_AIM_MS)
+  if (!want_heading || now - last_aim_ms <= aim_interval_ms)
     return -1;
   want_heading = false;
   last_x = x;
@@ -1585,7 +1588,7 @@ API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
   if (value == last_heading)
     return -1;
   /* Raw pointer events can move within one wire heading. Only an outgoing
-     turn should start the web transport's next 50 ms interval. */
+     turn should start the web transport's next send interval. */
   last_aim_ms = now;
   last_heading = value;
   return value;
@@ -1593,7 +1596,7 @@ API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
 /* A pointer event may arrive between frames. The browser can wake up at the
    same gate used by sample_heading without tracking a second send clock. */
 API(heading_wait) float heading_wait(float now) {
-  return want_heading ? fmaxf(0, ARENA_AIM_MS - (now - last_aim_ms)) : -1;
+  return want_heading ? fmaxf(0, aim_interval_ms - (now - last_aim_ms)) : -1;
 }
 API(boost_due) int boost_due(int active, int sent, float now, float last) {
   return active != sent && now - last > ARENA_BOOST_MS;
