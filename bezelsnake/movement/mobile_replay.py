@@ -1,4 +1,5 @@
 """Exercise real touch contacts in Chromium. Run with the replay.py dependencies."""
+import math
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -30,6 +31,7 @@ def check(browser):
         assert page.evaluate("Settings." + key) == value
 
     assert page.locator("#android-cutout").is_visible()
+    assert page.evaluate("phoneInput && requestedLowLatency && Settings.phoneLowLatency && !Settings.lowLatency")
     assert page.evaluate("document.documentElement.scrollHeight===innerHeight && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1")
     page.locator("#home-more").tap()
     assert page.locator("#edit-skin").is_visible()
@@ -45,6 +47,11 @@ def check(browser):
     page.locator("#btn-home").tap()
     page.locator("#btn-private").tap()
     page.locator("#private-form [type=submit]").tap()
+    page.locator("#phone-zoom summary").tap()
+    page.locator("#phone-zoom-slider").fill("5")
+    assert page.evaluate("Settings.phoneZoom===5 && Math.abs(zoomTarget-.043)<1e-6 && !TouchControls.steering && !GameState.inputs.boost")
+    page.locator("#phone-zoom-slider").fill("85")
+    page.locator("#phone-zoom summary").tap()
     fingers("touchStart", (1, 105, 400))
     assert not boost()
     initial = page.evaluate("TouchControls.heading")
@@ -52,7 +59,13 @@ def check(browser):
     fingers("touchMove", (1, 145, 422))
     assert page.evaluate("TouchControls.heading") != initial
     after = page.evaluate("[TouchControls.steering.vx,TouchControls.steering.vy]")
-    assert abs(after[0] - vector[0] - 80) < .01 and abs(after[1] - vector[1] - 44) < .01
+    expected = math.atan2(vector[1]+44,vector[0]+80)
+    assert abs(math.atan2(after[1],after[0])-expected)<.01
+    assert math.hypot(*after)<=16.01
+    fingers("touchMove", (1, 320, 422))
+    fingers("touchMove", (1, 307, 422))
+    page.wait_for_function("AimInput.axisX < -900", polling=10)
+    assert page.locator("#touch-arrow").is_visible(), "Visual input waited for a world frame"
     page.evaluate("drawWorld(performance.now())")
     assert page.locator("#touch-arrow").is_visible()
     fingers("touchEnd")
@@ -65,6 +78,15 @@ def check(browser):
     assert boost()
     fingers("touchCancel")
     assert not boost() and page.locator("#touch-arrow").is_hidden()
+    # At the default gain a long sweep used to require dragging all the way back.
+    page.evaluate("Settings.touchGain=1")
+    fingers("touchStart", (1,80,490))
+    fingers("touchMove", (1,290,490))
+    page.wait_for_function("AimInput.axisX>950", polling=10)
+    fingers("touchMove", (1,277,490))
+    page.wait_for_function("AimInput.axisX < -950", polling=10)
+    fingers("touchCancel")
+    page.evaluate("Settings.touchGain=2")
     fingers("touchStart", (1, 150, 490))
     page.wait_for_timeout(360)
     fingers("touchEnd")
@@ -146,23 +168,42 @@ def check(browser):
         page.reload()
         page.evaluate("""([mode,packets])=>{
             Settings.steeringMethod=network.connectionTimingMode=mode;AimInput.bind();
+            network.angleIntervalMs=33;
             window.wire=[];network.ws={readyState:1,bufferedAmount:0,send:b=>wire.push([...b])};
             for(const bytes of packets)network.dispatch(new DataView(Uint8Array.from(bytes).buffer));
         }""", [mode, fixture()])
         fingers("touchStart", (1, 125, 440))
         fingers("touchMove", (1, 40, 560))
-        page.wait_for_timeout(80)  # Wyrm and NTL each gate outbound headings.
-        page.evaluate("advanceWorld(performance.now(), GameState.player)")
+        # Neither rendering nor physics gets a frame here. Both wire gates must still drain.
+        page.wait_for_function("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)", polling=10, timeout=1500)
         assert page.evaluate("!AimInput.usingMouse && AimInput.hasAxis && AimInput.mouseDX<0 && AimInput.mouseDY>0 && !GameState.inputs.boost")
         assert page.evaluate("wire.some(b=>b.length===1 && b[0]>62 && b[0]<125)"), (mode, page.evaluate("wire"))
         fingers("touchCancel")
+    fingers("touchStart", (1,125,440))
+    page.evaluate("""()=>{
+        const p=GameState.player,ws=network.ws,contact=TouchControls.steering.id;
+        const device=PhoneDisplay;
+        for(let i=0;i<180;i++)device.observe(i*16);
+        device.observe(3600);
+        if(device.backedOff)throw Error('Normal frames or a single stall disabled the display');
+        for(let i=1;i<=70;i++)device.observe(3600+i*40);
+        if(!device.backedOff || requestedLowLatency || Settings.phoneLowLatency ||
+           gl.getContextAttributes().desynchronized || gl.canvas===canvas ||
+           GameState.player!==p || network.ws!==ws || TouchControls.steering.id!==contact)
+            throw Error('Live display fallback lost the match or touch, or retained the low-latency context');
+        if(!drawWorld(performance.now()) || gl.getError()!==gl.NO_ERROR)throw Error('Fallback render failed');
+    }""")
+    fingers("touchMove", (1, 225, 440))
+    assert page.evaluate("AimInput.axisX>800")
+    fingers("touchEnd")
     page.reload()
+    assert page.evaluate("!requestedLowLatency && Settings.phoneZoom===85")
     for width, height in [(844,390),(667,375),(568,320),(320,568),(360,740),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1"), (width, height)
     assert not errors, errors
     context.close()
-    print("Mobile replay passed: private, Wyrm and NTL touch, fullscreen, layout, boost, settings and opt-in.")
+    print("Mobile replay passed: 1x reversal after a 210 px sweep and 13 px return, between-frame headings, live display fallback, zoom, boost and layout.")
 
 
 if __name__ == "__main__":
