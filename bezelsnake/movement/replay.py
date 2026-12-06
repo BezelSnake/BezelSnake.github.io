@@ -369,7 +369,7 @@ def check_desktop_frame_queue(page, setup, spawn):
         if(draws.length!==3||draws[2]!==p.ang)throw Error('Missed latest confirmed pose');
         if(Math.abs(p.wang-1.5*Math.PI)>.001||p.lastHeadingAt!==t-2)throw Error('Recovery drew an outdated turn');
         busy=true;
-        move(canvas,480,140,'touch');
+        canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:2,clientX:480,clientY:140}));
         t+=16;gameLoop(t);
         if(draws.length!==4)throw Error('Desktop queue policy applied to touch');
         network.clearWorld();
@@ -391,8 +391,11 @@ def check_desktop_turn_shape(page, setup, spawn):
             for(let i=0;i<48;i++){
                 t+=16;
                 const touch=i>=40;
-                if(i===0 || i===16 || i===40)window.dispatchEvent(new PointerEvent(AimInput.eventName,{
-                    pointerType:touch?'touch':'mouse',isPrimary:true,pointerId:1,
+                if(i===40)canvas.dispatchEvent(new PointerEvent('pointerdown',{
+                    pointerType:'touch',isPrimary:true,pointerId:2,clientX:480,clientY:520
+                }));
+                if(i===0 || i===16)window.dispatchEvent(new PointerEvent(AimInput.eventName,{
+                    pointerType:'mouse',isPrimary:true,pointerId:1,
                     clientX:480,clientY:i===16?120:520
                 }));
                 if(i===3){confirmedAt=t;feed([0,0,52,64]);}

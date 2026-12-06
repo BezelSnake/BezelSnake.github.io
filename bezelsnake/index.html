@@ -618,10 +618,82 @@
 #menu-overlay .steering-controls { border-left: 2px solid var(--menu-line); margin: 0 0 10px 8px; padding-left: 18px; }
 #menu-overlay .steering-controls .menu-setting-row { min-height: 52px; padding: 12px 0; }
 #menu-overlay .steering-controls .menu-setting-row:last-child { border-bottom: 0; }
+html, body, #menu-overlay { overscroll-behavior:none; }
+#fullscreen { position:fixed; z-index:32; top:max(5px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right)); width:44px; height:44px; border:1px solid #55505d; border-radius:12px; background:#17141ee8; color:#ebe6f0; font:26px/1 system-ui; cursor:pointer; touch-action:manipulation; }
+#fullscreen-note { position:fixed; z-index:33; top:max(54px,calc(env(safe-area-inset-top) + 50px)); right:8px; max-width:min(320px,90vw); padding:10px 14px; border:1px solid #51465f; border-radius:10px; background:#211c2b; color:white; font:14px/1.45 system-ui; }
+#touch-boost { --diameter:56px; --alpha:.65; position:absolute; right:max(4px,env(safe-area-inset-right)); bottom:max(50px,calc(env(safe-area-inset-bottom) + 40px)); width:calc(var(--diameter) + 36px); height:calc(var(--diameter) + 36px); display:grid; place-items:center; background:none; border:0; border-radius:50%; touch-action:none; pointer-events:auto; -webkit-tap-highlight-color:transparent; }
+#touch-boost span { display:grid; place-items:center; width:var(--diameter); height:var(--diameter); border:2px solid #e9e5f2; color:white; background:#282434; border-radius:50%; font:600 calc(var(--diameter) * .54)/1 system-ui; opacity:var(--alpha); pointer-events:none; }
+#touch-boost[data-held="true"] span { background:#455a31; border-color:#c7f899; }
+#touch-arrow { position:absolute; left:0; top:0; width:14px; height:14px; border-top:3px solid #dbf4b6; border-right:3px solid #dbf4b6; filter:drop-shadow(0 1px 2px #171222); pointer-events:none; }
+#menu-overlay #home-more { display:none; }
+#android-cutout { text-align:left; color:#c7bdd4; font-size:13px; margin-top:8px; }
+#android-cutout summary { padding:5px 0; cursor:pointer; }
+#menu-overlay #mobile-controls-card, #menu-overlay #touch-experiment { margin-top:16px; padding-bottom:16px; }
+#menu-overlay .touch-choice { margin:12px 0; padding:0; border:0; }
+.touch-choice legend, .touch-range label { font-weight:600; }
+.touch-choice label { display:inline-flex; align-items:center; min-height:44px; padding-right:18px; gap:8px; }
+.touch-choice input, .touch-range input { accent-color:#b1e56d; }
+.touch-range { padding:14px 0 8px; }
+.touch-range header, .touch-range .ends { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.touch-range output { font-variant-numeric:tabular-nums; color:#cdeca9; }
+.touch-range .ends { font-size:12px; color:#b9afc6; }
+.touch-range input[type=range] { display:block; width:100%; height:44px; margin:0; appearance:none; background:transparent; cursor:pointer; touch-action:pan-y; }
+.touch-range input::-webkit-slider-runnable-track { height:6px; border-radius:4px; background:#575260; }
+.touch-range input::-moz-range-track { height:6px; border-radius:4px; background:#575260; }
+.touch-range input::-webkit-slider-thumb { appearance:none; width:26px; height:26px; margin-top:-10px; background:#c4e69d; border-radius:50%; border:2px solid #243219; }
+.touch-range input::-moz-range-thumb { width:23px; height:23px; background:#c4e69d; border-radius:50%; border:2px solid #243219; }
+@media (pointer:coarse) {
+  #menu-overlay { height:100dvh; padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left)); overflow:hidden; }
+  #menu-overlay .menu-shell { min-height:0; height:100%; }
+  #menu-overlay .menu-footer { display:none; }
+  #menu-overlay #screen-settings, #menu-overlay #screen-home { overflow:auto; overscroll-behavior:contain; min-height:0; }
+  #menu-overlay #screen-home { justify-content:flex-start; padding:6px 0; }
+  #menu-overlay .home-masthead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding:0 46px 0 4px; margin:0 auto 8px; width:min(480px,100%); }
+  #menu-overlay .home-wordmark { font-size:clamp(26px,6vw,38px); }
+  #menu-overlay #home-more { display:inline-flex; margin:0; padding:4px 8px; min-height:38px; font-size:13px; }
+  #menu-overlay .home-grid { width:min(480px,100%); align-self:center; grid-template-columns:1fr; gap:6px; }
+  #menu-overlay .home-join { grid-area:auto; width:100%; padding:12px 16px; }
+  #menu-overlay .home-join h2 { margin-bottom:8px; }
+  #menu-overlay .home-join .menu-join-form { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #menu-overlay .home-join .menu-field, #btn-play { grid-column:1/-1; }
+  #menu-overlay .home-join input { font-size:16px; }
+  #menu-overlay #screen-home:not(.show-details) :is(.home-skin,.home-round,.home-wyrm), #menu-overlay .show-details .home-join { display:none; }
+  #menu-overlay .home-skin, #menu-overlay .home-round { grid-area:auto; padding-top:6px; }
+  #menu-overlay .home-wyrm { margin-top:10px; }
+  #minimap-container { top:8px; left:8px; width:clamp(64px,18vmin,100px); height:clamp(64px,18vmin,100px); }
+  #team-hud { top:calc(clamp(64px,18vmin,100px) + 12px); left:8px; }
+  #leaderboard-container { top:52px; right:6px; width:min(31vw,180px); font-size:11px; }
+  #zoom-label { top:5px; right:60px; }
+  #bottom-hud { padding:0 12px; bottom:max(19px,env(safe-area-inset-bottom)); }
+  .hud-center .big-num,.hud-right .big-num { font-size:26px; }
+  .hud-left,.hud-center .label,.hud-right .label { font-size:12px; }
+  #footer-text { font-size:10px; letter-spacing:0; }
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  #menu-overlay .home-join .menu-join-form { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  #menu-overlay .home-join .menu-field { grid-column:span 3; min-width:0; }
+  #menu-overlay .home-join .menu-join-form button { grid-column:span 2; }
+  #menu-overlay .home-join #status-text { margin-top:4px; }
+  #menu-overlay .home-join h2 { margin:0 0 4px; }
+  #menu-overlay .home-masthead { margin-bottom:4px; }
+  #menu-overlay .home-masthead, #menu-overlay .home-grid { width:min(640px,100%); }
+  #menu-overlay .show-details .home-grid { grid-template-columns:1fr 1fr; }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-height:720px) {
+  #menu-overlay #screen-home:not(.show-details) .home-skin { display:block; grid-row:1; }
+  #menu-overlay #screen-home:not(.show-details) .home-skin h2 { margin:2px 0 0; }
+  #menu-overlay #screen-home:not(.show-details) :is(.home-skin-stage,#home-skin-preview) { height:clamp(56px,9dvh,100px); }
+  #menu-overlay #screen-home:not(.show-details) .home-join { grid-row:2; }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-height:800px) {
+  #menu-overlay #screen-home:not(.show-details) .home-wyrm { display:block; }
+}
     </style>
 </head>
 <body>
 
+    <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false">⛶</button>
+    <output id="fullscreen-note" role="status" hidden></output>
     <canvas id="game-canvas" tabindex="-1" aria-label="Game arena"></canvas>
 
     <div id="ui-layer">
@@ -652,6 +724,8 @@
         <div id="net-debug" class="debug" hidden></div>
         <div id="performance-label" title="Online ping measures the round trip from this browser through the relay to the arena."></div>
         <button id="private-leave" type="button" hidden>Leave private arena</button>
+        <button id="touch-boost" type="button" aria-label="Hold to boost" hidden><span aria-hidden="true">↑</span></button>
+        <div id="touch-arrow" aria-hidden="true" hidden></div>
         <div id="zoom-label">Zoom 100%</div>
         <div id="footer-text">Mouse or A/D steer · Click, W or Space boost · Scroll zoom · 0 reset zoom · Esc leave</div>
     </div>
@@ -661,6 +735,7 @@
     <section id="screen-home" class="menu-home" aria-labelledby="home-title">
       <header class="home-masthead">
         <h1 id="home-title" class="home-wordmark">BezelSnake</h1>
+        <button id="home-more" class="menu-button" type="button" aria-expanded="false">Skin &amp; last round</button>
       </header>
 
       <div class="home-grid">
@@ -693,6 +768,7 @@
           </form>
           <button id="btn-cancel-join" class="menu-button menu-cancel" type="button" hidden>Cancel connection</button>
           <p id="status-text" role="status" aria-live="polite" aria-atomic="true">Ready to connect</p>
+          <details id="android-cutout" hidden><summary>Black bar around your camera?</summary><p>On Samsung Galaxy, open Settings › Display › Camera cutout. Choose your browser and select Show camera cutout if available. On other Android phones, search Settings for “cutout” or “full screen apps”. Availability depends on your phone.</p></details>
           <button id="btn-copy-report" class="menu-button menu-report" type="button" hidden>Copy connection report</button>
           <p id="report-copy-status" role="status" aria-live="polite"></p>
           <textarea id="connection-report" rows="8" readonly aria-label="Connection report; select and copy this text" hidden></textarea>
@@ -878,6 +954,17 @@
         </section>
       </section>
 
+      <section class="menu-settings-card" id="mobile-controls-card" aria-labelledby="mobile-heading">
+        <h2 class="menu-section-label" id="mobile-heading">Mobile controls</h2>
+        <p class="menu-setting-help">Touch anywhere in the arena and drag to turn the arrow. Lift and place your thumb again to keep steering from the same heading.</p>
+        <div id="mobile-aim-range"></div>
+        <fieldset class="touch-choice"><legend>Boost gesture</legend>
+          <label><input type="radio" name="touch-mode" value="double" aria-controls="tap-options"> Double tap to boost</label>
+          <label><input type="radio" name="touch-mode" value="button" aria-controls="button-options"> Boost button</label>
+        </fieldset>
+        <div id="tap-options"><p class="menu-setting-help">Tap once, then touch nearby and hold to boost. You can steer during the hold. Lift to stop.</p></div>
+        <div id="button-options" hidden><p class="menu-setting-help">Steer with one finger and hold the arrow button with another. Its touch area extends beyond the visible circle.</p></div>
+      </section>
       <div class="menu-settings-card menu-quality-card">
         <h2 class="menu-section-label">SKIN QUALITY</h2>
         <div id="wyrm-controls">
@@ -897,6 +984,10 @@
         </figure>
       </div>
       <div class="menu-settings-actions"><button id="btn-reset-settings" class="menu-button" type="button">Reset to defaults</button><span class="menu-setting-help">Keeps your saved skin.</span></div>
+      <section class="menu-settings-card" id="touch-experiment">
+        <h2 class="menu-section-label">Experimental mobile controls</h2>
+        <label class="menu-setting-row"><span class="menu-setting-text"><strong>Catch missed boost presses</strong><span class="menu-setting-help" id="miss-help">In Boost button mode, holding a second finger still while steering can trigger boost anywhere in the arena. Applies to this session.</span></span><span class="menu-switch"><input id="miss-boost" type="checkbox" aria-describedby="miss-help"><span class="menu-switch-track"></span></span></label>
+      </section>
     </section>
 
     <footer class="menu-footer" aria-label="Game controls">
@@ -949,7 +1040,18 @@
                 shadow:q.shadow!==false,boost:q.boost!==false,style:q.style==='simple'?'simple':'normal',
                 strength:Number.isFinite(q.strength)?Math.min(3,Math.max(.25,q.strength)):1,scope:q.scope==='mine'?'mine':'all'};
         }
+        const touchRanges = [
+            {key:'touchGain',host:'mobile-aim-range',title:'Arrow sensitivity',min:.5,max:3.5,step:.25,initial:1,unit:'×',
+                left:'Gentle',right:'Sharp',description:'Higher sensitivity turns the arrow farther with a shorter swipe.'},
+            {key:'tapGap',host:'tap-options',title:'Interval between taps',min:100,max:500,step:25,initial:300,unit:' ms',
+                left:'Fast',right:'Slow',description:'Maximum time from lifting your first tap to starting the second.'},
+            {key:'tapHold',host:'tap-options',title:'First tap duration',min:75,max:325,step:25,initial:175,unit:' ms',
+                left:'Fast',right:'Slow',description:'Maximum time your first finger can stay down and still count as a tap.'},
+            {key:'boostSize',host:'button-options',title:'Button diameter',min:40,max:88,step:4,initial:56,unit:' px',left:'Small',right:'Large'},
+            {key:'boostOpacity',host:'button-options',title:'Button opacity',min:20,max:100,step:5,initial:65,unit:'%',left:'Faint',right:'Solid'}
+        ];
         const DEFAULT_SETTINGS = Object.freeze({
+            mobileBoostMode:'double', ...Object.fromEntries(touchRanges.map(r=>[r.key,r.initial])),
             wyrm:WYRM_DEFAULT, background:'hex',
             localEyes: true, rawInput: true, autoZoom:true, lookAhead:false,
             diagnostics: false, zoom: 0.86, lowLatency: false, connectionTiming: 'wyrm', steeringMethod: 'wyrm', ntlAimMs: 33, motionVersion: 1
@@ -965,6 +1067,10 @@
                     if (typeof saved[key] === 'boolean') Settings[key] = saved[key];
                 }
                 if (saved.steeringMethod === 'ntl') Settings.steeringMethod = 'ntl';
+                if (saved.mobileBoostMode === 'button') Settings.mobileBoostMode='button';
+                for(const {key,min,max,step} of touchRanges){
+                    if(Number.isFinite(saved[key])) Settings[key]=Math.min(max,Math.max(min,min+step*Math.round((saved[key]-min)/step)));
+                }
                 if ([16,33,50].includes(saved.ntlAimMs)) Settings.ntlAimMs = saved.ntlAimMs;
                 if (Number.isFinite(saved.zoom)) Settings.zoom = Math.min(1.65, Math.max(0.42, saved.zoom));
                 if (['on','off','wyrm'].includes(saved.connectionTiming) || (saved.motionVersion===1 && saved.connectionTiming==='auto'))
@@ -4338,7 +4444,7 @@ const TeamArena = (() => {
                 }
                 return;
             }
-            GameState.inputs.boost=mouseBoost||heldKeys.has('Space')||heldKeys.has('KeyW')||heldKeys.has('ArrowUp');
+            GameState.inputs.boost=TouchControls.boostId!==null||mouseBoost||heldKeys.has('Space')||heldKeys.has('KeyW')||heldKeys.has('ArrowUp');
             if(!GameState.privateArena)network.sendBoost(GameState.inputs.boost);
         }
         const AimInput = {
@@ -4360,6 +4466,7 @@ const TeamArena = (() => {
             },
             reset(){
                 this.lastPointer=null;this.lastSampleTime=-Infinity;
+                TouchControls.reset();
                 this.suspended=false;this.usingMouse=false;
                 this.axisX=this.axisY=0;this.hasAxis=false;this.dirty=true;
                 this.sampledX=this.sampledY=null;
@@ -4426,6 +4533,7 @@ const TeamArena = (() => {
             if (event.pointerType !== 'mouse') onAimMovement(event);
         }
         function onAimMovement(event) {
+            if (event.pointerType==='touch' || event.sourceCapabilities?.firesTouchEvents) return;
             if (event.isPrimary === false || document.hidden || !$('team-panel').hidden) return;
             const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : null;
             const sample = samples?.length ? samples[samples.length - 1] : event;
@@ -4460,8 +4568,131 @@ const TeamArena = (() => {
                 AimInput.sample(p,clock(),true);
             }
         }
+        const TouchControls = {
+            steering:null, boostId:null, pending:null, lastTap:null, heading:null, experimental:false,
+            available: navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches,
+            unit(){return Math.min(innerWidth,innerHeight)/480;},
+            playing(){return GameState.player && !GameState.player.dead && $('team-panel').hidden;},
+            setBoost(id){
+                if(this.boostId===id)return;
+                this.boostId=id;
+                $('touch-boost').dataset.held=String(id!==null);
+                if(!GameState.privateArena && network.connectionTimingMode==='ntl'){
+                    GameState.inputs.boost=id!==null||mouseBoost||['Space','ArrowUp','ShiftLeft','ShiftRight'].some(key=>heldKeys.has(key));
+                }
+                syncBoost();
+            },
+            clearPending(){
+                if(this.pending)clearTimeout(this.pending.timer);
+                this.pending=null;
+            },
+            reset(){
+                this.clearPending();
+                this.setBoost(null);
+                this.steering=this.lastTap=this.heading=null;
+                $('touch-arrow').hidden=true;
+            },
+            down(e,button){
+                if(e.pointerType!=='touch'||!this.playing())return;
+                e.preventDefault();
+                try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}
+                const id=e.pointerId,x=e.clientX,y=e.clientY;
+                if(button){
+                    if(Settings.mobileBoostMode==='button'&&this.boostId===null){
+                        this.clearPending();this.setBoost(id);
+                    }
+                    return;
+                }
+                if(this.steering){
+                    if(!this.experimental || Settings.mobileBoostMode!=='button' || this.pending || this.boostId!==null)return;
+                    this.pending={id,x,y,ready:false,timer:setTimeout(()=>{
+                        if(this.pending?.id===id){this.pending.ready=true;this.checkMiss();}
+                    },120)};
+                    return;
+                }
+                const p=GameState.player,angle=this.heading??p.ang;
+                // Wyrm v9.0.7 mobile_controls.c, original Arrow mode: seed from the
+                // last aim, then accumulate screen-space deltas without a stick radius.
+                const seed=58*p.sc*(.35+.35/Math.max(1,(p.sct+16)/36))*this.unit();
+                const last=this.lastTap;
+                const double=Settings.mobileBoostMode==='double' && last && e.timeStamp>=last.end &&
+                    e.timeStamp-last.end<=Settings.tapGap && Math.max(Math.abs(x-last.x),Math.abs(y-last.y))<92*this.unit();
+                this.lastTap=null;
+                const vx=Math.cos(angle)*seed,vy=Math.sin(angle)*seed;
+                this.steering={id,x,y,startX:x,startY:y,start:e.timeStamp,maxDrag:0,lastMove:-Infinity,vx,vy,drawX:vx,drawY:vy,double};
+                this.aim();
+                if(double)this.setBoost(id);
+            },
+            checkMiss(){
+                const s=this.steering;
+                if(this.pending?.ready && s?.maxDrag>=8 && clock()-s.lastMove<=400 &&
+                    this.boostId===null && this.playing())this.setBoost(this.pending.id);
+            },
+            move(e){
+                if(e.pointerType!=='touch'||!this.playing())return;
+                const s=this.steering;
+                const samples=e.getCoalescedEvents?.();
+                for(const point of samples?.length?samples:[e]){
+                    const x=point.clientX,y=point.clientY;
+                    if(this.pending?.id===e.pointerId && Math.hypot(x-this.pending.x,y-this.pending.y)>12){
+                        if(this.boostId===e.pointerId)this.setBoost(null);
+                        this.clearPending();
+                    }
+                    if(s?.id!==e.pointerId)continue;
+                    if(x!==s.x || y!==s.y)s.lastMove=clock();
+                    s.maxDrag=Math.max(s.maxDrag,Math.hypot(x-s.startX,y-s.startY));
+                    s.vx+=(x-s.x)*Settings.touchGain;s.vy+=(y-s.y)*Settings.touchGain;
+                    s.x=x;s.y=y;
+                }
+                if(s?.id===e.pointerId){this.aim();this.checkMiss();}
+            },
+            aim(){
+                const {vx,vy}=this.steering,length=Math.hypot(vx,vy);
+                if(length<.001)return;
+                const dx=vx/length*1000,dy=vy/length*1000,p=GameState.player;
+                this.heading=Math.atan2(vy,vx);
+                mouseActive=true;AimInput.usingMouse=false;AimInput.suspended=false;
+                AimInput.mouseDX=dx;AimInput.mouseDY=dy;
+                GameState.mouse.x=innerWidth/2+dx;GameState.mouse.y=innerHeight/2+dy;
+                AimInput.point(dx,dy);
+                if(GameState.privateArena)p.targetAngle=this.heading;
+                else if(network.connectionTimingMode!=='ntl')AimInput.sample(p,clock(),true);
+            },
+            end(e){
+                if(e.pointerType!=='touch')return;
+                const id=e.pointerId,s=this.steering;
+                if(this.boostId===id)this.setBoost(null);
+                if(this.pending?.id===id)this.clearPending();
+                if(s?.id!==id)return;
+                if(this.pending && this.pending.id===this.boostId)this.setBoost(null);
+                this.clearPending();
+                this.lastTap=e.type==='pointerup' && Settings.mobileBoostMode==='double' && !s.double &&
+                    e.timeStamp-s.start<=Settings.tapHold && s.maxDrag<=12 &&
+                    Math.hypot(e.clientX-s.startX,e.clientY-s.startY)<=12 ? {x:e.clientX,y:e.clientY,end:e.timeStamp}:null;
+                this.steering=null;
+                $('touch-arrow').hidden=true;
+            },
+            draw(camX,camY){
+                const s=this.steering,p=GameState.player;
+                if(!s || !p || p.dead)return;
+                s.drawX+=(s.vx-s.drawX)*.6;s.drawY+=(s.vy-s.drawY)*.6;
+                const angle=this.heading,z=CONFIG.CAMERA_ZOOM,head=p.visualHead||p;
+                const x=(head.x-camX)*z+s.drawX,y=(head.y-camY)*z+s.drawY;
+                const arrow=$('touch-arrow');
+                arrow.hidden=false;
+                arrow.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle+Math.PI/4)+'rad)';
+            }
+        };
+        canvas.addEventListener('pointerdown',e=>TouchControls.down(e,false));
+        $('touch-boost').addEventListener('pointerdown',e=>TouchControls.down(e,true));
+        window.addEventListener('pointermove',e=>TouchControls.move(e),{passive:true});
+        for(const name of ['pointerup','pointercancel','lostpointercapture']){
+            window.addEventListener(name,e=>TouchControls.end(e));
+        }
+        screen.orientation?.addEventListener?.('change',()=>TouchControls.reset());
         AimInput.bind();
         canvas.addEventListener('pointerdown',e=>{
+            if(e.pointerType==='touch')return;
             if(e.button!==0||!GameState.player||GameState.player.dead||!$('team-panel').hidden)return;
             if(!GameState.privateArena || e.pointerType!=='mouse')onAimMovement(e);
             if(!GameState.privateArena && network.connectionTimingMode==='ntl'){
@@ -4472,11 +4703,11 @@ const TeamArena = (() => {
         });
         function releaseMouseBoost(){
             mouseBoost=false;
-            if(!GameState.privateArena && network.connectionTimingMode==='ntl')GameState.inputs.boost=false;
+            if(!GameState.privateArena && network.connectionTimingMode==='ntl')GameState.inputs.boost=TouchControls.boostId!==null;
             syncBoost();
         }
-        window.addEventListener('pointerup',e=>{if(e.button===0)releaseMouseBoost();});
-        window.addEventListener('pointercancel',releaseMouseBoost);
+        window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.button===0)releaseMouseBoost();});
+        window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')releaseMouseBoost();});
         window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(GameState.privateArena)GameState.privateArena.end();else if(network.ws||GameState.player)network.leave('Left game','escape');else if(!$('screen-settings').hidden)AppUI.showHome(true);}});
         const movementKeys=new Set(['KeyA','KeyD','ArrowLeft','ArrowRight','Space','KeyW','ArrowUp','KeyN','KeyM']);
         function movementKey(e) {
@@ -4496,7 +4727,7 @@ const TeamArena = (() => {
             }else if(!heldKeys.delete(key)){
                 return;
             }
-            if(ntl && (shift||key==='Space'||key==='ArrowUp'))GameState.inputs.boost=down;
+            if(ntl && (shift||key==='Space'||key==='ArrowUp'))GameState.inputs.boost=down||TouchControls.boostId!==null;
             const controls=arena||AimInput, wasTurning=controls.left||controls.right;
             controls.left=heldKeys.has('KeyA')||heldKeys.has('ArrowLeft');
             controls.right=heldKeys.has('KeyD')||heldKeys.has('ArrowRight');
@@ -4504,6 +4735,7 @@ const TeamArena = (() => {
             syncBoost();
         }
         function releaseControls(){
+            TouchControls.reset();
             heldKeys.clear();mouseBoost=false;AimInput.clearKeys();
             if(network.connectionTimingMode==='wyrm'){
                 AimInput.suspended=true;
@@ -4527,6 +4759,7 @@ const TeamArena = (() => {
                 return false;
             }
             renderFrames++;ArenaLabels.draw(camX,camY,now);
+            if(TouchControls.steering)TouchControls.draw(camX,camY);
             if(OnlineFrames.active())OnlineFrames.presented(now);
             return true;
         }
@@ -4568,6 +4801,7 @@ const TeamArena = (() => {
 
         const AppUI = {
             showHome(focus = false) {
+                TouchControls.reset();
                 HomeSkin.refresh();
                 TeamUI.setPlaying(false);
                 RoundStats.render();
@@ -4589,6 +4823,7 @@ const TeamArena = (() => {
                 if (GameState.player || network.ws) return;
                 $('screen-home').hidden = true;
                 $('screen-settings').hidden = false;
+                $('screen-settings').scrollTop=0;
                 $('btn-settings').hidden = true;
                 $('menu-overlay').scrollTop = 0;
                 this.refreshSettings();
@@ -4609,8 +4844,11 @@ const TeamArena = (() => {
                 OnlineFrames.schedule();
                 const controls=ntl?'Mouse or ←/→ steer · Click, Shift, ↑ or Space boost':'Mouse or A/D steer · Click, W or Space boost';
                 $('footer-text').textContent=controls+' · Scroll zoom · 0 reset zoom · Esc leave';
+                if(TouchControls.available)$('footer-text').textContent=Settings.mobileBoostMode==='double'?'Drag to steer · Double tap and hold to boost':'Drag to steer · Hold ↑ to boost';
+                $('touch-boost').hidden=!TouchControls.available||Settings.mobileBoostMode!=='button';
                 TeamUI.setPlaying(!GameState.privateArena);
-                $('private-leave').hidden = !GameState.privateArena;
+                $('private-leave').hidden = !GameState.privateArena && !TouchControls.available;
+                $('private-leave').textContent=GameState.privateArena?'Leave private arena':'Leave game';
                 if (!GameState.privateArena) RoundStats.begin();
                 $('menu-overlay').style.display = 'none';
                 $('ui-layer').style.display = 'block';
@@ -4618,6 +4856,7 @@ const TeamArena = (() => {
                 canvas.focus({ preventScroll: true });
             },
             refreshSettings() {
+                refreshTouchSettings();
                 HomeSkin.refresh();
                 for (const radio of document.getElementsByName('arena-background')) radio.checked = radio.value === Settings.background;
                 const w=Settings.wyrm;
@@ -4697,7 +4936,10 @@ const TeamArena = (() => {
                 });
                 dialog.close(); arena.start();
             };
-            $('private-leave').onclick=()=>GameState.privateArena?.end();
+            $('private-leave').onclick=()=>{
+                if(GameState.privateArena)GameState.privateArena.end();
+                else if(network.ws)network.leave('Left game','leave-button');
+            };
         })();
         $('btn-settings').addEventListener('click', () => AppUI.showSettings());
         for (const radio of document.getElementsByName('arena-background')) {
@@ -4764,8 +5006,80 @@ const TeamArena = (() => {
             saveSettings();
             AppUI.refreshSettings();
         });
+        for(const {key,host,title,min,max,step,unit,left,right,description} of touchRanges){
+            const row=document.createElement('div');
+            row.className='touch-range';
+            row.innerHTML=`<header><label for="${key}">${title}</label><output for="${key}" id="${key}-value"></output></header>
+              <input id="${key}" type="range" min="${min}" max="${max}" step="${step}">
+              <div class="ends"><span>${left} · ${min}${unit}</span><span>${right} · ${max}${unit}</span></div>`;
+            $(host).append(row);
+            if(description){
+                const help=document.createElement('p');
+                help.id=key+'-help';help.className='menu-setting-help';help.textContent=description;
+                row.append(help);$(key).setAttribute('aria-describedby',help.id);
+            }
+            $(key).addEventListener('input',()=>{
+                Settings[key]=$(key).valueAsNumber;saveSettings();refreshTouchSettings();
+            });
+        }
+        function refreshTouchSettings(){
+            const button=Settings.mobileBoostMode==='button';
+            for(const radio of document.getElementsByName('touch-mode'))radio.checked=radio.value===Settings.mobileBoostMode;
+            $('tap-options').hidden=button;$('button-options').hidden=!button;
+            $('miss-boost').disabled=!button;$('miss-boost').checked=TouchControls.experimental;
+            for(const {key,unit} of touchRanges){
+                $(key).value=Settings[key];$(key+'-value').value=Settings[key]+unit;
+                $(key).setAttribute('aria-valuetext',Settings[key]+unit);
+            }
+            $('touch-boost').style.setProperty('--diameter',Settings.boostSize+'px');
+            $('touch-boost').style.setProperty('--alpha',Settings.boostOpacity/100);
+        }
+        for(const radio of document.getElementsByName('touch-mode')){
+            radio.addEventListener('change',()=>{
+                Settings.mobileBoostMode=radio.value;
+                TouchControls.experimental=false;
+                saveSettings();refreshTouchSettings();
+            });
+        }
+        $('miss-boost').addEventListener('change',e=>{
+            TouchControls.experimental=e.target.checked && Settings.mobileBoostMode==='button' &&
+                confirm('Enable missed boost detection for this session? Resting a second finger on the arena while steering can start a boost and spend mass.');
+            refreshTouchSettings();
+        });
+        $('android-cutout').hidden=!/Android/i.test(navigator.userAgent);
+        $('home-more').onclick=()=>{
+            const more=$('screen-home').classList.toggle('show-details');
+            $('screen-home').scrollTop=0;$('home-more').setAttribute('aria-expanded',String(more));
+            $('home-more').textContent=more?'Back to play':'Skin & last round';
+        };
+        function updateFullscreen(){
+            const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+            const button=$('fullscreen');
+            button.setAttribute('aria-pressed',String(active));
+            button.title=active?'Exit fullscreen':'Enter fullscreen';
+            button.setAttribute('aria-label',button.title);
+        }
+        let fullscreenNoticeTimer;
+        $('fullscreen').onclick=async()=>{
+            const root=document.documentElement,note=$('fullscreen-note');
+            note.hidden=true;clearTimeout(fullscreenNoticeTimer);
+            try{
+                if(document.fullscreenElement)await document.exitFullscreen();
+                else if(document.webkitFullscreenElement)document.webkitExitFullscreen();
+                else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+                else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+                else throw new Error();
+                updateFullscreen();
+            }catch{
+                note.textContent='This browser can’t hide its bars here. If it offers an install or home-screen option, open the game from there.';
+                note.hidden=false;fullscreenNoticeTimer=setTimeout(()=>note.hidden=true,7000);
+            }
+        };
+        document.addEventListener('fullscreenchange',updateFullscreen);
+        document.addEventListener('webkitfullscreenchange',updateFullscreen);
         $('btn-reset-settings').addEventListener('click', () => {
             Object.assign(Settings, DEFAULT_SETTINGS);
+            TouchControls.experimental=false;
             saveSettings();
             AimInput.bind();
             AppUI.refreshSettings();
