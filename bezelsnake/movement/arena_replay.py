@@ -23,7 +23,8 @@ def local_bot(page):
         port = int(proc.stdout.readline().split()[-1])
         def bridge(route):
             routes.append(route)
-            socket = connect(f"ws://127.0.0.1:{port}/bezel-guard", proxy=None,
+            query = urlsplit(route.url).query
+            socket = connect(f"ws://127.0.0.1:{port}/bezel-guard?{query}", proxy=None,
                              origin="https://bezelsnake.io", subprotocols=["bezel-guard-v1"])
             sockets.append(socket)
             def forward(packet):
@@ -31,7 +32,7 @@ def local_bot(page):
                 route.send(socket.recv(timeout=2))
             route.on_message(forward)
             route.on_close(lambda *_: socket.close())
-        page.route_web_socket("**/bezel-guard", bridge)
+        page.route_web_socket("**/bezel-guard*", bridge)
         yield routes
     finally:
         for socket in sockets:
@@ -43,6 +44,26 @@ def local_bot(page):
 def key_twice(page, key):
     page.keyboard.press(key)
     page.keyboard.press(key)
+
+
+def choose_guard(page):
+    page.click("#btn-settings")
+    assert page.locator("#guard-length").input_value()=="2000"
+    page.locator("#guard-length").focus()
+    page.keyboard.press("End")
+    assert page.locator("#guard-length-value").inner_text()=="10,000"
+    page.check("input[name=guard-mode][value=ntl]")
+    assert page.locator("#guard-length").is_hidden()
+    assert page.locator("#guard-ntl").is_visible()
+    assert page.evaluate("readSettings().guardMode==='ntl' && readSettings().kioskLength===10000")
+    page.click("#btn-home")
+    page.click("#btn-settings")
+    assert page.is_checked("input[name=guard-mode][value=ntl]")
+    assert page.is_checked("input[name=steering-method][value=wyrm]")
+    page.check("input[name=guard-mode][value=wyrm]")
+    assert page.locator("#guard-length").input_value()=="10000"
+    page.check("input[name=guard-mode][value=ntl]")
+    page.click("#btn-home")
 
 
 def private_round(page,routes):
@@ -80,7 +101,7 @@ def private_round(page,routes):
     key_twice(page, "t")
     page.evaluate("""()=>{
         const p=GameState.player;
-        p.score=1100;
+        p.score=2100;
         p.pts=Array.from({length:48},(_,i)=>{
             const a=(i/48)*TAU;
             return {xx:p.xx+130*Math.sin(a),yy:p.yy+130*(1-Math.cos(a)),fx:0,fy:0};
@@ -164,7 +185,10 @@ if __name__ == "__main__":
         with local_bot(page) as routes:
             page.goto(PAGE)
             private_round(page,routes)
+            assert parse_qs(urlsplit(routes[-1].url).query)=={"bot":["wyrm"],"kiosk":["2000"]}
+            choose_guard(page)
             online_round(page)
+            assert parse_qs(urlsplit(routes[-1].url).query)=={"bot":["ntl"]}
         assert not errors,errors
         browser.close()
     print("Arena shortcut, coil, clearance, online heading and one-shot chat replays passed.")

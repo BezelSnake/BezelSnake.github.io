@@ -26,6 +26,7 @@ typedef struct {
   } data;
 } game_data;
 static uint64_t tick_ms;
+static uint64_t last_coil_ms;
 /*
  * Wyrm's bot = NTL 9.68's bot, line for line (OM, 2026-10-13). NTL's object
  * `tf` in main-mt.js, with the Smart bot always on: below "Circle after
@@ -790,7 +791,7 @@ static void coil(game_data* gdata) {
   coil_direction();
   int o = B.dir;
   double w = B.width;
-  if (B.xlen < 9 * w) return;
+  if (B.xlen < 9 * w) { to_circle(gdata); B.state = BOT_TOCIRCLE; return; }
   double ax = B.hx + B.fx, ay = B.hy + B.fy;
   double eb = closest_along();
   v2 close_pt = body_at(eb);
@@ -886,17 +887,19 @@ static void coil(game_data* gdata) {
   double tail = B.xlen - eb;
   v2 to_target = unit_vec((v2){B.follow.x - ax, B.follow.y - ay});
   gb = fmin(gb, (tail - w * (2 - 0.5 * (to_target.x * norm.x + to_target.y * norm.y)) + (w - close_dist)) / w);
-  gb = fmin(gb, -0.5 * (close_dist - (head_inside ? 1 : 4) * w) / w);
+  // Hold the outside of our own loop close enough to deny an easy crossing.
+  gb = fmin(gb, -0.5 * (close_dist - (head_inside ? 1 : 1.65) * w) / w);
   gb = fmax(gb, NTL_TT * close_dist / w);
   gb = fmin(gb, 1);
   if (body_cut && gb > body_course) gb -= NTL_ST;
 
   double gx = ax + 4 * (tang.x * cos(gb) - o * tang.y * sin(gb)) * w;
   double gy = ay + 4 * (tang.y * cos(gb) + o * tang.x * sin(gb)) * w;
-  if (fabs(gx - B.goal.x) < 1000 && fabs(gy - B.goal.y) < 1000)
-    B.goal = (v2){js_round(0.25 * gx + 0.75 * B.goal.x), js_round(0.25 * gy + 0.75 * B.goal.y)};
-  else
-    B.goal = (v2){js_round(gx), js_round(gy)};
+  // Wyrm blends once per drawn frame. This service receives fewer updates.
+  double retain = pow(.75, fmin(400, tick_ms-last_coil_ms) / (1000.0/60));
+  if (fabs(gx-B.goal.x) >= 1000 || fabs(gy-B.goal.y) >= 1000) retain = 0;
+  B.goal = (v2){js_round(gx + retain*(B.goal.x-gx)), js_round(gy + retain*(B.goal.y-gy))};
+  last_coil_ms = tick_ms;
 }
 
 /* ------------------------------------------------------------ go */
@@ -920,7 +923,7 @@ static void think(game_data* gdata, int follow_circle) {
   } else if (dodge(gdata) || surrounded(gdata)) {
     if (B.action_at) B.action_at = now + NTL_DANGER_MS;
   } else {
-    if (B.len_score > follow_circle) B.state = BOT_TOCIRCLE;
+    if (B.len_score >= follow_circle) B.state = BOT_TOCIRCLE;
     if (!B.action_at) B.action_at = now + NTL_FOOD_MS;
   }
 

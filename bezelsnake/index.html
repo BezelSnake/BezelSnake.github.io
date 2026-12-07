@@ -936,6 +936,22 @@ html, body, #menu-overlay { overscroll-behavior:none; }
           </div>
         </fieldset>
       </section>
+      <section class="menu-settings-card mechanics-card" aria-labelledby="guard-heading">
+        <h2 id="guard-heading" class="menu-section-label">Mass protector</h2>
+        <fieldset class="steering-methods">
+          <legend>AFK bot</legend>
+          <p class="menu-setting-help">Press T twice during play to hand over your snake. Move to take control again.</p>
+          <label class="steering-choice"><input type="radio" name="guard-mode" value="wyrm" aria-controls="guard-wyrm" checked>Wyrm · portal defense</label>
+          <div id="guard-wyrm" class="steering-controls menu-zoom-setting">
+            <div class="menu-zoom-heading"><label for="guard-length">Start kiosking at length</label><output id="guard-length-value" for="guard-length">2,000</output></div>
+            <input id="guard-length" type="range" min="1000" max="10000" step="250" value="2000" aria-describedby="guard-risk">
+            <div class="menu-range-labels" aria-hidden="true"><span>1,000</span><span>10,000</span></div>
+            <p id="guard-risk" class="menu-setting-help">Start early and a shorter coil is easier to trap. Start late and your snake spends longer exposed while gathering food.</p>
+          </div>
+          <label class="steering-choice"><input type="radio" name="guard-mode" value="ntl" aria-controls="guard-ntl">NTL Smart Bot</label>
+          <div id="guard-ntl" class="steering-controls" hidden><p class="menu-setting-help">Uses NTL 9.79’s Smart Bot on our server, with its original 2,000 length setting.</p></div>
+        </fieldset>
+      </section>
       <div class="menu-settings-card menu-appearance-card">
         <h2 class="menu-section-label">APPEARANCE</h2>
         <label class="menu-setting-row" for="setting-auto-zoom"><span class="menu-setting-text"><strong>Zoom out as you grow</strong></span><span class="menu-switch"><input id="setting-auto-zoom" type="checkbox"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
@@ -1149,7 +1165,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
             mobileBoostMode:'double', mobileZoomMethod:'bar', mobileZoomEdge:'top', boostSide:'right',
             ...Object.fromEntries(touchRanges.map(r=>[r.key,r.initial])),
             wyrm:WYRM_DEFAULT, background:'hex',
-            gapGuides:false, eyeAnnouncement:false, eyeMessage:'',
+            gapGuides:false, eyeAnnouncement:false, eyeMessage:'', guardMode:'wyrm', kioskLength:2000,
             rainEnabled:false, rainModeColor:'#76dde5', rainBoostColor:'#d69afa',
             glow:false, wiggle:false, glimmer:false, pulse:false,
             responsiveFace: false, rawInput: true, autoZoom:true, lookAhead:false,
@@ -1174,6 +1190,9 @@ html, body, #menu-overlay { overscroll-behavior:none; }
                 if(typeof saved.eyeMessage==='string')Settings.eyeMessage=saved.eyeMessage.slice(0,280);
                 if(saved.boostSide==='left') Settings.boostSide='left';
                 if (saved.steeringMethod === 'ntl') Settings.steeringMethod = 'ntl';
+                if (saved.guardMode === 'ntl') Settings.guardMode='ntl';
+                if (Number.isInteger(saved.kioskLength) && saved.kioskLength>=1000 &&
+                    saved.kioskLength<=10000 && saved.kioskLength%250===0) Settings.kioskLength=saved.kioskLength;
                 if (saved.mobileBoostMode === 'button') Settings.mobileBoostMode='button';
                 if (saved.mobileZoomMethod === 'pinch') Settings.mobileZoomMethod='pinch';
                 if (saved.mobileZoomEdge === 'bottom') Settings.mobileZoomEdge='bottom';
@@ -5283,6 +5302,8 @@ const TeamArena = (() => {
                 try{
                     const url=new URL(relayAddress(network.selectedTarget||'local:444'));
                     url.pathname='/bezel-guard';url.search='';
+                    url.searchParams.set('bot',Settings.guardMode);
+                    if(Settings.guardMode==='wyrm') url.searchParams.set('kiosk',Settings.kioskLength);
                     const ws=this.socket=new WebSocket(url.href,'bezel-guard-v1');
                     ws.binaryType='arraybuffer';
                     this.deadline=clock()+4500;
@@ -5652,6 +5673,12 @@ const TeamArena = (() => {
                     $(radio.getAttribute('aria-controls')).hidden = !radio.checked;
                 }
                 const choice = ServerTiming.select($('input-server').value);
+                for (const radio of document.getElementsByName('guard-mode')) {
+                    radio.checked=radio.value===Settings.guardMode;
+                    $(radio.getAttribute('aria-controls')).hidden=!radio.checked;
+                }
+                $('guard-length').value=Settings.kioskLength;
+                $('guard-length-value').value=Settings.kioskLength.toLocaleString();
                 $('steering-timing-mode').textContent = 'Auto by server · ' + choice.intervalMs + ' ms';
                 $('skin-preview-preset').textContent='Wyrm · '+$('wyrm-mode').selectedOptions[0].text;
                 $('raw-input-status').textContent = AimInput.rawAvailable ?
@@ -5769,6 +5796,18 @@ const TeamArena = (() => {
             });
         }
         $('input-server').addEventListener('input', () => { if (!network.ws) AppUI.refreshSettings(); });
+        for (const radio of document.getElementsByName('guard-mode')) {
+            radio.addEventListener('change',()=>{
+                if (!radio.checked) return;
+                Settings.guardMode=radio.value;
+                saveSettings(); AppUI.refreshSettings();
+            });
+        }
+        $('guard-length').addEventListener('input',()=>{
+            Settings.kioskLength=$('guard-length').valueAsNumber;
+            $('guard-length-value').value=Settings.kioskLength.toLocaleString();
+            saveSettings();
+        });
         $('setting-zoom').addEventListener('input', () => {
             const value = Number($('setting-zoom').value);
             if (!Number.isFinite(value)) return;
