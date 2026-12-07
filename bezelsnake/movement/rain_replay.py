@@ -43,6 +43,8 @@ def check(browser):
     page.locator("#rain-mode-color").fill("#81bdf5")
     page.click("#btn-home")
     play(page)
+    page.evaluate("network.serverProfile={kind:'official'};RainHUD.enter()")
+    assert "public arenas" in page.locator("#rain-message").inner_text()
     assert page.is_visible("#rain-bar")
     assert page.locator("#rain-bar").evaluate("e=>getComputedStyle(e).opacity") == "0.7"
     assert not peers
@@ -55,6 +57,12 @@ def check(browser):
     assert packets[-1] == b"r\x0ctest.example\x03444"
     assert page.locator("#rain-count").get_attribute("data-pending") == "true"
     assert page.locator("#rain-count").inner_text().endswith("0")
+    page.locator("#rain-count").click()
+    assert len([p for p in packets if p[:1]==b"r"]) == 1
+    page.wait_for_timeout(1050)
+    page.locator("#rain-count").click()
+    page.wait_for_timeout(50)
+    assert len([p for p in packets if p[:1]==b"r"]) == 2
     peers[0].send(b"w\x01")
     peers[0].send(b"i\x07\x00")
     page.wait_for_function("$('rain-count').textContent.endsWith('7')",polling=20)
@@ -77,11 +85,17 @@ def check(browser):
     peers[0].send(b"w\x00")
     peers[0].send(b"i\x00\x00")
     page.wait_for_function("$('rain-count').textContent.endsWith('0')",polling=20)
+    page.locator("#rain-count").click()
+    page.wait_for_timeout(50)
+    peers[0].send(b"d\x0cArena banned")
+    page.wait_for_function("$('rain-message').textContent==='Arena banned'",polling=20)
+    page.locator("#rain-count").click()
+    assert len([p for p in packets if p[:1]==b"r"]) == 3
     page.click("#rain-mode")
     page.evaluate("RainHUD.leave()")
     page.wait_for_timeout(520)
     assert len([p for p in packets if p[:1]==b"d"])==1
-    assert packets[-1]==b"x\x00" and page.is_hidden("#rain-bar")
+    assert packets[-1][:1]==b"r" and page.is_hidden("#rain-bar")
     page.reload()
     page.click("#btn-settings")
     assert page.is_checked("#rain-enabled") and page.input_value("#rain-mode-color")=="#81bdf5"
