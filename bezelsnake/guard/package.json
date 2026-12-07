@@ -1,0 +1,7 @@
+{
+  "name": "bezelsnake-mass-protector",
+  "private": true,
+  "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "dependencies": { "ws": "8.23.1" }
+}

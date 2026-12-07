@@ -1723,3 +1723,25 @@ API(read_snake) float *read_snake(const snake *o) {
   memcpy(snapshot, values, sizeof(values));
   return snapshot;
 }
+
+/* Transport live server knots to the opt-in VM bot in tail-to-neck order. */
+static float guard_points[1 + 4 * 640];
+API(guard_knots) float *guard_knots(const snake *s, float x, float y, int own, int cap) {
+  int n = 0;
+  if (cap < 2) { guard_points[0] = 0; return guard_points; }
+  if (cap > 640) cap = 640;
+  for (int i = 0; i < s->count; i++) {
+    const body_part *p = s->pts + i;
+    if (!p->dying && (own || (fabsf(p->xx-x) <= 1250 && fabsf(p->yy-y) <= 1250))) n++;
+  }
+  int seen = 0, written = 0;
+  for (int i = 0; i < s->count && written < cap; i++) {
+    const body_part *p = s->pts + i;
+    if (p->dying || (!own && (fabsf(p->xx-x) > 1250 || fabsf(p->yy-y) > 1250))) continue;
+    if (n > cap && seen++ != (int)((long long)written * (n-1) / (cap-1))) continue;
+    float *dst = guard_points + 1 + 4 * written++;
+    dst[0] = p->xx; dst[1] = p->yy; dst[2] = p->fx; dst[3] = p->fy;
+  }
+  guard_points[0] = written;
+  return guard_points;
+}

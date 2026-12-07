@@ -1,0 +1,19 @@
+[Unit]
+Description=BezelSnake player mass protector
+After=network.target
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/bezelsnake-guard
+ExecStart=/usr/bin/node /opt/bezelsnake-guard/server.cjs
+Restart=on-failure
+RestartSec=3
+MemoryMax=144M
+CPUQuota=35%
+Nice=8
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+[Install]
+WantedBy=multi-user.target
