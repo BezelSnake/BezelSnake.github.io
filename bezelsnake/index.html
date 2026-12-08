@@ -654,7 +654,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
   #rain-bar button { min-width:0; padding-inline:2px; white-space:normal; }
 }
 @media (min-width:601px) and (max-height:600px) {
-  body:has(#ui-layer[data-rain="true"]) #team-hud { top:62px; }
+  body:has(#ui-layer[data-rain="true"]) #team-hud:not([data-phone-round="true"]) { top:62px; }
 }
 #touch-boost[data-side="left"] { left:max(4px,env(safe-area-inset-left)); right:auto; }
 #touch-boost span { display:grid; place-items:center; width:var(--diameter); height:var(--diameter); border:2px solid #e9e5f2; color:white; background:#282434; border-radius:50%; font:600 calc(var(--diameter) * .54)/1 system-ui; opacity:var(--alpha); pointer-events:none; }
@@ -674,6 +674,41 @@ html, body, #menu-overlay { overscroll-behavior:none; }
 #ui-layer[data-zoom-bar="bottom"] #bottom-hud { bottom:calc(env(safe-area-inset-bottom,0px) + 58px); }
 #ui-layer[data-zoom-bar="bottom"] #footer-text { bottom:calc(env(safe-area-inset-bottom,0px) + 42px); }
 #touch-arrow { position:absolute; left:0; top:0; width:14px; height:14px; border-top:3px solid #dbf4b6; border-right:3px solid #dbf4b6; filter:drop-shadow(0 1px 2px #171222); pointer-events:none; }
+#phone-actions { position:absolute; z-index:3; top:env(safe-area-inset-top,0px); left:max(2px,env(safe-area-inset-left)); display:flex; gap:22px; }
+#phone-actions button { width:44px; height:44px; border:0; background:transparent; padding:8px 4px; pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
+#phone-actions button span { display:grid; height:100%; place-items:center; border:1px solid white; border-radius:6px; background:#45454bed; color:white; font:600 12px/1 system-ui,sans-serif; }
+#phone-actions button[aria-pressed="true"] span { background:#f3f2f5; color:#252529; }
+@media (pointer:coarse) and (hover:none) {
+  #ui-layer #minimap-container { top:calc(env(safe-area-inset-top,0px) + 48px); left:max(6px,env(safe-area-inset-left)); }
+  body:has(#team-hud[data-playing="true"]:not([hidden])) #ui-layer #minimap-container { top:calc(env(safe-area-inset-top,0px) + 91px); }
+  #team-hud[data-playing="true"] { top:calc(env(safe-area-inset-top,0px) + 43px); left:max(2px,env(safe-area-inset-left)); right:auto; width:auto; }
+  #team-hud[data-playing="true"] .team-toggle { position:relative; min-width:52px; min-height:44px; padding:8px 4px; border:0; background:transparent; color:white; -webkit-tap-highlight-color:transparent; }
+  #team-hud[data-playing="true"] #team-toggle-label { display:grid; place-items:center; min-width:44px; height:28px; border:1px solid white; border-radius:6px; background:#45454bed; }
+  #team-hud[data-playing="true"] .team-dot { display:none; }
+  #team-hud[data-playing="true"] .team-unread { position:absolute; top:0; right:-5px; }
+  #team-hud .team-panel { position:fixed; left:max(6px,env(safe-area-inset-left)); right:max(6px,env(safe-area-inset-right)); top:calc(var(--chat-bottom,100dvh) - max(6px,env(safe-area-inset-bottom))); transform:translateY(-100%); width:auto; max-width:440px; max-height:calc(var(--chat-height,100dvh) - env(safe-area-inset-bottom,0px) - 18px); margin:0; padding:12px; box-sizing:border-box; display:flex; flex-direction:column; overscroll-behavior:contain; }
+  #team-hud[data-playing="true"] .team-panel { max-height:calc(var(--chat-height,100dvh) - min(90px,15dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); }
+  #team-hud .team-panel > * { flex:none; }
+  #team-hud .team-chat-section { order:1; margin-top:8px; padding-top:8px; }
+  #team-hud .team-panel-roster { order:2; }
+  #team-hud .team-update-note { order:3; }
+  #team-hud .team-panel-footer { order:4; }
+  #team-hud #team-chat-input { font-size:16px; }
+  #team-hud .team-chat-log { max-height:min(132px,calc(var(--chat-height,100dvh) * .20)); }
+  #team-hud .team-panel-header { position:sticky; top:-12px; z-index:1; padding:4px 0; background:#17111e; }
+}
+@media (pointer:coarse) and (hover:none) and (max-width:650px) {
+  /* Reserve the first row for Bot, E and fullscreen. Team sits left of Rain. */
+  #ui-layer[data-rain="true"] { --rain-row:calc(env(safe-area-inset-top,0px) + 45px); }
+  #ui-layer[data-rain="true"] #rain-bar { top:var(--rain-row); left:max(68px,calc(env(safe-area-inset-left) + 62px)); right:max(52px,env(safe-area-inset-right)); transform:none; margin-inline:auto; width:auto; max-width:360px; display:grid; grid-template-columns:1fr 1.3fr 1fr .85fr; }
+  #ui-layer[data-rain="true"] #rain-bar button { min-width:0; padding-inline:2px; }
+  #ui-layer[data-rain="true"] #mobile-zoom[data-edge="top"] { top:calc(var(--rain-row) + 38px); }
+  #ui-layer[data-rain="true"] #performance-label { top:calc(var(--rain-row) + 40px); }
+  #ui-layer[data-rain="true"] #private-leave { top:calc(var(--rain-row) + 60px); }
+  #ui-layer[data-rain="true"][data-zoom-bar="top"] #performance-label { top:calc(var(--rain-row) + 80px); }
+  #ui-layer[data-rain="true"][data-zoom-bar="top"] #private-leave { top:calc(var(--rain-row) + 98px); }
+  #ui-layer[data-rain="true"] #minimap-container { top:calc(var(--rain-row) + 46px); }
+}
 #menu-overlay #home-more { display:none; }
 #android-cutout { text-align:left; color:#c7bdd4; font-size:13px; margin-top:8px; }
 #android-cutout summary { padding:5px 0; cursor:pointer; }
@@ -751,6 +786,10 @@ html, body, #menu-overlay { overscroll-behavior:none; }
     <div id="ui-layer">
         <canvas id="spine-overlay" aria-hidden="true" hidden></canvas>
         <output id="arena-tool-status" hidden></output>
+        <div id="phone-actions" role="group" aria-label="Arena controls" hidden>
+            <button type="button" id="phone-bot" aria-label="Bot" aria-pressed="false"><span>Bot</span></button>
+            <button type="button" id="phone-eyes" aria-label="Hold for eyes back" aria-pressed="false"><span>E</span></button>
+        </div>
         <div id="arena-names" aria-label="Player nametags"></div>
         <div id="minimap-container">
             <canvas id="minimap" width="180" height="180"></canvas>
@@ -940,7 +979,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
         <h2 id="guard-heading" class="menu-section-label">Mass protector</h2>
         <fieldset class="steering-methods">
           <legend>AFK bot</legend>
-          <p class="menu-setting-help">Press T twice during play to hand over your snake. Move to take control again.</p>
+          <p class="menu-setting-help">Tap Bot or press T twice to hand over your snake. Steer to take control again.</p>
           <label class="steering-choice"><input type="radio" name="guard-mode" value="wyrm" aria-controls="guard-wyrm" checked>Wyrm · portal defense</label>
           <div id="guard-wyrm" class="steering-controls menu-zoom-setting">
             <div class="menu-zoom-heading"><label for="guard-length">Start kiosking at length</label><output id="guard-length-value" for="guard-length">2,000</output></div>
@@ -1110,6 +1149,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
           <section id="team-panel" class="team-panel" aria-labelledby="team-panel-title" hidden>
             <header class="team-panel-header"><div><h2 id="team-panel-title">Team</h2><p id="team-panel-identity"></p></div><button id="team-panel-close" class="team-hud-button" type="button" aria-label="Close team panel">×</button></header>
             <p id="team-panel-status" class="team-panel-status" role="status"></p>
+            <p id="team-guard-status" class="team-panel-status" hidden></p>
             <p class="team-update-note">Team locations update periodically; they are not collision positions.</p>
             <div class="team-panel-roster"><h3>Members <span id="team-panel-count"></span></h3><ul id="team-panel-members" class="team-members"></ul></div>
             <section class="team-chat-section" aria-labelledby="team-chat-title">
@@ -4903,7 +4943,7 @@ const TeamArena = (() => {
                 arrow.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(angle+Math.PI/4)+'rad)';
             }
         };
-        canvas.addEventListener('pointerdown',()=>ArenaTools.stopGuard());
+        canvas.addEventListener('pointerdown',()=>{if($('team-panel').hidden)ArenaTools.stopGuard()});
         canvas.addEventListener('pointerdown',e=>TouchControls.down(e,false));
         $('touch-boost').addEventListener('pointerdown',e=>TouchControls.down(e,true));
         window.addEventListener('pointermove',e=>TouchControls.move(e),{passive:true});
@@ -5481,6 +5521,26 @@ const TeamArena = (() => {
                 const value=[this.guard?.phase,this.assist?'Assist view':'',extra].filter(Boolean).join(' · ');
                 if(value!==status.textContent)status.textContent=value;
                 status.hidden=!value;
+                if(!mobilePlay)return;
+                const botButton=$('phone-bot'), pressed=String(!!this.guard);
+                if(botButton.getAttribute('aria-pressed')!==pressed)botButton.setAttribute('aria-pressed',pressed);
+                const chatGuard=$('team-guard-status');
+                if(!chatGuard.hidden){
+                    const guardText=this.guard?'Bot · '+this.guard.phase:'Bot off · tap Bot to activate';
+                    if(chatGuard.textContent!==guardText)chatGuard.textContent=guardText;
+                }
+            },
+            startGuard(){
+                const p=GameState.player;
+                if(this.guard||!p||p.dead||document.hidden)return;
+                releaseControls();AimInput.suspended=false;
+                this.guard=new RemoteMassGuard(p);
+                this.guard.start();
+                if(this.guard)this.updateStatus();
+            },
+            toggleGuard(){
+                if(this.guard)this.stopGuard();
+                else this.startGuard();
             },
             stopGuard(){
                 if(!this.guard)return;
@@ -5494,7 +5554,7 @@ const TeamArena = (() => {
                 this.updateStatus();
             },
             release(){
-                this.pressed.clear();this.tap=null;this.spine=false;this.eyes=null;
+                this.pressed.clear();this.tap=null;this.spine=false;this.endEyes();
                 if(!this.assist)$('spine-overlay').hidden=true;
             },
             gaze(p){return GameState.privateArena?p.ang+Math.PI+.32*Math.sin(clock()/72):this.eyes.angle},
@@ -5509,7 +5569,7 @@ const TeamArena = (() => {
                 if(e.type==='keyup'){
                     this.pressed.delete(key);
                     if(key==='KeyR'){this.spine=false;if(!this.assist)$('spine-overlay').hidden=true}
-                    if(key==='KeyE'){this.eyes=null;this.updateStatus()}
+                    if(key==='KeyE'){this.endEyes();this.updateStatus()}
                     return;
                 }
                 const p=GameState.player;
@@ -5525,20 +5585,25 @@ const TeamArena = (() => {
                     if(this.tap?.key!==key||now-this.tap.time>400){this.tap={key,time:now};return}
                     this.tap=null;
                     if(key==='KeyK'){this.assist=!this.assist;this.guideAt=0;if(!this.assist&&!this.spine)$('spine-overlay').hidden=true}
-                    else if(this.guard)this.stopGuard();
-                    else{
-                        releaseControls();AimInput.suspended=false;this.guard=new RemoteMassGuard(p);
-                        this.guard.start();
-                        if(!this.guard)return;
-                    }
+                    else{this.toggleGuard();return}
                     this.updateStatus();return;
                 }
                 this.tap=null;
                 if(key==='KeyR'){this.spine=true;return}
+                this.startEyes();
+            },
+            endEyes(){
+                this.eyes=null;this.eyePointer=null;
+                $('phone-eyes').setAttribute('aria-pressed','false');
+            },
+            startEyes(){
+                const p=GameState.player;
+                if(!p||p.dead||this.eyes||document.hidden||!$('team-panel').hidden)return;
                 if(!GameState.privateArena&&ServerTiming.normalizeKey(network.endpoint||network.selectedTarget)==='139.84.170.60:444'){
                     this.updateStatus('Eyes Back is disabled on this arena');return;
                 }
-                this.eyes=new EyesBack(p,now);
+                this.eyes=new EyesBack(p,clock());
+                $('phone-eyes').setAttribute('aria-pressed','true');
                 if(!GameState.privateArena&&Settings.eyeAnnouncement&&Settings.eyeMessage.trim()){
                     if(TeamClient.sendChat(Settings.eyeMessage)){
                         Settings.eyeAnnouncement=false;saveSettings();$('eye-announcement').checked=false;
@@ -5581,6 +5646,24 @@ const TeamArena = (() => {
             }
         };
         for(const type of ['keydown','keyup'])window.addEventListener(type,e=>ArenaTools.key(e));
+        $('phone-bot').addEventListener('click',()=>ArenaTools.toggleGuard());
+        const phoneEyes=$('phone-eyes');
+        phoneEyes.addEventListener('pointerdown',e=>{
+            if(e.button!==0||ArenaTools.eyes)return;
+            e.preventDefault();
+            ArenaTools.startEyes();
+            if(ArenaTools.eyes){
+                ArenaTools.eyePointer=e.pointerId;
+                phoneEyes.setPointerCapture(e.pointerId);
+            }
+        });
+        for(const type of ['pointerup','pointercancel','lostpointercapture']){
+            phoneEyes.addEventListener(type,e=>{if(e.pointerId===ArenaTools.eyePointer)ArenaTools.endEyes()});
+        }
+        // Assistive activation without a pointer can latch the hold until the next activation.
+        phoneEyes.addEventListener('click',e=>{
+            if(e.detail===0){if(ArenaTools.eyes)ArenaTools.endEyes();else ArenaTools.startEyes()}
+        });
 
         const AppUI = {
             showHome(focus = false) {
@@ -5638,7 +5721,8 @@ const TeamArena = (() => {
                 $('footer-text').textContent=controls+' · Scroll zoom · 0 reset zoom · Esc leave';
                 if(TouchControls.available)$('footer-text').textContent=Settings.mobileBoostMode==='double'?'Drag to steer · Double tap and hold to boost':'Drag to steer · Hold ↑ to boost';
                 $('touch-boost').hidden=!TouchControls.available||Settings.mobileBoostMode!=='button';
-                TeamUI.setPlaying(!GameState.privateArena);
+                $('phone-actions').hidden=!mobilePlay;
+                TeamUI.setPlaying(mobilePlay || !GameState.privateArena);
                 $('private-leave').hidden = !GameState.privateArena && !TouchControls.available;
                 $('private-leave').textContent=GameState.privateArena?'Leave private arena':'Leave game';
                 if (!GameState.privateArena) RoundStats.begin();
@@ -6025,22 +6109,40 @@ const TeamUI = (() => {
         log.scrollTop = atBottom ? log.scrollHeight : priorScroll;
     }
     function refreshHUD() {
-        const active = current.status !== 'idle';
+        const phoneRound = mobilePlay && playing;
+        const active = current.status !== 'idle' && !(phoneRound && current.status==='error' && !opened);
         byId('team-hud').hidden = !active || (!playing && !opened);
         byId('team-hud').dataset.state = current.status;
         byId('team-hud').dataset.playing = String(playing);
+        byId('team-hud').dataset.phoneRound = String(phoneRound);
+        byId('team-guard-status').hidden = !phoneRound || !opened;
         byId('team-toggle').hidden = !playing;
         byId('team-panel').hidden = !opened;
         byId('team-toggle').setAttribute('aria-expanded', String(opened));
-        put('team-toggle-label', 'Team' + (current.members?.length ? ' · ' + current.members.length : ''));
+        put('team-toggle-label', 'Team' + (!phoneRound && current.members?.length ? ' · ' + current.members.length : ''));
         byId('team-unread').hidden = muted || unread === 0;
         put('team-unread', unread > 99 ? '99+' : String(unread));
     }
+    function fitPhoneChat() {
+        if(!mobilePlay || !opened || !window.visualViewport)return;
+        const view=window.visualViewport, style=byId('team-hud').style;
+        style.setProperty('--chat-height',view.height+'px');
+        style.setProperty('--chat-bottom',(view.offsetTop+view.height)+'px');
+    }
     function setOpen(value, focusInput = false) {
         opened = !!value;
-        if(opened&&playing)releaseControls();
-        if (opened) { unread = 0; if (focusInput && !byId('team-chat-input').disabled) byId('team-chat-input').focus({preventScroll:true}); }
+        if(opened)unread=0;
         refreshHUD();
+        if(opened && playing){
+            if(mobilePlay){
+                ArenaTools.startGuard();
+                ArenaTools.updateStatus();
+            }else releaseControls();
+        }
+        if(opened){
+            fitPhoneChat();
+            if(focusInput && !byId('team-chat-input').disabled)byId('team-chat-input').focus({preventScroll:true});
+        }
     }
     function setPlaying(value) {
         playing = !!value;
@@ -6108,6 +6210,10 @@ const TeamUI = (() => {
         byId('team-panel-leave').addEventListener('click', leave);
         byId('team-open-chat').addEventListener('click', () => setOpen(true, true));
         byId('team-toggle').addEventListener('click', () => setOpen(!opened));
+        if(mobilePlay){
+            window.visualViewport?.addEventListener('resize',fitPhoneChat);
+            window.visualViewport?.addEventListener('scroll',fitPhoneChat);
+        }
         byId('team-panel-close').addEventListener('click', () => { setOpen(false); byId(playing ? 'team-toggle' : 'team-open-chat').focus({preventScroll:true}); });
         byId('team-chat-mute').addEventListener('click', () => {
             muted = !muted; unread = 0;

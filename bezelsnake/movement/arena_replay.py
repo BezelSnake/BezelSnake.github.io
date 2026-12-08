@@ -175,6 +175,77 @@ def online_round(page):
     assert not page.evaluate("!!ArenaTools.guard")
 
 
+def phone_round(browser):
+    page=browser.new_page(viewport={"width":320,"height":640},is_mobile=True,has_touch=True)
+    page.add_init_script("requestAnimationFrame=()=>1")
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.route("https://ntl-slither.com/**",lambda route:route.fulfill(json=[
+        {"nick":parse_qs(urlsplit(route.request.url).query)["nick"][0]}]))
+    touch=page.context.new_cdp_session(page)
+    with local_bot(page) as routes:
+        page.goto(PAGE)
+        assert page.is_hidden("#phone-actions")
+        page.tap("#btn-private")
+        page.tap("#private-form [type=submit]")
+        assert page.is_hidden("#team-toggle")
+        bot=page.locator("#phone-bot")
+        eyes=page.locator("#phone-eyes")
+        b=bot.locator("span").bounding_box()
+        e=eyes.locator("span").bounding_box()
+        assert b["y"]==e["y"] and e["x"]-(b["x"]+b["width"])==30
+        contact={"id":2,"x":e["x"]+10,"y":e["y"]+12}
+        steer={"id":1,"x":150,"y":340}
+        touch.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[steer]})
+        touch.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[steer,contact]})
+        assert page.evaluate("!!ArenaTools.eyes && !!TouchControls.steering && !GameState.inputs.boost")
+        touch.send("Input.dispatchTouchEvent",{"type":"touchCancel","touchPoints":[]})
+        assert eyes.get_attribute("aria-pressed")=="false" and not page.evaluate("!!ArenaTools.eyes")
+        eyes.tap()
+        assert not page.evaluate("!!ArenaTools.eyes")
+        bot.tap()
+        page.wait_for_function("ArenaTools.guard?.phase==='Foraging'",polling=20)
+        assert bot.get_attribute("aria-pressed")=="true"
+        bot.tap()
+        assert not page.evaluate("!!ArenaTools.guard")
+        page.tap("#private-leave")
+        page.tap("#btn-settings")
+        page.locator("#team-id").fill("0123456789test123")
+        page.locator("#team-key").fill("0123456789test456")
+        page.tap("#team-connect")
+        page.wait_for_function("TeamClient.snapshot().chatAvailable",polling=20)
+        page.tap("#btn-home")
+        play(page)
+        team=page.locator("#team-toggle")
+        t=page.locator("#team-toggle-label").bounding_box()
+        assert t["x"]==b["x"] and t["y"]>=b["y"]+b["height"]
+        team.tap()
+        page.wait_for_function("ArenaTools.guard?.phase==='Foraging'",polling=20)
+        assert page.is_visible("#team-panel") and page.is_visible("#team-guard-status")
+        page.locator("#team-chat-input").fill("Replay only")
+        page.tap("#team-chat-send")
+        assert page.locator("#team-chat-input").input_value()==""
+        page.tap("#team-panel-close")
+        count=len(routes)
+        team.tap()
+        assert len(routes)==count and bot.get_attribute("aria-pressed")=="true"
+        # Simulate keyboard-reduced landscape space and check the composer is reachable.
+        page.set_viewport_size({"width":667,"height":290})
+        page.tap("#team-chat-input")
+        page.tap("#team-panel-close")
+        page.locator("#game-canvas").tap(position={"x":260,"y":170})
+        assert not page.evaluate("!!ArenaTools.guard")
+        team.tap()
+        page.wait_for_function("ArenaTools.guard?.phase==='Foraging'",polling=20)
+        routes[-1].close(code=1012,reason="Fixture restart")
+        page.wait_for_function("!ArenaTools.guard",polling=20)
+        assert bot.get_attribute("aria-pressed")=="false" and "Bot off" in page.inner_text("#team-guard-status")
+        page.tap("#team-panel-leave")
+        assert team.is_hidden()
+        assert not errors,errors
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
@@ -184,11 +255,13 @@ if __name__ == "__main__":
         page.on("pageerror",lambda e:errors.append(str(e)))
         with local_bot(page) as routes:
             page.goto(PAGE)
+            assert page.is_hidden("#phone-actions")
             private_round(page,routes)
             assert parse_qs(urlsplit(routes[-1].url).query)=={"bot":["wyrm"],"kiosk":["2000"]}
             choose_guard(page)
             online_round(page)
             assert parse_qs(urlsplit(routes[-1].url).query)=={"bot":["ntl"]}
         assert not errors,errors
+        phone_round(browser)
         browser.close()
     print("Arena shortcut, coil, clearance, online heading and one-shot chat replays passed.")
