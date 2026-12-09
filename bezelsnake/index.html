@@ -23,10 +23,25 @@
 
         #minimap-container {
             position: absolute; top: 20px; left: 20px; width: 180px; height: 180px;
-            background: rgba(0, 0, 0, 0.6); border-radius: 50%;
+            border-radius: 50%;
             border: 2px solid rgba(255, 255, 255, 0.2); overflow: hidden;
+            background:
+                linear-gradient(90deg,transparent 49.7%,#19232bc2 50%,transparent 50.4%),
+                linear-gradient(0deg,transparent 49.7%,#19232bc2 50%,transparent 50.4%),
+                radial-gradient(circle,transparent 44%,#c6d5e32b 44.6%,transparent 45.3%),
+                conic-gradient(#263440cf 0 25%,#405262d9 25% 50%,#263440cf 50% 75%,#405262d9 75% 100%);
+            box-shadow:0 2px 9px #0007;pointer-events:none;
         }
-        #minimap { width: 100%; height: 100%; }
+        #minimap-container canvas {position:absolute;inset:6%;width:88%;height:88%;border-radius:50%}
+        #minimap-field {opacity:.79;filter:drop-shadow(0 0 .65px #f2f5ff88)}
+        .map-compass {position:absolute;inset:1.5%;font:600 clamp(8px,1.2vmin,11px)/1 system-ui;color:#dae2e8b8}
+        .map-compass span {position:absolute}
+        .map-compass .north,.map-compass .south {left:50%;transform:translateX(-50%)}
+        .map-compass .east,.map-compass .west {top:50%;transform:translateY(-50%)}
+        .map-compass .south {bottom:0}.map-compass .east {right:0}
+        @media(min-width:800px) and (pointer:fine) {
+            #minimap-container {top:auto;left:auto;right:16px;bottom:96px}
+        }
 
         /* Wyrm's Nunito Bold HUD face, scoped to these two overlays. */
         /* Copyright 2014 The Nunito Project Authors (contact@sansoxygen.com)
@@ -850,7 +865,9 @@ html, body, #menu-overlay { overscroll-behavior:none; }
         </div>
         <div id="arena-names" aria-label="Player nametags"></div>
         <div id="minimap-container">
-            <canvas id="minimap" width="180" height="180"></canvas>
+            <canvas id="minimap-field" width="256" height="256" aria-hidden="true"></canvas>
+            <div class="map-compass" aria-hidden="true"><span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span></div>
+            <canvas id="minimap" width="360" height="360" role="img" aria-label="Arena map. The green arrow shows your position and heading."></canvas>
         </div>
 
         <div id="leaderboard-container" role="region" aria-labelledby="leaderboard-title" hidden>
@@ -3111,14 +3128,14 @@ const TeamArena = (() => {
             server:player ? (server(network.endpoint || network.selectedTarget) || '_GAME_MENU_') : '_GAME_MENU_',
             snakeId:player ? id(player) : 0};
     }
-    function draw(ctx, view, scale) {
+    function draw(ctx, view, scale, offset=0) {
         if (view.status !== 'connected' || view.lastUpdate === null || clock() - view.lastUpdate > 12000) return;
         const current = server(network.endpoint || network.selectedTarget);
         if (!current) return;
         ctx.save(); ctx.strokeStyle = '#bbabd9'; ctx.fillStyle = '#bbabd9'; ctx.lineWidth = 1.5;
         for (const member of view.members) {
             if (member.self || !member.located || server(member.server) !== current) continue;
-            const x = member.x * scale, y = member.y * scale;
+            const x = offset + member.x * scale, y = offset + member.y * scale;
             if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 180 || y < 0 || y > 180) continue;
             ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.stroke();
             ctx.beginPath(); ctx.arc(x, y, 1.5, 0, TAU); ctx.fill();
@@ -3207,10 +3224,176 @@ const TeamArena = (() => {
             }
         }
 
+// Occupancy packet formats and the cell response follow Wyrm's arena_protocol.h,
+// minimap_packet and redraw.c (see Wyrm-LICENSE.txt and Wyrm-COPYRIGHT.txt).
+// Coordinates in the bitmap are arena-wide. They carry no names or snake IDs.
+class ArenaMap {
+    constructor(field, markers) {
+        this.field=field;
+        this.ctx=field.getContext('2d');
+        this.markers=markers.getContext('2d');
+        this.markers.setTransform(2,0,0,2,0,0);
+        this.radii=new Float64Array(38);
+        this.radiusWeights=Array.from(this.radii,(_,i)=>(1-Math.cos(Math.PI*i/(this.radii.length-1)))/2);
+        this.reset();
+    }
+    reset() {
+        this.size=0;
+        this.radiusTarget=null;
+        this.radiusIndex=this.radiusSteps=this.radiusFraction=0;
+        this.cells=this.next=this.intensity=this.changing=this.image=null;
+        this.count=0;
+        this.lastDraw=null;
+        this.nextSample=-Infinity;
+        this.ctx.clearRect(0,0,this.field.width,this.field.height);
+        this.markers.clearRect(0,0,180,180);
+    }
+    packet(type, view) {
+        let offset=3;
+        const byte=()=>view.getUint8(offset++);
+        const layers=type==='L'?byte():1;
+        const size=type==='V'?this.size:type==='u'?80:byte()*256+byte();
+        if(size<1 || size>512 || !layers)throw Error('Invalid arena map dimensions or missing base');
+        const length=size*size;
+        const resized=size!==this.size;
+        const next=resized?new Uint8Array(length):this.next;
+        if(type==='V')next.set(this.cells);
+        else next.fill(0);
+        const forward=type==='u', step=forward?1:-1;
+        const extended=type!=='u' && type!=='U';
+        for(let layer=0;layer<layers;layer++){
+            if(type==='L' && offset===view.byteLength)throw Error('Incomplete arena map layer');
+            let cell=forward?0:length-1;
+            while(offset<view.byteLength && cell>=0 && cell<length){
+                const code=byte();
+                if(code>=128){
+                    cell+=step*(extended && code===255?126*byte():code-128);
+                }else{
+                    for(let bit=64;bit && cell>=0 && cell<length;bit>>=1,cell+=step){
+                        if(code&bit)next[cell]=type==='V'?1-next[cell]:1;
+                    }
+                }
+            }
+        }
+        // Publish only after the entire packet, including every layer, decoded.
+        if(resized){
+            this.field.width=this.field.height=size;
+            this.image=this.ctx.createImageData(size,size);
+            this.image.data.fill(255);
+            for(let i=3;i<this.image.data.length;i+=4)this.image.data[i]=0;
+            this.intensity=new Float32Array(length);
+            this.changing=new Uint32Array(length);
+            this.cells=new Uint8Array(length);
+            this.size=size;
+        }
+        this.next=this.cells;
+        this.cells=next;
+        this.count=0;
+        for(let i=0;i<length;i++){
+            if(this.intensity[i]!==next[i])this.changing[this.count++]=i;
+        }
+    }
+    fade(dt) {
+        if(!this.count)return;
+        const weight=.035*Math.min(5,Math.max(0,dt)/8);
+        let pending=0;
+        for(let j=0;j<this.count;j++){
+            const i=this.changing[j],target=this.cells[i];
+            let light=this.intensity[i]+(target-this.intensity[i])*weight;
+            if(Math.abs(target-light)<.012)light=target;
+            else this.changing[pending++]=i;
+            this.intensity[i]=light;
+            this.image.data[4*i+3]=Math.round(255*light*light*(3-2*light));
+        }
+        this.count=pending;
+        this.ctx.putImageData(this.image,0,0);
+    }
+    displayRadius(target, dt) {
+        // Wyrm schedules a change of arena radius over 38 eight-ms simulation steps.
+        // Overlapping rim updates blend into the already scheduled positions.
+        if(this.radiusTarget===null){
+            this.radii.fill(target);
+            this.radiusTarget=this.radius=target;
+        }else if(target!==this.radiusTarget){
+            for(let j=0;j<this.radii.length;j++){
+                const i=(this.radiusIndex+j)%this.radii.length;
+                this.radii[i]+=(target-this.radii[i])*this.radiusWeights[j];
+            }
+            this.radiusTarget=target;
+            this.radiusSteps=this.radii.length;
+        }
+        this.radiusFraction+=Math.min(5,Math.max(0,dt)/8);
+        const ticks=Math.floor(this.radiusFraction);
+        this.radiusFraction-=ticks;
+        const count=Math.min(this.radiusSteps,ticks);
+        for(let i=0;i<count;i++){
+            this.radius=this.radii[this.radiusIndex];
+            this.radii[this.radiusIndex]=target;
+            this.radiusIndex=(this.radiusIndex+1)%this.radii.length;
+        }
+        this.radiusSteps-=count;
+        return this.radius;
+    }
+    drawBodies(snakes, center, radius) {
+        const width=256;
+        if(this.field.width!==width)this.field.width=this.field.height=width;
+        const ctx=this.ctx,scale=width/(2*radius),origin=center-radius;
+        ctx.clearRect(0,0,width,width);
+        ctx.strokeStyle='#edf2ff';ctx.lineWidth=1.65;ctx.lineJoin=ctx.lineCap='round';
+        ctx.beginPath();
+        for(const s of snakes){
+            if(s.dead)continue;
+            const head=s.lastRender===null?s:s.visualHead;
+            if(!head || !Number.isFinite(head.x))continue;
+            let x=(head.x-origin)*scale,y=(head.y-origin)*scale;
+            ctx.moveTo(x,y);
+            // World knots survive camera culling, including in the private arena.
+            const points=s.pts;
+            if(points?.length){
+                for(let j=points.length-1;j>=0;j--){
+                    const p=points[j],nx=(p.xx+(p.fx||0)-origin)*scale,ny=(p.yy+(p.fy||0)-origin)*scale;
+                    if(j && (nx-x)**2+(ny-y)**2<.16)continue;
+                    ctx.lineTo(nx,ny);x=nx;y=ny;
+                }
+            }else{
+                for(const p of s.segments)ctx.lineTo((p.x-origin)*scale,(p.y-origin)*scale);
+            }
+            ctx.lineTo(x+.05,y);
+        }
+        ctx.stroke();
+    }
+    draw(now, player, arena, snakes, privateArena, drawTeam) {
+        if(!arena || !player)return;
+        const dt=this.lastDraw===null?16:now-this.lastDraw;
+        const radius=this.displayRadius(arena.serverRadius,dt),center=arena.centerX;
+        this.lastDraw=now;
+        if(!(radius>0))return;
+        if(this.size)this.fade(dt);
+        else if(now>=this.nextSample){
+            this.drawBodies(snakes,center,radius);
+            this.nextSample=now+500;
+        }
+        const ctx=this.markers, scale=90/radius;
+        ctx.clearRect(0,0,180,180);
+        if(!privateArena)drawTeam(ctx,scale,90-center*scale);
+        const head=player.visualHead;
+        const dx=(head.x-center)*scale,dy=(head.y-center)*scale;
+        const edge=Math.max(1,Math.hypot(dx,dy)/88);
+        ctx.save();
+        ctx.translate(90+dx/edge,90+dy/edge);
+        ctx.rotate(head.angle);
+        ctx.beginPath();ctx.moveTo(5.5,0);ctx.lineTo(-3.8,-3.5);ctx.lineTo(-1.9,0);ctx.lineTo(-3.8,3.5);ctx.closePath();
+        ctx.lineJoin='round';ctx.lineWidth=2;ctx.strokeStyle='#112322';ctx.stroke();
+        ctx.fillStyle='#7dffbd';ctx.fill();ctx.restore();
+    }
+}
+
+        const arenaMap=new ArenaMap($('minimap-field'),$('minimap'));
+        const drawMapTeam=(ctx,scale,offset)=>TeamArena.draw(ctx,teamView,scale,offset);
         class Network {
             constructor(){this.inbox=[];this.inboxBytes=0;this.ws=null;this.playerName='';this.pingInterval=null;this.deadline=null;this.helloDeadline=null;this.reset();}
             reset(){this.deathTrail=new DeathPelletTrail();this.ntl=new NtlSteering();this.angleIntervalMs=34;this.timingChoice=null;this.serverProfile=null;this.connectionTimingMode='wyrm';this.foodEater=-1;this.cancelControlTimers();this.pendingAngle=null;this.pendingBoost=null;this.lastAngleSentAt=-Infinity;this.lastBoostSentAt=-Infinity;this.lastPingSentAt=-Infinity;this.txAngles=0;this.txBoosts=0;this.txPings=0;this.lastReceiveAt=null;this.lastSession=null;this.sessionStartedAt=clock();this.relayReady=false;this.relayError='';this.relayDisconnect=null;this.browserClose=null;this.browserSocketError=false;this.clientEnd=null;this.roundEnd=null;this.lastHeartbeatTickAt=null;this.maxHeartbeatGapMs=0;this.selectedTarget='';this.endpoint='';this.timestampFrames=false;this.lastAngle=-1;this.lastBoost=false;this.spawnSent=false;this.spawnPacket=null;this.challengeReplies=0;this.spawnRequests=0;this.rx=0;this.rejected=0;this.types=new Map();this.unknown=new Map();this.foodSector=-1;this.eatenSector=-1;this.foodColor=0;this.scoreBase=[];this.scoreMultiplier=[];this.baseSpeed=0;this.speedPerScale=0;this.lastPong=null;this.pingAt=null;}
-            clearWorld(){this.deathTrail.cells.clear();this.inbox=[];this.inboxBytes=0;RoundStats.finish();FoodEffects.clear();ArenaBoundary.reset();TeamArena.reset();Motion.reset();ArenaLabels.reset();for(const s of GameState.snakes.values())s.release?.();GameState.snakes.clear();GameState.food.clear();GameState.player=null;Object.assign(GameState,{protocol:0,sectorSize:0,step:0,tailFollow:.43,turnRate:.033,speedAngleDivisor:4.8,baseSpeed:4.25,speedPerScale:.5,arenaRadius:21600,rank:null,total:null,leaderboard:null});GameState.inputs.boost=false;}
+            clearWorld(){this.deathTrail.cells.clear();this.inbox=[];this.inboxBytes=0;RoundStats.finish();FoodEffects.clear();arenaMap.reset();ArenaBoundary.reset();TeamArena.reset();Motion.reset();ArenaLabels.reset();for(const s of GameState.snakes.values())s.release?.();GameState.snakes.clear();GameState.food.clear();GameState.player=null;Object.assign(GameState,{protocol:0,sectorSize:0,step:0,tailFollow:.43,turnRate:.033,speedAngleDivisor:4.8,baseSpeed:4.25,speedPerScale:.5,arenaRadius:21600,rank:null,total:null,leaderboard:null});GameState.inputs.boost=false;}
             status(s){$('status-text').textContent=s;}
             connectionStage(){return GameState.player?'playing':GameState.protocol?'world setup':this.spawnSent?'waiting for spawn':'connecting';}
             connect(address,name){
@@ -3358,7 +3541,7 @@ const TeamArena = (() => {
                         if(GameState.player?.id===v.getUint16(3))GameState.player.boops=u24(v,5);
                         return;
                     }
-                    if(type==='l')this.parseLeaderboard(v);else if(type==='S')TeamArena.packet(v,arrived);else if(type==='s')this.parseSnake(v);else if('gGnN+='.includes(type))this.parseMovement(type,v,arrived);else if('FbfcC<w'.includes(type))this.parseFood(type,v);else if(type==='z')ArenaBoundary.packet(v,arrived);else if('rh'.includes(type))this.bodySize(type,v);else if('eE345d7'.includes(type))this.updateSpeed(type,v,arrived);else this.unknown.set(type,(this.unknown.get(type)||0)+1);
+                    if('MUVLu'.includes(type))arenaMap.packet(type,v);else if(type==='l')this.parseLeaderboard(v);else if(type==='S')TeamArena.packet(v,arrived);else if(type==='s')this.parseSnake(v);else if('gGnN+='.includes(type))this.parseMovement(type,v,arrived);else if('FbfcC<w'.includes(type))this.parseFood(type,v);else if(type==='z')ArenaBoundary.packet(v,arrived);else if('rh'.includes(type))this.bodySize(type,v);else if('eE345d7'.includes(type))this.updateSpeed(type,v,arrived);else this.unknown.set(type,(this.unknown.get(type)||0)+1);
                 }catch(e){if(++this.rejected<=8)console.warn('Rejected game packet',type,v.byteLength,e.message);}
             }
             setup(v){if(v.byteLength<26)throw Error('Short setup');const version=v.getUint8(25),radius=u24(v,3),sector=v.getUint16(8),max=v.getUint16(6);if(!radius||!sector||version<11||version>19){this.status('Unsupported world setup: protocol '+version);return;}
@@ -4038,7 +4221,6 @@ const TeamArena = (() => {
                 this.hudRank = document.getElementById('hud-rank');
                 this.hudTotal = document.getElementById('hud-total');
                 this.hudPlayerName = document.getElementById('hud-player-name');
-                this.minimapCtx = document.getElementById('minimap').getContext('2d');
             }
             update() {
                 const p=GameState.player;
@@ -4054,20 +4236,6 @@ const TeamArena = (() => {
                 ArenaLabels.leaderboard();
                 this.hudPlayerName.textContent=p?.name??'Not spawned';
                 $('hud-boops').textContent='—';
-                if (!p) {this.minimapCtx.clearRect(0,0,180,180);return;}
-
-                this.minimapCtx.clearRect(0, 0, 180, 180);
-                this.minimapCtx.fillStyle = '#fff';
-                const mapScale = 180 / (GameState.arenaRadius * 2);
-                const head=p.visualHead||p;
-                const px = 90 + (head.x - GameState.arenaRadius) * mapScale;
-                const py = 90 + (head.y - GameState.arenaRadius) * mapScale;
-                this.minimapCtx.beginPath();
-                this.minimapCtx.arc(px, py, 4, 0, Math.PI * 2);
-                this.minimapCtx.fill();
-                this.minimapCtx.fillStyle='#9b8ae8';
-                for(const s of GameState.snakes.values())if(s!==p&&s.lastRender!==null){this.minimapCtx.beginPath();this.minimapCtx.arc(s.x*mapScale,s.y*mapScale,2,0,TAU);this.minimapCtx.fill();}
-                if (!GameState.privateArena) TeamArena.draw(this.minimapCtx, teamView, mapScale);
             }
         }
 
@@ -5097,6 +5265,7 @@ const TeamArena = (() => {
                 if(GameState.privateArena)GameState.privateArena.end();else network.leave(Graphics.error,'graphics-error');
                 return false;
             }
+            arenaMap.draw(now,GameState.player,ArenaBoundary.sample(now),GameState.snakes.values(),GameState.privateArena,drawMapTeam);
             ArenaTools.draw(camX,camY,now);
             renderFrames++;ArenaLabels.draw(camX,camY,now);
             if(TouchControls.steering)TouchControls.draw(camX,camY);
