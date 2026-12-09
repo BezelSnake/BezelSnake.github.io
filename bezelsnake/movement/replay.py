@@ -467,6 +467,27 @@ def check_control_receipts(page, setup, spawn):
         network.pingAt=Motion.pingAt=t;
         network.dispatch(view([0,0,112]),t-1);
         if(network.pingAt!==t)throw Error('Stale pong cleared a later ping');
+        // Delay only the pong; keep delivering game traffic and advancing frames.
+        network.ws.send=()=>{};network.pingAt=null;
+        network.sendPing();
+        for(let i=0;i<50;i++){
+            t+=16;
+            network.acceptFrame(view([51,108]),t);
+            network.notePingGap('frame',t);
+            advanceWorld(t,p);
+        }
+        if(Motion.lagging)throw Error('A late pong slowed a healthy stream');
+        network.acceptFrame(view([112]),t);
+        const peak=network.captureSession().worstForegroundPing;
+        if(peak.roundTripMs!==800 || peak.maxFrameGapMs!==16 || peak.maxPacketGapMs!==16)
+            throw Error('Late heartbeat was not distinguished from a stalled browser');
+        network.sendPing();t+=850;advanceWorld(t,p);
+        if(!Motion.lagging)throw Error('Stalled stream never entered lag recovery');
+        network.acceptFrame(view([51,108]),t);advanceWorld(t,p);
+        if(Motion.lagging)throw Error('Traffic resumed but the simulation stayed slow');
+        network.acceptFrame(view([112]),t);
+        if(network.worstPing.maxFrameGapMs!==850 || network.worstPing.maxPacketGapMs!==850)
+            throw Error('Missing frame and receive gaps for stalled browser');
         network.clearWorld();
     }""", [setup, spawn])
 
