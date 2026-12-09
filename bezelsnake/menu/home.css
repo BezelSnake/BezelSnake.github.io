@@ -4,7 +4,7 @@
   background:var(--menu-bg); color:var(--menu-text);
 }
 #menu-overlay:has(#skin-studio[open]) { background:transparent; }
-#menu-overlay .home-masthead { margin-bottom:clamp(28px,6vh,68px); }
+#menu-overlay .home-masthead { position:relative; z-index:1; margin-bottom:clamp(28px,6vh,68px); }
 #menu-overlay .home-wordmark { margin:0; line-height:0; }
 #menu-overlay .home-wordmark img { display:block; width:min(764px,90vw); max-width:100%; height:auto; margin-inline:auto; mask-image:linear-gradient(transparent,#000 5%,#000 94%,transparent); }
 #menu-overlay .home-skin,#menu-overlay .home-round { padding-top:0; }
