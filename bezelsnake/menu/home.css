@@ -1,0 +1,84 @@
+#menu-overlay {
+  --menu-bg:#222; --menu-panel:#1c1c1c; --menu-text:#fafafa; --menu-line:#414141;
+  --menu-muted:#b9b7b6; --menu-purple:#ccc7d0; --menu-lime:#a8dc60;
+  background:var(--menu-bg); color:var(--menu-text);
+}
+#menu-overlay:has(#skin-studio[open]) { background:transparent; }
+#menu-overlay .home-masthead { margin-bottom:clamp(28px,6vh,68px); }
+#menu-overlay .title-dance { display:flex; justify-content:center; align-items:center; gap:clamp(8px,1.5vw,24px); }
+#menu-overlay .title-dance canvas { width:clamp(38px,7.2vw,102px); aspect-ratio:1; }
+#menu-overlay .home-wordmark { color:white; font:700 clamp(52px,7.4vw,106px)/1 system-ui,sans-serif; letter-spacing:-.035em; text-shadow:0 0 11px #ffffff65; }
+#menu-overlay .home-skin,#menu-overlay .home-round { padding-top:0; }
+#menu-overlay .home-round { width:max-content; max-width:100%; }
+#menu-overlay .home-section-heading { color:white; font-size:clamp(18px,1.65vw,25px); font-weight:720; }
+#menu-overlay .home-round-stats { margin-top:19px; }
+#menu-overlay .home-stat { display:flex; align-items:center; gap:16px; min-height:40px; padding:5px 2px; border-bottom:1px solid #aaa; }
+#menu-overlay .home-stat:last-child { border:0; }
+#menu-overlay .home-stat dt { display:grid; place-items:center; width:26px; color:#978da3; font-size:22px; }
+#menu-overlay .home-stat img { width:25px; height:25px; object-fit:contain; }
+#menu-overlay .home-stat dd { margin:0; color:white; font:600 15px/1.2 ui-monospace,monospace; }
+#menu-overlay .home-join { background:#1c1c1c; border:1px solid #414141; border-radius:9px; box-shadow:0 12px 70px #0003; padding:clamp(18px,2.3vw,32px); }
+#quick-access-title { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+#menu-overlay .home-join .menu-field label { color:#fafafa; font-weight:680; font-size:19px; }
+#menu-overlay .home-join .menu-field input { background:#181818; border-color:#3e3e3e; text-align:center; color:white; font-size:18px; }
+#menu-overlay .home-join .menu-field input::placeholder { color:#979594; }
+#menu-overlay .home-join #btn-settings,#menu-overlay #edit-skin,#menu-overlay #btn-private { color:#eee; background:#202020; border-color:#484848; }
+#menu-overlay #btn-settings svg { display:none; }
+#menu-overlay #edit-skin { min-width:132px; }
+#menu-overlay #btn-play { background:linear-gradient(105deg,#93d751,#c2e469); border:0; color:#152209; font-size:21px; min-height:52px; }
+#menu-overlay #btn-play:hover { filter:brightness(1.06); }
+#menu-overlay .home-wyrm { border-color:#444; margin-top:24px; color:#aaa; }
+#menu-overlay .home-round-note,#menu-overlay .home-join #status-text { color:#aaa; }
+#menu-overlay .home-join #status-text:empty { display:none; }
+#menu-overlay .menu-footer { color:#aaa; }
+#menu-overlay .menu-control-key,#menu-overlay .menu-button:hover { background:#2c2c2c; border-color:#666; }
+#menu-overlay .menu-settings-card,#menu-overlay .menu-select,#menu-overlay .teams-status,
+#menu-overlay .team-members,#menu-overlay .teams-fields input { background-color:#1b1b1b; border-color:#414141; }
+#menu-overlay .menu-settings-card :is(.menu-setting-help,.teams-service-note,.touch-range .ends) { color:#bcbaba; }
+#menu-overlay .menu-settings-card :is(strong,legend,h2) { color:#fafafa; }
+#menu-overlay .menu-settings-card :is(.menu-setting-row,.team-member) { border-color:#363636; }
+#menu-overlay .menu-settings-card input:not([type=range]) { accent-color:#abda66; }
+#arena-picker { position:fixed; z-index:50; background:#171717; color:white; border:1px solid #585858; border-radius:8px; overflow:hidden; box-shadow:0 6px 24px #0008; font:600 13px/1.3 system-ui,sans-serif; }
+#arena-options { overflow:auto; overscroll-behavior:contain; scrollbar-color:#777 #242424; touch-action:pan-y; }
+.arena-result { display:grid; grid-template-columns:4ch minmax(0,1fr) minmax(0,1.42fr) auto; align-items:center; gap:10px; padding:8px 12px; cursor:pointer; background:#303030; min-height:35px; font-variant-numeric:tabular-nums; }
+.arena-result:nth-child(even) { background:#151515; }
+.arena-result[aria-selected=true],.arena-result:hover { box-shadow:inset 3px 0 #aadc66; background:#42433d; }
+.arena-result span { min-width:0; overflow-wrap:anywhere; }
+.arena-result .arena-ping { text-align:right; white-space:nowrap; color:#d0e8b3; }
+#arena-picker-note { margin:0; padding:6px 12px; color:#c9c9c9; background:#202020; font-size:11px; }
+@media (min-width:961px) {
+  #arena-picker { font-size:15px; }
+  #menu-overlay .menu-home { padding:clamp(18px,4vh,46px) 0 8px; }
+  #menu-overlay .home-masthead { margin-bottom:clamp(28px,7vh,72px); }
+  #menu-overlay .home-wyrm { max-width:98ch; margin-top:clamp(14px,3.8vh,38px); padding:10px 4px 0; font-size:12px; }
+  #menu-overlay .menu-shell { width:min(1280px,100%); }
+  #menu-overlay .home-grid { grid-template-columns:minmax(0,1fr) minmax(322px,354px) minmax(0,1fr); gap:clamp(26px,4vw,76px); }
+  #menu-overlay .home-skin-stage { margin-inline:-12px; }
+  #menu-overlay .home-join .menu-join-form { gap:18px; }
+  #menu-overlay .home-join #btn-private { min-height:30px; font-size:13px; padding:3px 10px; }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-height:720px) {
+  #menu-overlay #screen-home .home-masthead { justify-content:center; padding:4px 0; }
+  #menu-overlay #screen-home .title-dance { width:100%; }
+  #menu-overlay #screen-home .title-dance canvas { width:34px; }
+  #menu-overlay #screen-home .home-wordmark { font-size:36px; }
+}
+@media (max-width:960px) {
+  #menu-overlay .home-round-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+}
+@media (max-width:600px) {
+  .arena-result { grid-template-columns:4ch minmax(0,1fr) auto; gap:1px 10px; padding:7px 10px; }
+  .arena-result .arena-v6 { grid-column:2; grid-row:2; color:#ccc; font-size:11px; }
+  .arena-result .arena-ping { grid-column:3; grid-row:1 / span 2; }
+}
+@media (pointer:coarse) {
+  #menu-overlay .home-masthead { gap:3px 10px; margin-bottom:6px; }
+  #menu-overlay .title-dance { gap:6px; }
+  #menu-overlay .title-dance canvas { width:clamp(24px,5.6vmin,40px); }
+  #menu-overlay .home-wordmark { font-size:clamp(26px,6.8vmin,44px); }
+  #menu-overlay .home-join { padding:10px 14px; }
+  #menu-overlay .home-join .menu-field label { font-size:15px; }
+  #menu-overlay .home-join .menu-field input { min-height:40px; }
+  #menu-overlay #btn-play { min-height:44px; }
+  #menu-overlay .home-round-stats { margin-top:4px; }
+}

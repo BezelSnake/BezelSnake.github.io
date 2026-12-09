@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the BezelSnake arena picker every 15 minutes
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=15min
+
+[Install]
+WantedBy=timers.target
