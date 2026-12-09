@@ -22,7 +22,7 @@
         #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; color: white; }
 
         #minimap-container {
-            position: absolute; top: 20px; left: 20px; width: 180px; height: 180px;
+            position: absolute; top: 20px; left: 20px; width: 240px; height: 240px;
             border-radius: 50%;
             border: 2px solid rgba(255, 255, 255, 0.2); overflow: hidden;
             background:
@@ -762,7 +762,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
   #menu-overlay .home-join input { font-size:16px; }
   #menu-overlay .home-skin, #menu-overlay .home-round { grid-area:auto; padding-top:6px; }
   #menu-overlay .home-wyrm { margin-top:10px; }
-  #minimap-container { top:8px; left:8px; width:clamp(64px,18vmin,100px); height:clamp(64px,18vmin,100px); }
+  #minimap-container { top:8px; left:8px; width:clamp(112px,24vmin,150px); height:clamp(112px,24vmin,150px); }
   #team-hud { top:calc(clamp(64px,18vmin,100px) + 12px); left:8px; }
   #leaderboard-container { top:52px; right:6px; width:min(31vw,180px); font-size:11px; }
   #zoom-label { top:5px; right:60px; }
@@ -3138,13 +3138,21 @@ const TeamArena = (() => {
         if (view.status !== 'connected' || view.lastUpdate === null || clock() - view.lastUpdate > 12000) return;
         const current = server(network.endpoint || network.selectedTarget);
         if (!current) return;
-        ctx.save(); ctx.strokeStyle = '#bbabd9'; ctx.fillStyle = '#bbabd9'; ctx.lineWidth = 1.5;
-        for (const member of view.members) {
+        const teamColours=['#9f8cff','#64d8ff','#ff85c8','#ffd166','#72f1b8','#ff9f68'];
+        ctx.save();
+        for (const [index,member] of view.members.entries()) {
             if (member.self || !member.located || server(member.server) !== current) continue;
             const x = offset + member.x * scale, y = offset + member.y * scale;
             if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 180 || y < 0 || y > 180) continue;
-            ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.stroke();
-            ctx.beginPath(); ctx.arc(x, y, 1.5, 0, TAU); ctx.fill();
+            const colour=teamColours[index%teamColours.length];
+            ctx.translate(x,y);
+            ctx.strokeStyle=colour;ctx.fillStyle=colour;ctx.lineWidth=1.7;
+            ctx.beginPath();
+            ctx.moveTo(0,-5.4);ctx.lineTo(5.4,0);ctx.lineTo(0,5.4);ctx.lineTo(-5.4,0);
+            ctx.closePath();ctx.stroke();
+            ctx.beginPath();ctx.arc(0,0,2.1,0,TAU);ctx.fill();
+            ctx.beginPath();ctx.arc(0,0,7.2,0,TAU);ctx.strokeStyle=colour+'66';ctx.lineWidth=1;ctx.stroke();
+            ctx.translate(-x,-y);
         }
         ctx.restore();
     }
