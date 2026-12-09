@@ -1,0 +1,91 @@
+--- a/proxy.js
++++ b/proxy.js
+@@ -136,3 +136,4 @@
+     const cloud = mode === 'cloud';
+-    const policy = cloud ? createRelayPolicy(options) : null;
++    const routes = cloud ? require('./arena-routes.cjs')() : null;
++    const policy = cloud ? createRelayPolicy({...options, listedArena: address => routes.lookup(address) !== null}) : null;
+     const host = options.host || '127.0.0.1';
+@@ -235,2 +236,3 @@
+         const failures = [];
++        let retryTimer = null, retried = false;
+         const stats = { upstreamFrames: 0, downstreamFrames: 0, upstreamBytes: 0, downstreamBytes: 0 };
+@@ -276,3 +278,3 @@
+                 systemErrorCode: details.error?.code == null ? null : String(details.error.code).slice(0, 120),
+-                endpoint: current?.url || failures.at(-1)?.url || '',
++                endpoint: details.endpoint || current?.url || failures.at(-1)?.url || '',
+                 established: committed,
+@@ -314,2 +316,3 @@
+             clearTimeout(totalTimer);
++            clearTimeout(retryTimer);
+             resolution.abort();
+@@ -335,3 +338,3 @@
+         function finalFailure(prefix = 'Could not connect') {
+-            const last = failures.at(-1);
++            const last = failures[0];
+             const certificate = failures.find(f => /CERT|certificate|self.signed|issuer/i.test(f.code + ' ' + f.message));
+@@ -346,3 +349,12 @@
+             failures.push({ url: attempt.url, message: errorText(error), code: String(error?.code || '') });
+-            lastFailureDetails = details;
++            if (!lastFailureDetails) lastFailureDetails = {...details, endpoint: attempt.url};
++            const transient = error?.code === 'ECONNRESET' || error?.code === 'ETIMEDOUT' || details.observedCode === 1006;
++            if (nextIndex === 1 && transient && !retried) {
++                retried = true;
++                cancelAttempt(attempt);
++                current = null;
++                nextIndex--;
++                retryTimer = setTimeout(tryNext, 650 + Math.random()*300);
++                return;
++            }
+             if (endpointCache.get(target.cacheKey) === attempt.url) endpointCache.delete(target.cacheKey);
+@@ -364,2 +376,7 @@
+             });
++            if (!committed && !attempt.greetingTimer) {
++                attempt.greetingTimer = setTimeout(() => failAttempt(attempt, new Error('Arena did not answer the game opener.'),
++                    { side: 'relay', trigger: 'timeout' }), greetingTimeoutMs);
++                attempt.greetingTimer.unref();
++            }
+             stats.upstreamFrames++;
+@@ -408,5 +425,2 @@
+                 clearTimeout(attempt.dialTimer);
+-                attempt.greetingTimer = setTimeout(() => failAttempt(attempt, new Error('WebSocket opened but no game data arrived.'),
+-                    { side: 'relay', trigger: 'timeout' }), greetingTimeoutMs);
+-                attempt.greetingTimer.unref();
+                 flushInitial(attempt);
+@@ -445,2 +459,6 @@
+                 response.resume();
++                if ([401,403,429].includes(response.statusCode)) {
++                    finish(1008, error.message, true, {side:'upstream',trigger:'admission',observedReason:error.message});
++                    return;
++                }
+                 failAttempt(attempt, error, { side: 'upstream', trigger: 'handshake', error, observedReason: errorText(error) });
+@@ -457,2 +475,6 @@
+                 const details = { side: 'upstream', trigger: 'close', observedCode: code, observedReason: reason.toString() };
++                if (!committed && code === 1008) {
++                    finish(code, 'Game server declined the session' + suffix, true, details);
++                    return;
++                }
+                 if (committed) finish(code, code === 1006 ? 'Connection to the game server ended without a close frame (1006); no server reason was received.' : 'Game server closed the connection (' + code + ')' + suffix, true, details);
+@@ -491,3 +513,9 @@
+             target = parseTarget(rawTarget);
+-            if (cloud) policy.validateTarget(target);
++            if (cloud) {
++                if (!target.scheme && target.hostname.startsWith('[')) {
++                    const pair = routes.lookup(target.authority);
++                    if (pair?.v4) target = parseTarget(pair.v4);
++                }
++                policy.validateTarget(target);
++            }
+             candidates = buildCandidates(target);
+--- a/relay-policy.js
++++ b/relay-policy.js
+@@ -64,3 +64,3 @@
+     if (!origins.size || origins.size > 32) throw new Error('Configure between 1 and 32 allowed page origins.');
+-    const ports = options.allowedPorts ?? process.env.BEZEL_ALLOWED_UPSTREAM_PORTS ?? '443,444,446';
++    const ports = options.allowedPorts ?? process.env.BEZEL_ALLOWED_UPSTREAM_PORTS ?? '443,444,446,475';
+     const portValues = Array.isArray(ports) ? ports : String(ports).split(',');
+@@ -111,3 +111,3 @@
+     function validateTarget(target) {
+-        if (!allowedPorts.has(target.port)) throw refusal('This relay permits game ports ' + [...allowedPorts].join(', ') + '.');
++        if (!allowedPorts.has(target.port) && !options.listedArena?.(target.authority)) throw refusal('This relay permits game ports ' + [...allowedPorts].join(', ') + '.');
+         if (target.explicitPath && !['/', '/slither'].includes(target.path)) {

@@ -52,7 +52,7 @@ def check(browser, url, touch):
     addr = page.locator(".arena-v6")
     (addr.tap if touch else addr.click)()
     page.locator("#btn-play").click()
-    assert page.evaluate("window.joined") == "[2001:db8::1]:2407"
+    assert page.evaluate("window.joined") == "192.0.2.1:2407"
     field.fill("192.0.2.52:444")
     field.press("Escape")
     page.locator("#btn-play").click()

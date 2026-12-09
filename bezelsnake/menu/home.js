@@ -3,8 +3,8 @@ const ArenaMenu=(()=>{
     const list=document.getElementById('arena-options'), note=document.getElementById('arena-picker-note');
     const api='https://api.bezelsnake.io', cacheKey='bezel-arena-directory-v1';
     const assetRoot=document.currentScript.src;
-    let rows=[],matches=[],active=null,query='',loading=null,refreshed=0,stamp=0,routeMs=null;
-    let mayComplete=false,selectedAddress='';
+    let rows=[],matches=[],active=null,query='',loading=null,bundled=null,refreshed=0,stamp=0,routeMs=null;
+    let mayComplete=false;
     const id=s=>String(s.id).padStart(4,'0');
     function accept(data){
         if(!Number.isFinite(data?.updated)||data.updated<stamp||!Array.isArray(data.rows)||data.rows.length>4096)return false;
@@ -42,7 +42,7 @@ const ArenaMenu=(()=>{
         if(loading)return loading;
         if(Date.now()-refreshed<60000)return;
         refreshed=Date.now();
-        const initial=rows.length?null:download(new URL('arenas.json',assetRoot)).then(data=>{
+        bundled=rows.length?null:download(new URL('arenas.json',assetRoot)).then(data=>{
             if(accept(data)&&!panel.hidden)render(mayComplete);
         }).catch(()=>{});
         loading=(async()=>{
@@ -51,7 +51,8 @@ const ArenaMenu=(()=>{
                 if(!accept(data))throw Error('Empty directory');
                 try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch{}
             }catch{
-                await initial;
+                await bundled;
+                if(!rows.length)refreshed=0;
             }finally{
                 loading=null;
                 if(!panel.hidden)render(mayComplete);
@@ -75,9 +76,8 @@ const ArenaMenu=(()=>{
         panel.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
         active=null;
     }
-    function select(row,address){
+    function select(row){
         input.value=query=id(row);
-        selectedAddress=address||row.v4||row.v6;
         mayComplete=false;input.focus({preventScroll:true});close();
     }
     function highlight(key){
@@ -121,7 +121,7 @@ const ArenaMenu=(()=>{
     input.addEventListener('focus',()=>{query=input.value;mayComplete=false;open()});
     input.addEventListener('click',()=>{if(panel.hidden){query=input.value;open()}});
     input.addEventListener('input',e=>{
-        query=input.value;active=null;selectedAddress='';
+        query=input.value;active=null;
         mayComplete=!e.isComposing && !e.inputType?.startsWith('delete');
         if(panel.hidden)open();
         render(mayComplete);list.scrollTop=0;
@@ -146,7 +146,7 @@ const ArenaMenu=(()=>{
         const item=e.target.closest('[data-id]');
         if(!item)return;
         const row=matches.find(r=>id(r)===item.dataset.id);
-        select(row,e.target.classList.contains('arena-v6')?row.v6:row.v4);
+        if(row)select(row);
     });
     document.addEventListener('pointerdown',e=>{if(e.target!==input&&!panel.contains(e.target))close()});
     document.addEventListener('focusin',e=>{if(e.target!==input&&!panel.contains(e.target))close()});
@@ -159,10 +159,17 @@ const ArenaMenu=(()=>{
         if(!/^\d{1,5}$/.test(value))return value;
         const r=rows.find(r=>id(r)===value);
         if(!r)return null;
-        return selectedAddress && (selectedAddress===r.v4 || selectedAddress===r.v6)
-            ?selectedAddress:r.v4||r.v6;
+        return r.v4||r.v6;
     }
-    return {address,close,
+    async function resolveAddress(){
+        const value=address();
+        if(value)return value;
+        const live=refresh();
+        if(bundled)await Promise.race([live,bundled]);
+        if(!address())await live;
+        return address();
+    }
+    return {address,close,resolveAddress,
         prompt(){input.focus();query=input.value;open()}
     };
 })();
