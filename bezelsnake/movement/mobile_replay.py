@@ -220,9 +220,16 @@ def check(browser):
             if(draws!==(mode==='wyrm'?1:0))throw Error('Unexpected confirmed-turn redraw in '+mode);
         }""",mode)
     page.reload()
-    for width, height in [(844,390),(667,375),(568,320),(320,568),(360,740),(390,844)]:
+    for width, height in [(844,390),(667,375),(568,320),(740,280),(320,568),(360,740),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
         assert page.evaluate("document.documentElement.scrollWidth===innerWidth && $('screen-home').scrollHeight<=$('screen-home').clientHeight+1"), (width, height)
+        if width > height:
+            assert page.evaluate("""() => {
+                const rect = s => document.querySelector(s).getBoundingClientRect();
+                const [skin,join,results] = ['.home-skin','.home-join','.home-round'].map(rect);
+                return skin.width>0 && results.width>0 && skin.right<=join.left && join.right<=results.left &&
+                    skin.top===join.top && join.top===results.top && rect('#btn-private').bottom<=innerHeight;
+            }"""), (width, height)
     assert not errors, errors
     context.close()
     print("Mobile replay passed: private, Wyrm and NTL touch, fullscreen, layout, boost, settings and opt-in.")
