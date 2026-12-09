@@ -319,6 +319,25 @@ def check_missed_paint(page, setup, spawn):
         const pos=p.xx;
         t+=4000;gameLoop(t);
         if(p.xx-pos>120/8*p.sp/4+.01)throw Error('Unbounded resume');
+        // Desktop low-latency accepts the receipt immediately. A healthy refresh
+        // paints it once; if that refresh is missing, the pending timer paints it.
+        Graphics.lowLatencyAccepted=true;
+        const start=t,period=OnlineFrames.period,initial=draws.length;
+        until(start+6);network.acceptFrame(view([0,0,52,64]),t);
+        if(p.lastHeadingAt!==t || Math.abs(p.wang-Math.PI/2)>.001 || draws.length!==initial)
+            throw Error('Turn receipt delayed or duplicate desktop draw');
+        until(start+period-.1);gameLoop(t);
+        if(draws.length!==initial+1 || p.ang<=0 || OnlineFrames.turnTimer!==null)
+            throw Error('Healthy refresh missed the turn or left a retry pending');
+        const painted=t;
+        until(painted+6);network.acceptFrame(view([0,0,69,192]),t);
+        until(painted+OnlineFrames.period-.1);
+        if(draws.length!==initial+1)throw Error('Desktop turn redrew before a refresh was due');
+        until(painted+OnlineFrames.period+2);
+        if(draws.length!==initial+2 || draws.at(-1)!==OnlineFrames.lastExtra)
+            throw Error('Missed refresh did not submit the latest confirmed turn');
+        gameLoop(t);
+        if(draws.length!==initial+2)throw Error('Recovery painted the same turn twice');
         network.clearWorld();until(t+200);
         if(OnlineFrames.timer!==null || OnlineFrames.fence!==null)throw Error('Clock outlived session');
     }""", [setup, spawn])

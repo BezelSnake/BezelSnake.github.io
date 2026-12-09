@@ -2410,7 +2410,10 @@ const OnlineFrames={
     confirmedTurn(arrived){
         const phoneWyrm=mobilePlay && Settings.steeringMethod==='wyrm' && network.connectionTimingMode!=='ntl';
         const gap=phoneWyrm?Math.max(6,this.period*.5):Math.max(16,this.period);
-        const earliest=Math.max(this.lastExtra+gap,this.lastDraw+3,Motion.time+2);
+        // A desynchronized desktop canvas can show each submission. Give the
+        // next refresh the confirmed turn unless a whole frame has elapsed.
+        const drawGap=desktopFace && Graphics.lowLatencyAccepted ? this.period : 3;
+        const earliest=Math.max(this.lastExtra+gap,this.lastDraw+drawGap,Motion.time+2);
         const submit=()=>{
             const time=clock();
             if(!this.active() || this.lastDraw>=arrived || time<earliest || !this.gpuReady())return false;
