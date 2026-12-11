@@ -1,0 +1,107 @@
+const AudiArena = (() => {
+    const arena = '26.223.173.248:8080', key = 'bezel-audi-gateway', limit = 100;
+    const el = id => document.getElementById(id);
+    let override = '', taps = 0, database, lastStatus = 'Ready to join', sessionDay = '', sessionCount = 0;
+    try { override = localStorage.getItem(key) || ''; } catch {}
+    const gateway = () => override || el('bezel-audi-gateway').content.trim();
+    function matches(address) {
+        try {
+            const u = new URL(/^wss?:\/\//i.test(address) ? address : 'ws://' + address);
+            return u.host === arena && ['/', '/slither'].includes(u.pathname) && !u.search && !u.hash && !u.username && !u.password;
+        } catch { return false; }
+    }
+    function checkedURL(value) {
+        let u;
+        try { u = new URL(value); } catch {}
+        const local = u?.protocol === 'ws:' && location.protocol === 'http:' &&
+            ['localhost', '127.0.0.1'].includes(u.hostname) && ['localhost', '127.0.0.1'].includes(location.hostname);
+        if (!u || (u.protocol !== 'wss:' && !local) || u.username || u.password || u.search || u.hash)
+            throw Error('Enter the secure wss:// address of the Audi game gateway.');
+        return u.href;
+    }
+    function openDatabase() {
+        if (!database) database = new Promise((resolve, reject) => {
+            const open = indexedDB.open('bezel-audi-rounds', 1);
+            open.onupgradeneeded = () => open.result.createObjectStore('usage');
+            open.onsuccess = () => resolve(open.result);
+            open.onerror = () => reject(open.error);
+        });
+        return database;
+    }
+    async function usage(add = false) {
+        const day = new Date().toISOString().slice(0, 10);
+        let count, sessionOnly = false;
+        try {
+            const db = await openDatabase();
+            count = await new Promise((resolve, reject) => {
+                const tx = db.transaction('usage', add ? 'readwrite' : 'readonly');
+                const store = tx.objectStore('usage'), read = store.get('daily');
+                let total;
+                read.onsuccess = () => {
+                    total = read.result?.day === day ? read.result.total : 0;
+                    if (add) store.put({day, total: ++total}, 'daily');
+                };
+                tx.oncomplete = () => resolve(total);
+                tx.onabort = () => reject(tx.error);
+            });
+            sessionDay = day; sessionCount = count;
+        } catch {
+            sessionOnly = true;
+            if (sessionDay !== day) { sessionDay = day; sessionCount = 0; }
+            count = add ? ++sessionCount : sessionCount;
+        }
+        el('audi-usage').textContent = Math.min(count, limit) + ' / 100 deaths today · resets at 00:00 UTC' +
+            (sessionOnly ? ' · browser storage unavailable, session count only' : '');
+        return count;
+    }
+    const limitMessage = 'You’ve reached BezelSnake’s 100-death daily limit for Audi’s arena. Come back after 00:00 UTC or explore the full Wyrm client.';
+    function status(message) {
+        lastStatus = message;
+        el('audi-diagnostics').textContent = message;
+    }
+    function routeName(route) { return route === 'host' ? 'BezelSnake host bridge' : 'Radmin VPN gateway'; }
+    function route(route, connected) {
+        const output = el('audi-route');
+        const step = (connected ? 'Connected through ' : 'Trying ') + routeName(route) + '.';
+        output.textContent = output.textContent ? output.textContent + ' ' + step : step;
+    }
+    if (gateway()) {
+        try {
+            const origin = new URL(checkedURL(gateway()));
+            origin.protocol = origin.protocol === 'wss:' ? 'https:' : 'http:';
+            const link = document.createElement('link');
+            link.rel = 'preconnect'; link.href = origin.origin;
+            document.head.append(link);
+        } catch {}
+    } else status('Waiting for the host’s public gateway address.');
+    el('developer-unlock').onclick = () => {
+        if (++taps < 5) {
+            el('developer-count').textContent = (5 - taps) + ' more presses to open';
+            return;
+        }
+        el('developer-unlock').setAttribute('aria-expanded', 'true');
+        el('developer-count').textContent = '';
+        el('audi-options').hidden = false;
+        el('audi-gateway-url').value = gateway();
+        status(lastStatus);
+        usage();
+    };
+    el('audi-save').onclick = () => {
+        const value = el('audi-gateway-url').value.trim();
+        try {
+            override = value ? checkedURL(value) : '';
+            try {
+                if (override) localStorage.setItem(key, override);
+                else localStorage.removeItem(key);
+            } catch {}
+            el('audi-config-message').textContent = gateway() ? 'Gateway selected for this browser.' : 'Waiting for a gateway address from the host.';
+        } catch (error) { el('audi-config-message').textContent = error.message; }
+    };
+    return {matches, usage, limit, limitMessage, status, route, routeName,
+        url() {
+            el('audi-route').textContent = '';
+            if (!gateway()) throw Error('Audi’s web gateway is awaiting a public address. The host can add it in Settings → Developer mode → Radmin VPN settings.');
+            return checkedURL(gateway());
+        }
+    };
+})();
