@@ -22,9 +22,12 @@ const AudiArena = (() => {
     function openDatabase() {
         if (!database) database = new Promise((resolve, reject) => {
             const open = indexedDB.open('bezel-audi-rounds', 1);
+            let abandoned = false;
+            const unavailable = () => { abandoned = true; reject(Error('Daily storage unavailable')); };
+            const timeout = setTimeout(unavailable, 1500);
             open.onupgradeneeded = () => open.result.createObjectStore('usage');
-            open.onsuccess = () => resolve(open.result);
-            open.onerror = () => reject(open.error);
+            open.onsuccess = () => { clearTimeout(timeout); if (abandoned) open.result.close(); else resolve(open.result); };
+            open.onerror = open.onblocked = () => { clearTimeout(timeout); unavailable(); };
         });
         return database;
     }
@@ -36,13 +39,16 @@ const AudiArena = (() => {
             count = await new Promise((resolve, reject) => {
                 const tx = db.transaction('usage', add ? 'readwrite' : 'readonly');
                 const store = tx.objectStore('usage'), read = store.get('daily');
+                const timeout = setTimeout(() => {
+                    try { tx.abort(); } catch { /* A completed transaction has already queued its result. */ }
+                }, 1500);
                 let total;
                 read.onsuccess = () => {
                     total = read.result?.day === day ? read.result.total : 0;
                     if (add) store.put({day, total: ++total}, 'daily');
                 };
-                tx.oncomplete = () => resolve(total);
-                tx.onabort = () => reject(tx.error);
+                tx.oncomplete = () => { clearTimeout(timeout); resolve(total); };
+                tx.onabort = () => { clearTimeout(timeout); reject(tx.error); };
             });
             sessionDay = day; sessionCount = count;
         } catch {
@@ -100,7 +106,7 @@ const AudiArena = (() => {
     return {matches, usage, limit, limitMessage, status, route, routeName,
         url() {
             el('audi-route').textContent = '';
-            if (!gateway()) throw Error('Audi’s web gateway is awaiting a public address. The host can add it in Settings → Developer mode → Radmin VPN settings.');
+            if (!gateway()) throw Error('Audi’s arena is awaiting a public gateway address. If Audi gave you one, save it in Settings → Developer mode → Radmin VPN settings.');
             return checkedURL(gateway());
         }
     };

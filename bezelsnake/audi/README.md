@@ -35,6 +35,6 @@ This binds the game connection to that adapter and dials only `26.223.173.248:80
 
 ## Connection messages and daily usage
 
-The developer panel shows the attempted route, last connection status and daily count. A five-second introduction names the route and allows cancellation before the gateway opens a game slot. Each upstream handshake then has five seconds to answer. A browser connection failure points to the public gateway or its certificate. A reachable gateway with an unavailable game points to the game listener or Radmin connection. The existing game client supports world protocols 11–19.
+The developer panel shows the attempted route, last connection status and daily count. The gateway starts connecting as soon as a player presses Play. Each upstream handshake has five seconds to answer. A browser connection failure points to the public gateway or its certificate. A reachable gateway with an unavailable game points to the game listener or Radmin connection. The existing game client supports world protocols 11–19.
 
 The web edition counts up to 100 confirmed local-player deaths per browser per UTC day on Audi’s arena. Leaving, failed joins and other players’ deaths are free. Clearing site data resets the browser count. Browsers that block database storage use a session count. This is a BezelSnake usage reminder. Wyrm’s own support for this arena is separate.

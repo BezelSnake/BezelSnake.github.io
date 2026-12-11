@@ -43,14 +43,6 @@ async def copy_frames(source, destination):
 
 async def bridge(browser, routes, timestamped):
     await notice(browser, "hello", version=2, packetFormat="timestamped" if timestamped else "auto")
-    await notice(browser, "preparing", route=routes[0][0])
-    # Show the join card before opening a game slot. Cancelling during the
-    # five-second introduction never creates an upstream connection.
-    try:
-        await asyncio.wait_for(browser.wait_closed(), timeout=5)
-        return
-    except asyncio.TimeoutError:
-        pass
     for name, url, bind_ip in routes:
         await notice(browser, "trying", route=name)
         try:
