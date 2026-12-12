@@ -85,6 +85,7 @@ typedef struct {
 typedef struct {
   struct {
     float mamu, cst, default_msl, spangdv, nsp1, nsp2, nsp3, vfr, lag_mult, etm;
+    bool limit_prediction;
     int vfrb, protocol_version, fvpos, fvtg, kd_l_frb, kd_r_frb;
     float ctm, lkstm, view_xx, view_yy, ovxx, ovyy, fvx, fvy;
     bool follow_view;
@@ -852,6 +853,10 @@ API(kill_snake) void kill_snake(snake *o, int own) {
   if (own)
     world.data.follow_view = false;
 }
+API(limit_knot_prediction) void limit_knot_prediction(int enabled) {
+  world.data.limit_prediction = enabled != 0;
+}
+
 API(step_snake) int step_snake(snake *o, float gaze, int local_eyes) {
   o->eang = gaze;
 
@@ -860,6 +865,10 @@ API(step_snake) int step_snake(snake *o, float gaze, int local_eyes) {
   float csp = o->sp * gdata->data.vfr / 4.0f;
   if (csp > o->msl)
     csp = o->msl;
+  // On Audi's arena a late knot can follow a long gap. The server advances
+  // one segment per knot. Keep extrapolation within its next segment.
+  if (world.data.limit_prediction)
+    csp = fminf(csp, fmaxf(0, (1.0f - o->chl) * o->msl));
   if (o->sep != o->wsep) {
     if (o->sep < o->wsep) {
       o->sep += 0.002f * gdata->data.vfr;

@@ -99,6 +99,8 @@ async def check(home):
                 page = await ctx.new_page()
                 page.on("pageerror", lambda err: failures.append(str(err)))
                 await page.goto(home)
+                # Also cover private deployments that haven't set their host URL yet.
+                await page.locator('#bezel-audi-gateway').evaluate("(meta) => {meta.content=''}")
                 await page.locator("#input-server").fill(ARENA)
                 await page.locator("#btn-play").click()
                 await page.wait_for_function("document.querySelector('#status-text').textContent.includes('awaiting a public gateway address')")

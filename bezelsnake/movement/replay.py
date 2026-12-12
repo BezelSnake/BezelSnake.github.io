@@ -583,6 +583,29 @@ def main():
         check_desktop_turn_shape(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
+        # Audi sent one new knot after a 1.37 s gap. Both steering modes must
+        # keep the head within the next knot and resume on its arrival.
+        for method in ("wyrm", "ntl"):
+            for private in (True, False):
+                page.evaluate("""([setup,spawn,method,privateArena])=>{
+                    network.clearWorld(); network.audiSession=privateArena?{}:null;
+                    network.connectionTimingMode=method;
+                    const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer));
+                    feed(setup);feed(spawn);
+                    const p=GameState.player, api=OnlineMotion.api;
+                    const advance=()=>{for(let i=0;i<86;i++){
+                        (method==='ntl'?api.start_ntl_frame:api.start_frame)(16,0);
+                        api.step_snake(p.handle,0,false);
+                    }p.sync()};
+                    const x=p.xx;
+                    advance();
+                    if(privateArena ? Math.abs(p.xx-x-p.msl)>.1 : p.xx-x<3*p.msl)
+                        throw Error('Unexpected extrapolation over a delayed body update');
+                    if(privateArena){
+                        feed([0,0,71,0,0]); advance();
+                        if(Math.abs(p.xx-x-2*p.msl)>.1)throw Error('Failed to resume at next knot');
+                    }
+                }""", [setup,spawn,method,private])
         browser.close()
         assert not errors, errors
     max_head = max_face = max_camera = max_bead = samples = sent = 0
