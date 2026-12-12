@@ -1,0 +1,144 @@
+/* The quick links stay still while the markers follow the preview. */
+.home-skin-stage {position:relative;isolation:isolate}
+body:has(#skin-studio[open],#art-import[open]) #fullscreen {visibility:hidden}
+#skin-leaders {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#menu-overlay button[data-quick] {
+  position:absolute;transform:translateX(-50%);cursor:pointer;background:#111c32;
+  padding:6px 13px;border:1px solid #263955;border-radius:8px;
+  font:600 14px/18px Arial,sans-serif;color:#85baff;text-decoration:underline;
+  text-decoration-thickness:1px;text-underline-offset:2px;
+  box-shadow:0 3px 8px #0006;
+}
+#menu-overlay [data-quick]:hover {background:#192d4c;color:#bddcff}
+[data-quick=skin] {left:19%;top:0}
+[data-quick=cosmetics] {left:77%;top:0}
+[data-quick=tags] {left:64%;bottom:0}
+#menu-overlay:has(#edit-skin:disabled) [data-quick] {opacity:.5;pointer-events:none}
+#menu-overlay #screen-home .home-skin-stage {height:166px;margin-top:18px;margin-bottom:14px}
+#menu-overlay #screen-home #home-skin-preview {height:100%}
+#menu-overlay .studio-layout header nav {display:flex;gap:6px;align-items:center}
+#menu-overlay .studio-layout header button,#menu-overlay #art-import footer button,
+#menu-overlay .marker-filter button,#menu-overlay [data-art-import],#menu-overlay #look-clear {
+  cursor:pointer;padding:7px 13px;min-height:36px;
+  border-radius:8px;border:1px solid #ffffff32;background:#202127;color:#fafafa;
+  font:600 14px/1.15 Arial,sans-serif;
+}
+#menu-overlay .studio-layout header nav button,#menu-overlay #studio-done,#menu-overlay #art-done {
+  background:var(--menu-lime);border-color:transparent;color:#16220b;min-height:40px;
+}
+#menu-overlay #studio-done {padding-inline:22px}
+#menu-overlay .studio-layout header nav button[aria-pressed=true] {background:#16181d;color:#c3ee88;border:1px solid #a8dc60}
+#menu-overlay .studio-layout header button:hover:not(:disabled) {filter:brightness(1.12)}
+#skin-studio:is([data-tab=tags],[data-tab=cosmetics]) .studio-layout {
+  grid-template-rows:auto minmax(74px,22%) minmax(0,1fr);
+  gap:clamp(5px,1dvh,12px);height:min(100%,900px);width:min(100%,660px);
+}
+#skin-studio:is([data-tab=tags],[data-tab=cosmetics]) #studio-snake {
+  max-width:480px;justify-self:center;
+}
+#wardrobe-panel {
+  display:flex;min-height:0;flex-direction:column;background:#101218c9;
+  border-radius:15px;border:1px solid #ffffff22;overflow:hidden;box-shadow:0 10px 30px #0004;
+}
+#wardrobe-panel .look-heading,#tag-source,.marker-source,.marker-filter,#art-import footer {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+#wardrobe-panel .look-heading,#tag-source {padding:9px 14px;background:#17191ef5}
+#wardrobe-panel .look-heading {border-bottom:1px solid #ffffff1a}
+#menu-overlay #look-clear:disabled {opacity:.45;cursor:default}
+#tag-source {border-top:1px solid #ffffff1a}
+#tag-source,#marker-source-note {color:#c7cbd2;font-size:13px}
+#look-scroll,#marker-grid {
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:thin;scrollbar-color:#677184 #12141b;
+}
+#look-scroll {padding:12px;flex:1}
+.look-grid,#cosmetics-grid .locked-group {
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(4px,.8vw,9px);
+}
+#tags-grid .locked-group {display:contents}
+#cosmetics-grid .locked-group {
+  grid-column:1/-1;grid-template-columns:repeat(5,1fr);width:62%;
+  justify-self:center;padding-block:14px 4px;border-top:1px solid #ffffff24;margin-top:8px;
+}
+.look-grid button,#marker-grid button {
+  color:#e1e3ed;cursor:pointer;position:relative;border-radius:10px;
+  border:1px solid #ffffff1a;background:#ffffff0b;display:grid;place-items:center;
+  min-width:0;aspect-ratio:1;transition:background .13s,border-color .13s;
+}
+.look-grid button:hover,#marker-grid button:hover {background:#ffffff1b;border-color:#ffffff5c}
+.look-grid button[aria-pressed=true],#marker-grid button[aria-pressed=true] {
+  background:#a8dc601f;border:1px solid #b4e970;box-shadow:inset 0 0 0 1px #b4e970;
+}
+.look-grid button canvas {display:block;width:95%;max-height:100%;opacity:.91;transition:transform .15s}
+.look-grid button small {position:absolute;bottom:3px;font:500 11px/1 ui-monospace,monospace;text-shadow:0 1px 3px #000}
+#tags-grid button canvas {width:74%;transform:translateY(-10%)}
+@media (hover:hover) {
+  #cosmetics-grid button:hover canvas {transform:scale(1.16);opacity:1}
+  #tags-grid button:hover canvas {transform:translateY(-11%) scale(1.13);opacity:1}
+}
+.locked-group button {background:#77777716;cursor:help;border-color:#ffffff0b}
+.locked-group button::before,.locked-group button::after {content:"";position:absolute;opacity:.57;box-sizing:border-box}
+.locked-group button::before {border-radius:50%;width:47%;aspect-ratio:1;border:clamp(2px,.36vw,4px) solid #e34242}
+.locked-group button::after {width:43%;height:clamp(2px,.36vw,4px);background:#e34242;transform:rotate(-52deg)}
+#look-tip {
+  position:fixed;z-index:4;padding:13px 38px 13px 15px;width:max-content;
+  max-width:calc(100vw - 18px);background:#111623;color:white;box-shadow:0 5px 22px #000a;
+  border:1px solid #384257;border-radius:10px;font-size:14px;
+}
+#look-tip a {color:#98c7ff;text-underline-offset:2px}
+#menu-overlay #look-tip button {position:absolute;inset:0 0 0 auto;width:35px;font-size:20px;cursor:pointer;color:white;border:0;background:transparent}
+.marker-preview {display:flex;gap:15px;margin:14px 0;align-items:center}
+#marker-sample {width:60px;height:60px;background:radial-gradient(circle,#253843,#16212a);border:1px solid #ffffff3b;border-radius:50%}
+#marker-card>label {display:flex;gap:10px;align-items:center;min-height:39px;cursor:pointer}
+#marker-card input[type=checkbox] {width:18px;height:18px}
+#marker-picker {margin-top:12px;border-block:1px solid #ffffff24}
+#marker-picker summary {cursor:pointer;color:var(--menu-lime);padding:12px 0;font-weight:600}
+#marker-search {min-width:0;width:70px;font-size:16px;padding:6px;color:white;border:1px solid #555;border-radius:6px;background:#101116}
+.marker-filter {justify-content:flex-start;flex-wrap:wrap}
+#marker-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:min(330px,47dvh);padding:5px;margin-block:8px}
+#marker-grid.no-matches::after {content:"No matching icons";grid-column:1/-1}
+#menu-overlay #marker-grid button {align-content:center;font:11px/1.1 monospace;min-width:0}
+#marker-grid button i {width:28px;height:28px;background-image:var(--sheet)}
+.marker-source {margin-top:14px}
+#art-import {
+  position:fixed;inset:0;margin:auto;width:min(420px,93vw);max-height:90dvh;padding:22px;
+  background:#1c1d21;border-radius:15px;border:1px solid #41434d;color:#fafafa;
+  box-shadow:0 15px 70px #0009;overflow:auto;touch-action:pan-y;
+}
+#art-import::backdrop {background:#06080fc9}
+#art-import p {margin:12px 0;color:#ccced3;font-size:14px}
+#art-import code {color:#b3d5ff;user-select:text}
+.art-files {position:relative;display:block;background:#182842;color:#a6ccff;border:1px solid #456292;border-radius:8px;padding:10px;text-align:center;overflow:hidden}
+.art-files input {opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.art-files:focus-within {outline:2px solid white}
+#art-status {font-size:13px;color:#d5eab9;margin:12px 0}
+#art-delete:disabled {opacity:.45}
+@media(max-width:580px),(max-height:520px) {
+  #studio-title {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #menu-overlay #studio-done,#menu-overlay .studio-layout header nav button,#menu-overlay [data-art-import],#menu-overlay #look-clear {
+    padding:5px 9px;min-height:34px;font-size:13px
+  }
+  #skin-studio .studio-layout header,#skin-studio .studio-layout nav {gap:4px}
+  #look-scroll {padding:6px}
+  .look-grid button {border-radius:7px}
+  .look-grid button small {bottom:1px;font-size:9px}
+  #tags-grid button canvas {width:73%;transform:translateY(-15%)}
+  #wardrobe-panel .look-heading,#tag-source {padding:5px 8px;font-size:12px}
+}
+@media(pointer:coarse) and (orientation:portrait) {
+  #menu-overlay #screen-home:not(.show-details) :is(.home-skin-stage,#home-skin-preview) {height:clamp(106px,14.5dvh,140px);margin-block:0}
+  #menu-overlay button[data-quick] {font-size:13px;padding:4px 10px}
+}
+@media(pointer:coarse) and (orientation:landscape) {
+  #menu-overlay #screen-home :is(.home-skin-stage,#home-skin-preview) {height:clamp(82px,27dvh,138px);margin:0 auto}
+  #menu-overlay button[data-quick] {font-size:12px;padding:2px 7px;line-height:18px;border-radius:6px}
+  #menu-overlay [data-quick=cosmetics] {left:74%}
+}
+@media(max-height:530px) and (orientation:landscape) {
+  #skin-studio:is([data-tab=tags],[data-tab=cosmetics]) .studio-layout {
+    grid-template-columns:minmax(0,32%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(100%,900px);column-gap:10px
+  }
+  #skin-studio .studio-layout>header {grid-column:1/-1}
+  #skin-studio #wardrobe-panel {grid-column:2;grid-row:2}
+}
