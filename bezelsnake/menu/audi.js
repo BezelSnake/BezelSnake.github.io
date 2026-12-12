@@ -65,12 +65,23 @@ const AudiArena = (() => {
         if (inviteKey(location.href)) history.replaceState(history.state, '', location.pathname + location.search + '#audi');
     }
     if (onMainSite) {
-        if (inviteKey(location.href) || location.hash === '#audi') {
-            el('input-server').value = arena;
-            if (inviteKey(location.href)) inviteInput.value = location.href;
+        const arenaInput = el('input-server');
+        function selectInvite(link) {
+            if (!inviteKey(link)) return false;
+            arenaInput.value = arena;
+            inviteInput.value = link;
+            inviteField.hidden = true;
+            return true;
         }
-        el('input-server').addEventListener('input', () => {
-            if (!matches(el('input-server').value)) {
+        function openInvite() {
+            if (!selectInvite(location.href) && location.hash === '#audi') arenaInput.value = arena;
+        }
+        openInvite();
+        window.addEventListener('hashchange', openInvite);
+        arenaInput.addEventListener('input', () => {
+            if (selectInvite(arenaInput.value.trim())) {
+                ArenaMenu.close();
+            } else if (!matches(arenaInput.value)) {
                 inviteField.hidden = true;
                 inviteInput.value = '';
             }
