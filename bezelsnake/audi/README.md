@@ -2,7 +2,7 @@
 
 Players enter `26.223.173.248:8080` in BezelSnake’s Arena box. Their browser connects to a secure WebSocket gateway. Each player gets a separate connection to Audi’s multiplayer game. Only the gateway needs a route to the arena.
 
-For the hosted BezelSnake gateway, open your private Audi invite in the browser you use to play. It admits that browser to `wss://api.bezelsnake.io/audi/bezel-audi`. You can play from the invite page or enter the arena IP in the regular BezelSnake menu. Keep the full invite to renew access after clearing site data. The hosted gateway starts automatically on the Linux VM and can serve players whenever Audi’s game is online.
+For the hosted gateway, enter Audi’s IP on the regular BezelSnake menu and press Play. On your first visit, paste the private invite in the Audi invite link field and press Play again. Opening the invite directly also selects Audi’s arena on the main site. After admission, entering the IP is enough in that browser. Keep the full invite to renew access after clearing site data. The hosted gateway starts automatically on the Linux VM and can serve players whenever Audi’s game is online.
 
 ## First test on Audi’s game PC
 
