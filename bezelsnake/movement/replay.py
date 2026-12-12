@@ -553,47 +553,57 @@ def check_ntl(page, setup, spawn):
                        [1140,253],[1191,254]], packets
 
 
-def check_audi_reversal(page, setup, spawn):
-    """Audi echoes both angle bytes at the new heading, even on a full reversal."""
-    for method in ("wyrm", "ntl"):
-        page.reload()
-        page.evaluate("""([setup,spawn,method])=>{
+def check_audi_motion(page, setup, spawn):
+    """Replay Audi's high turn rate, instant reversals and irregular body packets."""
+    page.reload()
+    page.evaluate("""([setup,spawn])=>{
+        setup[19]=3;setup[20]=132; // 0.900 radians per scaled tick.
+        function run(audi,method){
+            network.clearWorld();network.reset();AimInput.reset();
+            network.audiSession=audi?{target:'26.223.173.248:8080'}:null;
+            network.connectionTimingMode=method;network.angleIntervalMs=50;
+            const wire=[],poses=[];
+            network.ws={readyState:1,bufferedAmount:0,send:b=>wire.push([...b])};
             const feed=bytes=>network.dispatch(new DataView(Uint8Array.from(bytes).buffer),t);
-            setup[19]=3; setup[20]=132; // Audi's advertised turn rate is 0.900.
-            network.audiSession={}; network.connectionTimingMode=method;
-            network.angleIntervalMs=50;
-            feed(setup);feed(spawn);
-            const p=GameState.player, sent=[], echo=[];
-            network.ws={readyState:1,bufferedAmount:0,send:b=>{
-                if(b.length===1 && b[0]<251){sent.push(b[0]);echo.push([t+96,b[0]])}
-            }};
-            function aim(x,y){
-                if(method==='ntl')network.ntl.frame(network,p,t,1,x,y,false,false,false);
-                else{AimInput.axisX=x;AimInput.axisY=y;AimInput.hasAxis=true;AimInput.sample(p,t)}
+            t=1000;feed(setup);feed(spawn);Motion.time=t;
+            const p=GameState.player;
+            if(OnlineFrames.active()!==(method==='wyrm'))throw Error('Wrong display schedule');
+            const ntlPose=audi||method==='ntl';
+            if((p.tsp===0)!==ntlPose)throw Error('Wrong movement model at spawn');
+            AimInput.usingMouse=true;AimInput.hasAxis=true;
+            function advance(dt,x,y){
+                t+=dt;AimInput.axisX=AimInput.mouseDX=x;AimInput.axisY=AimInput.mouseDY=y;
+                if(method==='wyrm')OnlineFrames.advance(t);
+                else advanceWorld(t,p);
+                p.update(t);
+                poses.push([p.xx,p.yy,p.ang,p.wang,p.ehang,p.drawFaceAngle,p.tsp,p.chl,
+                            ...p.segments.flatMap(k=>[k.x,k.y])]);
             }
-            aim(1000,0);
-            for(let i=0;i<100;i++){
-                t+=16;
-                while(echo.length && echo[0][0]<=t){
-                    const a=Math.round(echo.shift()[1]*256/251)&255;
-                    feed([0,0,100,a,a,94]);
-                }
-                aim(-1000,0);
+            advance(8,1000,0);advance(52,-1000,0);
+            if(JSON.stringify(wire)!=='[[0],[125]]')throw Error('Reversal was rewritten '+JSON.stringify(wire));
+            if(p.ang!==0)throw Error('Local input changed the authoritative heading');
+            feed([0,0,55,0,64,94]);advance(8,-1000,0);
+            if(Math.abs(p.ang-.9*p.scang*p.spang)>.0001)throw Error('Wrong server turn rate');
+            feed([0,0,100,128,128,94]);advance(16,-1000,0);
+            for(let i=0;i<86;i++)advance(16,-1000,0);
+            if(p.chl<2)throw Error('Head stopped at a missing body update');
+            feed([0,0,71,128,0]);advance(200,0,1000);
+            feed([0,0,100,64,64,160]);advance(12,0,1000);
+            if(network.rejected)throw Error('Movement packet rejected');
+            return poses;
+        }
+        const reference=run(false,'ntl');
+        for(const mode of ['wyrm','ntl']){
+            const actual=run(true,mode);
+            for(let i=0;i<reference.length;i++){
+                if(actual[i].length!==reference[i].length ||
+                   actual[i].some((v,k)=>!Number.isFinite(v)||Math.abs(v-reference[i][k])>.0001))
+                    throw Error(mode+' diverged from NTL pose at frame '+i);
             }
-            if(sent.length<8 || sent.at(-1)!==125)throw Error(method+' failed to complete a held reversal');
-            for(let i=1;i<sent.length;i++){
-                const gap=Math.abs(sent[i]-sent[i-1]);
-                if(Math.min(gap,251-gap)>17)throw Error(method+' emitted an abrupt reversal');
-            }
-            const before=sent.length;
-            t+=5000;aim(1000,0);
-            for(let i=0;i<120;i++){t+=16;aim(1000,0)}
-            for(const a of sent.slice(before)){
-                if(Math.abs(angleDiff(a*TAU/251,p.wang))>Math.PI/3+TAU/251)
-                    throw Error(method+' ran ahead of the last acknowledgement');
-            }
-            network.clearWorld();
-        }""", [setup, spawn, method])
+        }
+        run(false,'wyrm'); // Same advertised rate on a different server after leaving Audi.
+        network.ws=null;network.clearWorld();
+    }""", [setup, spawn])
 
 
 def main():
@@ -626,30 +636,7 @@ def main():
         check_desktop_turn_shape(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
-        check_audi_reversal(page, setup, spawn)
-        # Audi sent one new knot after a 1.37 s gap. Both steering modes must
-        # keep the head within the next knot and resume on its arrival.
-        for method in ("wyrm", "ntl"):
-            for private in (True, False):
-                page.evaluate("""([setup,spawn,method,privateArena])=>{
-                    network.clearWorld(); network.audiSession=privateArena?{}:null;
-                    network.connectionTimingMode=method;
-                    const feed=a=>network.dispatch(new DataView(Uint8Array.from(a).buffer));
-                    feed(setup);feed(spawn);
-                    const p=GameState.player, api=OnlineMotion.api;
-                    const advance=()=>{for(let i=0;i<86;i++){
-                        (method==='ntl'?api.start_ntl_frame:api.start_frame)(16,0);
-                        api.step_snake(p.handle,0,false);
-                    }p.sync()};
-                    const x=p.xx;
-                    advance();
-                    if(privateArena ? Math.abs(p.xx-x-p.msl)>.1 : p.xx-x<3*p.msl)
-                        throw Error('Unexpected extrapolation over a delayed body update');
-                    if(privateArena){
-                        feed([0,0,71,0,0]); advance();
-                        if(Math.abs(p.xx-x-2*p.msl)>.1)throw Error('Failed to resume at next knot');
-                    }
-                }""", [setup,spawn,method,private])
+        check_audi_motion(page, setup, spawn)
         browser.close()
         assert not errors, errors
     max_head = max_face = max_camera = max_bead = samples = sent = 0

@@ -2253,9 +2253,8 @@ const OnlineMotion = (() => {
             const g = GameState;
             api.configure(g.protocol,g.step || 42,g.turnRate,g.speedAngleDivisor,g.baseSpeed,
                 g.speedPerScale,maxSpeed || 12,g.tailFollow);
-            api.limit_knot_prediction(network.audiSession ? 1 : 0);
             api.set_aim_interval(network.angleIntervalMs);
-            if (network.connectionTimingMode === 'ntl') api.start_ntl_frame(0, false);
+            if (network.usesNtlMotion) api.start_ntl_frame(0, false);
             this.configured = true;
         },
         packet(view) {
@@ -2299,23 +2298,6 @@ class OnlineSnake {
         }
         this.packetArrivedAt=this.body.time=now;this.sync();
     }
-    audiAim(target,now) {
-        // This arena can echo an entire U-turn in one tick. Send the arc to the
-        // server so the head and the body knots describe the same manoeuvre.
-        const previous=this.audiAimAngle??this.ang;
-        const last=this.audiAimTime??this.bornAt;
-        const elapsed=clamp(now-last,0,80);
-        this.audiAimTime=Math.max(last,now);
-        const radiansPerMs=.033*this.scang*this.spang/8;
-        const step=radiansPerMs*elapsed;
-        const delta=angleDiff(target,previous);
-        const next=Math.abs(delta)<=step?target:previous+Math.sign(delta)*step;
-        // Wait for a heading acknowledgement before travelling more than a
-        // sixth of a circle ahead, including after a tab or transport stall.
-        const lead=angleDiff(next,this.wang),maxLead=Math.PI/3;
-        this.audiAimAngle=Math.abs(lead)<=maxLead?next:this.wang+Math.sign(lead)*maxLead;
-        return this.audiAimAngle;
-    }
     step() {
         const gaze=this.isPlayer?this.targetAngle:this.wang;
         if(!OnlineMotion.api.step_snake(this.handle,gaze,false))this.removeAt=0;
@@ -2340,7 +2322,7 @@ class OnlineSnake {
         this.drawFaceAngle=this.ehang;
         if(this.isPlayer && !this.dead && this.lastHeadingAt!==null && count>1 &&
            AimInput.usingMouse && !AimInput.suspended && !AimInput.left && !AimInput.right &&
-           network.connectionTimingMode!=='ntl')this.shapeDesktopTurn();
+           !network.usesNtlMotion)this.shapeDesktopTurn();
         return true;
     }
     shapeDesktopTurn() {
@@ -2382,7 +2364,7 @@ function advanceWorld(now,player,readInput=true){
     if(Motion.pingAt!==null)Motion.lagging=now-Math.max(Motion.pingAt,network.lastReceiveAt??0)>750;
     const api=OnlineMotion.api;
     const ntl=network.connectionTimingMode==='ntl';
-    if(ntl)api.start_ntl_frame(elapsed,Motion.lagging);
+    if(network.usesNtlMotion)api.start_ntl_frame(elapsed,Motion.lagging);
     else api.start_frame(elapsed,Motion.lagging);
     const inputTime=ntl?now:clock();
     if(readInput && !player.dead && ntl){
@@ -2519,6 +2501,9 @@ const OnlineFrames={
         const start=Math.max(Motion.time??now,now-120);
         const elapsed=now-start;
         if(elapsed<0)return !!GameState.player;
+        // On Audi a late callback advances at most one NTL frame (40 ms).
+        // Extra Wyrm paints can still advance between regular callbacks.
+        if(network.audiSession)return advanceWorld(now,GameState.player);
         Motion.time=start;
         const count=elapsed>40?Math.ceil(elapsed/(1000/60)):1;
         for(let i=1;i<=count;i++){
@@ -3266,7 +3251,6 @@ const TeamArena = (() => {
                 let angle = player.wang;
                 if (dx * dx + dy * dy > 1) {
                     angle = Math.atan2(dy, dx);
-                    if (net.audiSession && GameState.turnRate>.033) angle=player.audiAim(angle,now);
                     player.targetAngle = angle;
                 }
                 const circle = 2 * Math.PI;
@@ -3450,6 +3434,8 @@ class ArenaMap {
         const arenaMap=new ArenaMap($('minimap-field'),$('minimap'));
         const drawMapTeam=(ctx,scale,offset)=>TeamArena.draw(ctx,teamView,scale,offset);
         class Network {
+            // Audi uses NTL's snake simulation with either input and display schedule.
+            get usesNtlMotion(){return this.connectionTimingMode==='ntl' || !!this.audiSession;}
             constructor(){this.inbox=[];this.inboxBytes=0;this.ws=null;this.playerName='';this.pingInterval=null;this.deadline=null;this.helloDeadline=null;this.reset();}
             reset(){
                 this.foodSectors=new Map();
@@ -3920,7 +3906,7 @@ class ArenaMap {
                     arenaBoundary:ArenaBoundary.sample(now),angleIntervalMs:this.angleIntervalMs??34,timingChoice:this.timingChoice,serverProfile:this.serverProfile,clientEnd:this.clientEnd,roundEnd:this.roundEnd,relayDisconnect:this.relayDisconnect,browserClose:this.browserClose,browserSocketError:this.browserSocketError,browserBufferedBytes:this.ws?.bufferedAmount??0,
                     documentVisibility:document.visibilityState||(document.hidden?'hidden':'visible'),maxHeartbeatGapMs:Math.round(this.maxHeartbeatGapMs),heartbeatSilentForMs:this.lastHeartbeatTickAt===null?null:Math.round(now-this.lastHeartbeatTickAt),
                     rx:this.rx,rejected:this.rejected,nearby:GameState.snakes.size,food:GameState.food.size,drawFps:typeof renderFps==='number'?Math.round(renderFps):null,
-                    motionModel:this.connectionTimingMode==='ntl'?'ntl-9.79':'wyrm-c-wasm',headCorrectionUnits:p?Math.round(Math.hypot(p.fx,p.fy)*100)/100:null,playerId:p?.id??null,moveEveryMs:p?Math.round(p.cadence):null,knotAgeMs:p?Math.round(Math.max(0,now-p.packetArrivedAt)):null,
+                    motionModel:this.usesNtlMotion?'ntl-9.79':'wyrm-c-wasm',headCorrectionUnits:p?Math.round(Math.hypot(p.fx,p.fy)*100)/100:null,playerId:p?.id??null,moveEveryMs:p?Math.round(p.cadence):null,knotAgeMs:p?Math.round(Math.max(0,now-p.packetArrivedAt)):null,
                     lastReceiveAgoMs:this.lastReceiveAt===null?null:Math.round(now-this.lastReceiveAt),pingMs:this.lastPong,worstForegroundPing:this.worstPing,pendingPingMs:this.pingAt===null?null:Math.round(now-this.pingAt),
                     txAngles:this.txAngles,txBoosts:this.txBoosts,txPings:this.txPings,
                     types:[...this.types].map(([k,v])=>k+':'+v).join(' '),unknown:[...this.unknown].map(([k,v])=>k+':'+v).join(' ')};
@@ -4286,7 +4272,7 @@ class ArenaMap {
                     const head=snake.visualHead;
                     const eyesBack=!scene.preview&&snake.isPlayer&&ArenaTools.eyes;
                     const gaze=scene.preview?scene.gaze:eyesBack?ArenaTools.gaze(snake):snake.wang;
-                    const face=desktopFace && Settings.responsiveFace && snake.isPlayer && !scene.preview ? snake.ang : snake.drawFaceAngle??head.angle;
+                    const face=desktopFace && Settings.responsiveFace && snake.isPlayer && !scene.preview && !network.audiSession ? snake.ang : snake.drawFaceAngle??head.angle;
                     const eyeSkin=pattern===WyrmLook.presets[snake.skinId%WyrmLook.presets.length]?snake.skinId%WyrmLook.presets.length:-1;
                     const live=!eyesBack&&!scene.preview&&!scene.privateArena;
                     WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14,undefined,opacity),
@@ -5179,16 +5165,8 @@ class ArenaMap {
             sample(p,now,fromPointer=false){
                 if(mouseActive&&!this.hasAxis)this.point(GameState.mouse.x-innerWidth/2,GameState.mouse.y-innerHeight/2);
                 const target=ArenaTools.axis(p,now,this.axisX,this.axisY);
-                let dx=target?.x??this.axisX,dy=target?.y??this.axisY;
+                const dx=target?.x??this.axisX,dy=target?.y??this.axisY;
                 p.targetAngle=OnlineMotion.api.aim_angle(dx,dy);
-                if(network.audiSession && GameState.turnRate>.033 && dx*dx+dy*dy>256){
-                    const heading=p.audiAim(p.targetAngle,now);
-                    if(heading!==p.targetAngle){
-                        dx=Math.round(Math.cos(heading)*8192);
-                        dy=Math.round(Math.sin(heading)*8192);
-                        p.targetAngle=heading;
-                    }
-                }
                 if(network.connectionTimingMode==='wyrm'){
                     const ws=network.ws;
                     if((this.suspended&&!ArenaTools.guard)||!ws||ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>65536)return;
