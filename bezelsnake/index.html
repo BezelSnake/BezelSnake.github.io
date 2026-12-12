@@ -1579,12 +1579,23 @@ const $ = id => document.getElementById(id);
 const utf8 = new TextDecoder();
 const clock = () => performance.now();
 
+const Grove = Object.freeze({
+    address: '132.226.129.231:443',
+    socket: 'wss://132.226.129.231/slither',
+    addressFor(input) {
+        // Only our own address can select a direct socket. Never dial user-supplied URLs.
+        return /^(?:(?:https?|wss?):\/\/)?132\.226\.129\.231(?::443)?(?:\/slither|\/)?$/i.test(input.trim())
+            ? this.address : input;
+    }
+});
+
 // Auto uses verified directory matches or local experience; it does not infer
 // server identity from IP digits, a port, or protocol version alone.
 const ServerTiming = (() => {
     const STORAGE_KEY = 'wyrm-server-timing-v1';
     const MAX_RECORDS = 128;
     const experience = new Map([
+        [Grove.address, { intervalMs: 16, kind: 'known-custom' }],
         ['198.244.231.35:444', { intervalMs: 34, kind: 'known-compatible' }],
         ['51.91.19.175:444', { intervalMs: 16, kind: 'known-custom' }],
         ['206.221.176.241:444', { intervalMs: 16, kind: 'known-custom' }]
@@ -3456,16 +3467,24 @@ class ArenaMap {
                 });
             }
             connectionStage(){return GameState.player?'playing':GameState.protocol?'world setup':this.spawnSent?'waiting for spawn':'connecting';}
-            async connect(address,name){
+            async connect(address,name,viaRelay=false){
                 if(this.ws || this.audiSession)return;
                 if(!OnlineMotion.api){this.status('Online play requires WebAssembly. Reload the page in a browser with WebAssembly enabled.');return;}
                 let target;
-                try{target=validateServerAddress(address);}catch(error){this.status(error.message);return;}
+                try{target=validateServerAddress(Grove.addressFor(address));}catch(error){this.status(error.message);return;}
                 this.reset();this.connectionTimingMode=Settings.steeringMethod;this.timingChoice=ServerTiming.select(target);this.angleIntervalMs=this.timingChoice.intervalMs;this.clearWorld();this.playerName=name;this.selectedTarget=target;this.status('Connecting to '+target+'…');$('btn-play').disabled=true;AppUI.connecting();
                 $('audi-limit-link').hidden=true;
                 $('audi-setup-link').hidden=true;
                 const audi=typeof AudiArena!=='undefined' && AudiArena.matches(target);
+                const direct=target===Grove.address && !viaRelay;
                 let ws;
+                const retryThroughRelay=()=>{
+                    if(this.ws!==ws || this.relayReady)return;
+                    clearTimeout(this.deadline);
+                    this.ws=null;
+                    if(ws.readyState<2)ws.close();
+                    this.connect(target,name,true);
+                };
                 try{
                     if(audi){
                         const session=this.audiSession={target,counted:false};
@@ -3477,35 +3496,57 @@ class ArenaMap {
                             this.finish(AudiArena.limitMessage);$('audi-limit-link').hidden=false;return;
                         }
                         ws=new WebSocket(url);
-                    }else ws=new WebSocket(relayAddress(target));
-                }catch(error){this.finish(error.message);if(audi)$('audi-setup-link').hidden=false;return;}
+                    }else ws=new WebSocket(direct?Grove.socket:relayAddress(target));
+                }catch(error){
+                    if(direct)return this.connect(target,name,true);
+                    this.finish(error.message);if(audi)$('audi-setup-link').hidden=false;return;
+                }
                 this.ws=ws;ws.binaryType='arraybuffer';
-                this.deadline=setTimeout(()=>this.leave(audi?'Audi’s public gateway did not answer. Check the saved gateway address and whether the host is running it.':'The server did not connect. Check the game address and relay service.','connect-timeout'),audi?8000:35000);
+                if(direct)this.deadline=setTimeout(retryThroughRelay,3000);
+                else this.deadline=setTimeout(()=>this.leave(audi?'Audi’s public gateway did not answer. Check the saved gateway address and whether the host is running it.':'The server did not connect. Check the game address and relay service.','connect-timeout'),audi?8000:35000);
                 ws.onopen=()=>{
                     if(this.ws!==ws)return;
+                    if(direct){
+                        this.relayReady=true;
+                        this.endpoint=ws.url;
+                        OnlineMotion.api?.set_aim_interval(this.angleIntervalMs);
+                        this.status('Joining Bezel Grove…');
+                        clearTimeout(this.deadline);
+                        this.deadline=setTimeout(()=>this.leave('Bezel Grove did not finish joining. Try Play again.','spawn-timeout'),8000);
+                        try{localStorage.setItem('wyrm-server-address',target);}catch{}
+                        this.requestWorld(ws);
+                        return;
+                    }
                     this.helloDeadline=setTimeout(()=>{if(this.ws===ws&&!this.relayReady)this.leave('The game relay did not answer. Check that the matching VM relay is running at the configured URL.','relay-hello-timeout');},8000);
                 };
                 ws.onmessage=e=>{
                     if(this.ws!==ws)return;
-                    if(typeof e.data==='string'){this.relayMessage(e.data,ws);return;}
+                    if(typeof e.data==='string'){if(!direct)this.relayMessage(e.data,ws);return;}
                     if(this.relayReady&&e.data instanceof ArrayBuffer){this.rx++;this.acceptFrame(new DataView(e.data),clock());}
                 };
                 ws.onerror=()=>{
                     if(this.ws!==ws)return;
+                    if(direct && !this.relayReady){retryThroughRelay();return;}
                     this.browserSocketError=true;
+                    if(direct){this.status('Lost the connection to Bezel Grove.');return;}
                     if(this.relayError)return;
                     this.status(this.relayReady?'The connection to the game relay failed while '+this.connectionStage()+'.':'Cannot reach the game relay. Check its URL, HTTPS certificate, service and allowed page origin.');
                 };
                 ws.onclose=e=>{
                     if(this.ws!==ws)return;
+                    if(direct && !this.relayReady){retryThroughRelay();return;}
                     if(audi){this.pollFrames();if(this.ws!==ws)return;}
                     this.browserClose={code:e.code,reason:e.reason||'',wasClean:e.wasClean===true};
+                    if(direct){this.finish('Bezel Grove disconnected ('+e.code+'). '+(e.reason||'Press Play to rejoin.'));return;}
                     const stage=this.connectionStage();
                     const message=this.relayError||(audi && !this.relayReady?
                         'Audi’s web gateway did not answer. Try Play again in a moment.':
                         (this.relayReady?'The connection to the game relay ended ('+e.code+') while '+stage:'Could not connect to the game relay ('+e.code+')')+(e.reason?': '+e.reason:'. Check that the game relay is running and allows this page origin.'));
                     console.warn(message,{clean:e.wasClean,rx:this.rx});this.finish(message);
                 };
+            }
+            requestWorld(ws){
+                ws.send(new Uint8Array([1]));ws.send(new Uint8Array([0x63,0]));
             }
             relayMessage(text,ws){
                 let message;try{message=JSON.parse(text);}catch{return;}
@@ -3522,7 +3563,7 @@ class ArenaMap {
                         clearTimeout(this.deadline);
                         this.deadline=setTimeout(()=>this.leave('The gateway answered, but the game server did not finish connecting. Check the game listener and port.','connect-timeout'),18000);
                     }
-                    ws.send(new Uint8Array([1]));ws.send(new Uint8Array([0x63,0]));
+                    this.requestWorld(ws);
                 }else if(message.event==='preparing' && this.audiSession){
                     this.status('Preparing the '+AudiArena.routeName(message.route)+' for Audi’s arena. Connecting in 5 seconds…');
                 }else if(message.event==='trying'&&!GameState.player){
@@ -6472,6 +6513,13 @@ class ArenaMap {
             const savedName = localStorage.getItem('wyrm-player-name');
             if (savedName) $('input-name').value = (savedName === 'Wyrm User' || savedName === 'Bezelsnake User' ? 'BezelSnake User' : savedName).slice(0, 15);
         } catch {}
+        function selectGroveLink(){
+            if(location.hash!=='#grove')return;
+            $('input-server').value=Grove.address;
+            if(typeof ArenaMenu!=='undefined')ArenaMenu.close();
+        }
+        selectGroveLink();
+        window.addEventListener('hashchange',selectGroveLink);
         let waitingForDirectory=false;
         $('join-form').addEventListener('keydown', event => {
             if(event.key==='Enter' && event.repeat)event.preventDefault();
