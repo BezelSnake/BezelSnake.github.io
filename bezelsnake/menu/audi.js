@@ -5,7 +5,7 @@ const AudiArena = (() => {
     const hostedSocket = 'wss://api.bezelsnake.io/audi/bezel-audi';
     const mainOrigins = ['https://bezelsnake.io', 'https://www.bezelsnake.io'];
     const onMainSite = mainOrigins.includes(location.origin);
-    const inviteField = el('audi-invite-field'), inviteInput = el('audi-invite');
+    let sharedArenaSelected = false;
     let override = '', taps = 0, database, lastStatus = 'Ready to join', sessionDay = '', sessionCount = 0;
     try { override = localStorage.getItem(key) || ''; } catch {}
     const gateway = () => override || el('bezel-audi-gateway').content.trim();
@@ -24,66 +24,33 @@ const AudiArena = (() => {
             throw Error('Enter the secure wss:// address of the Audi game gateway.');
         return u.href;
     }
-    function inviteKey(value) {
+    function isArenaLink(value) {
         let u;
-        try { u = new URL(value); } catch { return ''; }
-        if (u.username || u.password) return '';
+        try { u = new URL(value); } catch { return false; }
+        if (u.username || u.password) return false;
         if (mainOrigins.includes(u.origin) && ['/bezelsnake', '/bezelsnake/'].includes(u.pathname))
-            // Old invites redirected from /audi/ carry their original fragment.
-            return /^#(?:audi=)?([A-Za-z0-9_-]{43})$/.exec(u.hash)?.[1] || '';
-        if (u.origin + u.pathname === service)
-            return /^#([A-Za-z0-9_-]{43})$/.exec(u.hash)?.[1] || '';
-        return '';
-    }
-    function usesHostedAccess(url) { return onMainSite && url === hostedSocket; }
-    async function accessRequest(path, headers = {}) {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 6000);
-        try {
-            return await fetch(service + path, {
-                headers, credentials:'include', cache:'no-store', redirect:'error', signal:controller.signal
-            });
-        } finally { clearTimeout(timer); }
-    }
-    async function checkAccess() {
-        const value = inviteInput.value.trim();
-        if (value) {
-            const token = inviteKey(value);
-            if (!token) return {needsInvite:true, message:'Paste the full Audi invite link, then press Play.'};
-            const r = await accessRequest('admission', {Authorization:'Bearer ' + token});
-            if (r.status === 403) return {needsInvite:true, message:'The gateway declined this invite. Check that you copied the full link.'};
-            if (r.status !== 204) throw Error('Admission unavailable');
-        }
-        const session = await accessRequest('session');
-        if (session.status === 204) return {};
-        if (session.status !== 404 && session.status !== 401) throw Error('Session unavailable');
-        if (value) return {needsInvite:true, message:'The invite was accepted, but this browser could not keep the arena cookie. Allow cookies for BezelSnake and press Play again.'};
-        return {needsInvite:true, message:'First visit to Audi’s private arena? Paste your invite above and press Play.'};
-    }
-    function admitted() {
-        inviteInput.value = '';
-        inviteField.hidden = true;
-        if (inviteKey(location.href)) history.replaceState(history.state, '', location.pathname + location.search + '#audi');
+            return /^#(?:audi|(?:audi=)?[A-Za-z0-9_-]{43})$/.test(u.hash);
+        return u.origin + u.pathname === service && /^#[A-Za-z0-9_-]{43}$/.test(u.hash);
     }
     if (onMainSite) {
         const arenaInput = el('input-server');
-        function selectInvite(link) {
-            if (!inviteKey(link)) return false;
+        function selectSharedArena() {
             arenaInput.value = arena;
-            inviteInput.value = link;
-            inviteField.hidden = true;
-            return true;
+            sharedArenaSelected = true;
         }
-        function openInvite() {
-            if (!selectInvite(location.href) && location.hash === '#audi') arenaInput.value = arena;
+        function openLink() {
+            if (!isArenaLink(location.href)) return;
+            selectSharedArena();
+            if (location.hash !== '#audi')
+                history.replaceState(history.state, '', location.pathname + location.search + '#audi');
         }
-        openInvite();
-        window.addEventListener('hashchange', openInvite);
+        openLink();
+        window.addEventListener('hashchange', openLink);
         arenaInput.addEventListener('input', () => {
-            if (selectInvite(arenaInput.value.trim())) {
+            sharedArenaSelected = false;
+            if (isArenaLink(arenaInput.value.trim())) {
+                selectSharedArena();
                 ArenaMenu.close();
-            } else if (!matches(arenaInput.value)) {
-                inviteField.hidden = true;
-                inviteInput.value = '';
             }
         });
     }
@@ -164,6 +131,7 @@ const AudiArena = (() => {
         const value = el('audi-gateway-url').value.trim();
         try {
             override = value ? checkedURL(value) : '';
+            sharedArenaSelected = false;
             try {
                 if (override) localStorage.setItem(key, override);
                 else localStorage.removeItem(key);
@@ -171,10 +139,10 @@ const AudiArena = (() => {
             el('audi-config-message').textContent = gateway() ? 'Gateway selected for this browser.' : 'Waiting for a gateway address from the host.';
         } catch (error) { el('audi-config-message').textContent = error.message; }
     };
-    return {matches, usage, limit, limitMessage, status, route, routeName, usesHostedAccess, checkAccess, admitted,
+    return {matches, usage, limit, limitMessage, status, route, routeName,
         url() {
             el('audi-route').textContent = '';
-            if (onMainSite && inviteInput.value) return hostedSocket;
+            if (sharedArenaSelected) return hostedSocket;
             if (!gateway()) throw Error('Audi’s arena is awaiting a public gateway address. If Audi gave you one, save it in Settings → Developer mode → Radmin VPN settings.');
             return checkedURL(gateway());
         }
