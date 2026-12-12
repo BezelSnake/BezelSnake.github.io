@@ -553,6 +553,49 @@ def check_ntl(page, setup, spawn):
                        [1140,253],[1191,254]], packets
 
 
+def check_audi_reversal(page, setup, spawn):
+    """Audi echoes both angle bytes at the new heading, even on a full reversal."""
+    for method in ("wyrm", "ntl"):
+        page.reload()
+        page.evaluate("""([setup,spawn,method])=>{
+            const feed=bytes=>network.dispatch(new DataView(Uint8Array.from(bytes).buffer),t);
+            setup[19]=3; setup[20]=132; // Audi's advertised turn rate is 0.900.
+            network.audiSession={}; network.connectionTimingMode=method;
+            network.angleIntervalMs=50;
+            feed(setup);feed(spawn);
+            const p=GameState.player, sent=[], echo=[];
+            network.ws={readyState:1,bufferedAmount:0,send:b=>{
+                if(b.length===1 && b[0]<251){sent.push(b[0]);echo.push([t+96,b[0]])}
+            }};
+            function aim(x,y){
+                if(method==='ntl')network.ntl.frame(network,p,t,1,x,y,false,false,false);
+                else{AimInput.axisX=x;AimInput.axisY=y;AimInput.hasAxis=true;AimInput.sample(p,t)}
+            }
+            aim(1000,0);
+            for(let i=0;i<100;i++){
+                t+=16;
+                while(echo.length && echo[0][0]<=t){
+                    const a=Math.round(echo.shift()[1]*256/251)&255;
+                    feed([0,0,100,a,a,94]);
+                }
+                aim(-1000,0);
+            }
+            if(sent.length<8 || sent.at(-1)!==125)throw Error(method+' failed to complete a held reversal');
+            for(let i=1;i<sent.length;i++){
+                const gap=Math.abs(sent[i]-sent[i-1]);
+                if(Math.min(gap,251-gap)>17)throw Error(method+' emitted an abrupt reversal');
+            }
+            const before=sent.length;
+            t+=5000;aim(1000,0);
+            for(let i=0;i<120;i++){t+=16;aim(1000,0)}
+            for(const a of sent.slice(before)){
+                if(Math.abs(angleDiff(a*TAU/251,p.wang))>Math.PI/3+TAU/251)
+                    throw Error(method+' ran ahead of the last acknowledgement');
+            }
+            network.clearWorld();
+        }""", [setup, spawn, method])
+
+
 def main():
     zig = sys.argv[1] if len(sys.argv)>1 else "zig"
     setup, spawn = fixture()
@@ -583,6 +626,7 @@ def main():
         check_desktop_turn_shape(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
         check_ntl(page, setup, spawn)
+        check_audi_reversal(page, setup, spawn)
         # Audi sent one new knot after a 1.37 s gap. Both steering modes must
         # keep the head within the next knot and resume on its arrival.
         for method in ("wyrm", "ntl"):

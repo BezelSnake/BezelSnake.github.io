@@ -2299,6 +2299,23 @@ class OnlineSnake {
         }
         this.packetArrivedAt=this.body.time=now;this.sync();
     }
+    audiAim(target,now) {
+        // This arena can echo an entire U-turn in one tick. Send the arc to the
+        // server so the head and the body knots describe the same manoeuvre.
+        const previous=this.audiAimAngle??this.ang;
+        const last=this.audiAimTime??this.bornAt;
+        const elapsed=clamp(now-last,0,80);
+        this.audiAimTime=Math.max(last,now);
+        const radiansPerMs=.033*this.scang*this.spang/8;
+        const step=radiansPerMs*elapsed;
+        const delta=angleDiff(target,previous);
+        const next=Math.abs(delta)<=step?target:previous+Math.sign(delta)*step;
+        // Wait for a heading acknowledgement before travelling more than a
+        // sixth of a circle ahead, including after a tab or transport stall.
+        const lead=angleDiff(next,this.wang),maxLead=Math.PI/3;
+        this.audiAimAngle=Math.abs(lead)<=maxLead?next:this.wang+Math.sign(lead)*maxLead;
+        return this.audiAimAngle;
+    }
     step() {
         const gaze=this.isPlayer?this.targetAngle:this.wang;
         if(!OnlineMotion.api.step_snake(this.handle,gaze,false))this.removeAt=0;
@@ -3249,6 +3266,7 @@ const TeamArena = (() => {
                 let angle = player.wang;
                 if (dx * dx + dy * dy > 1) {
                     angle = Math.atan2(dy, dx);
+                    if (net.audiSession && GameState.turnRate>.033) angle=player.audiAim(angle,now);
                     player.targetAngle = angle;
                 }
                 const circle = 2 * Math.PI;
@@ -5161,8 +5179,16 @@ class ArenaMap {
             sample(p,now,fromPointer=false){
                 if(mouseActive&&!this.hasAxis)this.point(GameState.mouse.x-innerWidth/2,GameState.mouse.y-innerHeight/2);
                 const target=ArenaTools.axis(p,now,this.axisX,this.axisY);
-                const dx=target?.x??this.axisX,dy=target?.y??this.axisY;
+                let dx=target?.x??this.axisX,dy=target?.y??this.axisY;
                 p.targetAngle=OnlineMotion.api.aim_angle(dx,dy);
+                if(network.audiSession && GameState.turnRate>.033 && dx*dx+dy*dy>256){
+                    const heading=p.audiAim(p.targetAngle,now);
+                    if(heading!==p.targetAngle){
+                        dx=Math.round(Math.cos(heading)*8192);
+                        dy=Math.round(Math.sin(heading)*8192);
+                        p.targetAngle=heading;
+                    }
+                }
                 if(network.connectionTimingMode==='wyrm'){
                     const ws=network.ws;
                     if((this.suspended&&!ArenaTools.guard)||!ws||ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>65536)return;
