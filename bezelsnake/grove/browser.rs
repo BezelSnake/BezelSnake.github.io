@@ -17,6 +17,7 @@ struct LocalHost {
     input: Sender<Command>,
     output: Receiver<Vec<Delivery>>,
     joined: bool,
+    generation: u64,
 }
 impl LocalHost {
     fn start(size:u32) -> Result<Self,String> {
@@ -58,19 +59,29 @@ impl LocalHost {
             waiting:VecDeque::new(),next_spawn_tick:0,next_spawn_at:0.,
             last_spawn_tick:None,last_spawn_at:None,shared,ticks:0,deferred:0,
         };
-        Ok(Self{sim,bots,input,output,joined:false})
+        Ok(Self{sim,bots,input,output,joined:false,generation:0})
     }
     fn send(&mut self, packet:&[u8], time:f64) ->Result<(),String>{
         let command=if !self.joined {
             let appearance=parse_login_with_owner(packet,None)?;
             self.joined=true;
-            Command::Connect{slot:0,generation:1,appearance,session_id:false,physical_food:false,
+            self.generation+=1;
+            Command::Connect{slot:0,generation:self.generation,appearance,session_id:false,physical_food:false,
                              protocol13:false,full_minimap:false}
         } else {
-            Command::Message{slot:0,generation:1,bytes:packet.to_vec(),sent:time}
+            Command::Message{slot:0,generation:self.generation,bytes:packet.to_vec(),sent:time}
         };
         self.sim.shared.pending[0].fetch_add(1,Ordering::Relaxed);
         self.input.send(command).map_err(|e|e.to_string())
+    }
+    // Retire only the human seat through the normal server command queue.
+    // The world clock, food, pending bot admissions and forager state survive.
+    fn leave(&mut self) -> Result<(),String> {
+        if !self.joined {return Ok(());}
+        self.joined=false;
+        self.sim.shared.pending[0].fetch_add(1,Ordering::Relaxed);
+        self.input.send(Command::Disconnect{slot:0,generation:self.generation})
+            .map_err(|e|e.to_string())
     }
     fn tick(&mut self, bytes:&mut Vec<u8>) ->Result<(),String>{
         let s=&mut self.sim;
@@ -87,6 +98,7 @@ impl LocalHost {
         }
         while let Ok(batch)=self.output.try_recv(){
             for d in batch{
+                if !self.joined || d.session()!=(0,self.generation) { continue; }
                 match d{
                     Delivery::Frames{frames,..}=>for (_,payload) in frames{
                         // The browser requests bare framing. Retain each
@@ -118,6 +130,10 @@ fn checked(op:impl FnOnce(&mut Bridge)->Result<(),String>)->i32{
 #[unsafe(no_mangle)]
 pub extern "C" fn open_room(size:u32)->i32 {
     checked(|r|{r.host=Some(LocalHost::start(size)?); Ok(())})
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn leave_player()->i32 {
+    checked(|r|{r.buf.clear();r.host.as_mut().unwrap().leave()})
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn reserve_input(len:usize)->*mut u8{

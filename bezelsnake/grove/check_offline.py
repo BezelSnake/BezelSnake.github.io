@@ -80,8 +80,23 @@ def offline(browser, url, phone=False):
                 page.keyboard.press('t')
                 assert page.evaluate("!ArenaTools.guard")
             page.wait_for_function("network.lastPong!==null")
-        print('touch' if phone else 'desktop',size,n,radius,page.evaluate('network.lastPong'))
+        entry = page.evaluate("network.ws.entryTick")
+        assert entry > (n-1)*500/7-2
+        if size=='small':
+            # The default path should run the server beyond its opening admissions.
+            assert entry > 1400
+            page.evaluate("window.groveWorker=network.ws.worker")
+        print('touch' if phone else 'desktop',size,n,radius,page.evaluate('network.lastPong'), 'entry tick',entry)
         leave()
+        if size=='small':
+            # Rejoin with a fresh human seat while preserving the running bots.
+            dialog()
+            page.click('#private-form button[type=submit]')
+            page.wait_for_function("!!GameState.player && network.lastPong!==null")
+            assert page.evaluate("network.ws.worker===window.groveWorker && network.ws.bots===20 && network.rejected===0")
+            assert page.evaluate("network.ws.entryTick")>entry
+            assert page.is_hidden('#grove-early')
+            leave()
 
     if not phone:
         dialog()
@@ -96,7 +111,16 @@ def offline(browser, url, phone=False):
         dialog()
         page.evaluate("$('private-form').requestSubmit();network.leave()")
         page.wait_for_timeout(650)
-        assert page.evaluate("!GameState.player && !network.ws && !$('btn-play').disabled")
+        assert page.evaluate("!GameState.player && !network.ws && !$('btn-play').disabled && !GroveSocket.room")
+        dialog()
+        page.click('#private-close')
+        page.wait_for_function('!GroveSocket.room')
+        dialog()
+        page.click('#private-form button[type=submit]')
+        page.click('#grove-early')
+        page.wait_for_function("!!GameState.player && network.lastPong!==null")
+        assert page.evaluate('network.ws.bots===20 && network.ws.entryTick<30000 && network.rejected===0')
+        leave()
     context.close()
     assert not errors, errors
 

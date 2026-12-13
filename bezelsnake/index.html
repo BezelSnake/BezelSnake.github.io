@@ -961,6 +961,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
             </button>
             <button id="btn-play" class="menu-play" type="submit" aria-label="Play"><span aria-hidden="true">▶</span></button>
           </form>
+          <button id="grove-early" class="menu-button menu-cancel" type="button" hidden>Join early</button>
           <button id="btn-cancel-join" class="menu-button menu-cancel" type="button" hidden>Cancel connection</button>
           <p id="status-text" role="status" aria-live="polite" aria-atomic="true"></p>
           <a id="audi-setup-link" href="audi/host/" hidden>Audi’s arena setup and host download</a>
@@ -1336,7 +1337,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
     <script src="menu/appearance-data.js?v=23b234c2dc9b"></script>
     <script src="menu/wardrobe.js?v=e52d7f02cdde"></script>
     <script src="menu/home.js?v=75462e9077d8"></script>
-    <script src="grove/local.js?v=1213b"></script>
+    <script src="grove/local.js?v=1213c"></script>
     <script src="menu/audi.js?v=7ace7d653cf9"></script>
     <script>
         const CONFIG = {
@@ -3625,11 +3626,17 @@ class ArenaMap {
                 AimInput.reset();AimInput.bind();
                 zoomTarget=CONFIG.CAMERA_ZOOM=Settings.zoom;
                 this.deadline=setTimeout(()=>{if(this.ws===ws)this.leave('Offline Grove took too long to start. Reopen the game online to refresh its files.');},30000);
-                ws.progress=(count,total)=>{
-                    if(this.ws===ws)this.status('Preparing Grove · '+count+' of '+total+' bots');
+                ws.progress=({warming,target,seconds,goal})=>{
+                    if(this.ws!==ws || ws.room.played)return;
+                    if(warming<target)this.status('Preparing Grove · '+warming+' of '+target+' bots');
+                    else{
+                        $('grove-early').hidden=false;
+                        this.status('Letting '+target+' bots play · '+Math.floor(100*seconds/goal)+'%');
+                    }
                 };
                 ws.onopen=()=>{
                     if(this.ws!==ws)return;
+                    $('grove-early').hidden=true;
                     this.relayReady=true;
                     OnlineMotion.api.set_aim_interval(this.angleIntervalMs);
                     this.startSpawn();
@@ -3788,7 +3795,10 @@ class ArenaMap {
             }
             finish(reason){
                 const local=this.offline;
-                if(local)this.ws?.close();
+                if(local){
+                    $('grove-early').hidden=true;
+                    this.ws?.close();
+                }
                 if(!local && this.lastSession===null){this.lastSession=this.captureSession(reason);const next=ServerTiming.rememberFailure(this.lastSession);if(next)this.lastSession.learnedTiming=next;console.info('BezelSnake last session',this.lastSession);}
                 clearTimeout(this.deadline);clearTimeout(this.helloDeadline);clearInterval(this.pingInterval);this.cancelControlTimers();
                 this.pendingAngle=null;this.pendingBoost=null;this.pingAt=null;this.ws=null;this.clearWorld();
@@ -5534,7 +5544,11 @@ class ArenaMap {
         window.addEventListener('keydown',movementKey);
         window.addEventListener('keyup',movementKey);
         window.addEventListener('blur',releaseControls);
-        window.addEventListener('pagehide',()=>{if(GameState.privateArena)GameState.privateArena.end();else if(network.offline)network.leave();});
+        window.addEventListener('pagehide',()=>{
+            if(GameState.privateArena)GameState.privateArena.end();
+            else if(network.offline)network.leave();
+            GroveSocket.dispose();
+        });
         document.addEventListener('visibilitychange',()=>{
             if(document.hidden){network.pingWindow=null;releaseControls();OnlineFrames.stop();network.pollFrames();}
             else if(OnlineFrames.active()){Motion.time=clock();OnlineFrames.schedule();}
@@ -6323,6 +6337,8 @@ class ArenaMap {
             }
             function refresh() {
                 const grove=mode.value==='grove';
+                if(grove)GroveSocket.prepare(size.value);
+                else GroveSocket.cancelPreview();
                 $('private-advanced').hidden=grove;
                 $('private-size-help').textContent=grove?{
                     small:'Original Grove arena · 20 bots',
@@ -6345,6 +6361,11 @@ class ArenaMap {
                 $('private-advanced').open=false; refresh(); dialog.showModal(); size.focus({preventScroll:true});
             };
             form.onchange=refresh;
+            dialog.addEventListener('close',()=>{if(!dialog.open)GroveSocket.cancelPreview();});
+            document.addEventListener('visibilitychange',()=>{
+                if(dialog.open && !GroveSocket.room?.played)GroveSocket.room?.worker.postMessage({hidden:document.hidden});
+            });
+            $('grove-early').onclick=()=>network.ws?.joinNow?.();
             $('private-close').onclick=()=>dialog.close();
             dialog.addEventListener('click',e=>{
                 const r=dialog.getBoundingClientRect();
@@ -6844,7 +6865,7 @@ const TeamUI = (() => {
             const offlineNote=$('offline-ready');
             const checkOfflineFiles=async()=>{
                 if(!navigator.serviceWorker.controller || !window.caches)return;
-                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213b'});
+                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213c'});
                 if(saved)offlineNote.textContent='Ready to play without Wi-Fi on this device.';
             };
             navigator.serviceWorker.addEventListener('controllerchange',()=>checkOfflineFiles().catch(()=>{}));

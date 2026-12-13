@@ -60,21 +60,8 @@ setup=lines_of(788,805)
 adapter=(here/"browser.rs").read_text(encoding="utf8").replace("// @host_setup",setup)
 write(src,orig+adapter)
 change(client/"grove.rs",'std::env::var("BEZEL_GROVE_BOTS").as_deref() == Ok("1")','true')
-# Both the Small-only replay and full private build use the offline roster.
-# Keep placement geometry, wall and path tests, collisions and AI in Grove.
-grove=client/"grove.rs"
-write(grove,grove.read_text(encoding="utf8")+"\n"+(here/"roster.rs").read_text(encoding="utf8"))
-change(grove,"fn coil(count: usize, mut angle: f64, sign: f64)",
-             "fn coil(count: usize, mut angle: f64, sign: f64, padding: f64)")
-change(grove,"physics::scale(count) + 55.0;","physics::scale(count) + padding;")
-change(grove,"= coil(n, 1.5, sign);","= coil(n, 1.5, sign, 55.0);")
-change(grove,"else { 1.0 });","else { 1.0 }, padding);")
-change(grove,"for _ in 0..32 {","for _ in 0..trials {")
-# Host player slots precede all the reserved bot seats.
-profile="private_spawn(bot, world.snakes().len() - (slot - bot), &mut random)"
+# For the packet comparison, keep Grove untouched from here on.
 if sys.argv[1:]==["--reference"]:
-    change(grove,"let mut count = segments(bot, &mut random);",
-           "let (mut count, padding, trials) = "+profile+";")
     current=src.read_text(encoding="utf8")
     start=current.index("        if size!=0 {")
     end=current.index("        let simulation = config.world_config()?",start)
@@ -82,12 +69,8 @@ if sys.argv[1:]==["--reference"]:
     raise SystemExit(0)
 # A special spawn floor only for the offline dome. Never apply the normal
 # fallback to a smaller body there: let the host retry safe admission.
-change(grove,"    let mut count = segments(bot, &mut random);",'''    let dome = world.radius() == DOME_RADIUS;
-    let (mut count, padding, trials) = if dome {
-        (dome_mass(bot,life).segments, 55.0, 32)
-    } else {
-        '''+profile+'''
-    };''')
+change(client/"grove.rs","    let mut count = segments(bot, &mut random);",'''    let dome = world.radius() == DOME_RADIUS;
+    let mut count = if dome { dome_mass(bot,life).segments } else { segments(bot, &mut random) };''')
 change(client/"grove.rs","        count /= 2;","        if !dome { count /= 2; }")
 write(client/"grove.rs",(client/"grove.rs").read_text(encoding="utf8")+(here/"dome.rs").read_text(encoding="utf8"))
 change(client/"simulation/remote.rs","        let pose = grove_pose.map_or_else",'''        let dome = slot >= b.player_latency.slots && b.world.radius()==crate::client::grove::DOME_RADIUS;

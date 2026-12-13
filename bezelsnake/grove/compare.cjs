@@ -13,7 +13,9 @@ function start(filename){
     check(api,api.open_room(0));
     return api;
 }
-const all=[start("reference.wasm"),start(path.join(__dirname,"grove.wasm"))];
+function pair(){
+    return [start("reference.wasm"),start(path.join(__dirname,"grove.wasm"))];
+}
 if(fs.existsSync("dome-test.wasm")){
     const dome=start("dome-test.wasm");
     const counts={1000:0,2000:0,3000:0,4000:0};
@@ -33,29 +35,40 @@ if(fs.existsSync("dome-test.wasm")){
     assert.equal(dome.bot_count(),10);
     console.log({dome:counts});
 }
-const hash=crypto.createHash('sha256');
-let packets=0,bytes=0,nonempty=0,arrival=0;
-for(let i=0;i<5100;i++){
-    const [ref,candidate]=all.map(api=>{
-        if(i===arrival && arrival){
-            const login=new Uint8Array(32);
-            login[0]=115; login[1]=30; login[25]=4;
-            login.set(Buffer.from('Test'),26);login[31]=255;
-            deliver(api,login,i*.007+.004);
+for(const established of [false,true]){
+    const all=pair(),hash=crypto.createHash('sha256');
+    let packets=0,bytes=0,nonempty=0,arrival=established?30000:0;
+    let visitBytes=0;
+    for(let i=0;i<(established?32500:5100);i++){
+        if(established && i===31000){
+            assert.ok(visitBytes>1000);
+            for(const api of all)check(api,api.leave_player());
+            arrival=31200;
+            visitBytes=0;
         }
-        if(arrival && i>arrival){
-            if(i%37===3)deliver(api,Uint8Array.of(251),i*.007+.004);
-            if(i%13===0)deliver(api,Uint8Array.of((i/13*7)%251),i*.007+.004);
-            if(i%153===0)deliver(api,Uint8Array.of(i%306?253:254),i*.007+.004);
-        }
-        check(api,api.step());
-        return Buffer.from(api.memory.buffer,api.data(),api.data_len());
-    });
-    if(!arrival && all[0].bot_count()===20)arrival=i+1;
-    assert.equal(ref.compare(candidate),0,'tick '+i);
-    if(candidate.length)nonempty++;
-    for(let j=0;j<candidate.length;){j+=4+candidate.readUInt32LE(j);packets++;}
-    bytes+=candidate.length;hash.update(candidate);
+        const [ref,candidate]=all.map(api=>{
+            if(i===arrival && arrival){
+                const login=new Uint8Array(32);
+                login[0]=115; login[1]=30; login[25]=4;
+                login.set(Buffer.from('Test'),26);login[31]=255;
+                deliver(api,login,i*.007+.004);
+            }
+            if(arrival && i>arrival){
+                if(i%37===3)deliver(api,Uint8Array.of(251),i*.007+.004);
+                if(i%13===0)deliver(api,Uint8Array.of((i/13*7)%251),i*.007+.004);
+                if(i%153===0)deliver(api,Uint8Array.of(i%306?253:254),i*.007+.004);
+            }
+            check(api,api.step());
+            return Buffer.from(api.memory.buffer,api.data(),api.data_len());
+        });
+        if(!arrival && all[0].bot_count()===20)arrival=i+1;
+        assert.equal(ref.compare(candidate),0,'tick '+i);
+        if(i<arrival)assert.equal(candidate.length,0,'unclaimed player frame');
+        if(candidate.length)nonempty++;
+        visitBytes+=candidate.length;
+        for(let j=0;j<candidate.length;){j+=4+candidate.readUInt32LE(j);packets++;}
+        bytes+=candidate.length;hash.update(candidate);
+    }
+    assert.ok(arrival && bytes>10000 && packets>100 && visitBytes>1000);
+    console.log({established,arrival,nonempty,packets,bytes,digest:hash.digest("hex")});
 }
-assert.ok(arrival && bytes>10000 && packets>100);
-console.log({arrival,nonempty,packets,bytes,digest:hash.digest("hex")});

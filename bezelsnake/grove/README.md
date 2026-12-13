@@ -1,6 +1,10 @@
 # Offline Bezel Grove
 
-The Private server dialog runs a fresh Grove on the player's device. Small uses the server project's `arena.json` and a private spawn profile for bots. The web worker runs the simulation, server command queue, forager seats and packet encoder. It advances the original 7 ms ticks through the staggered initial bot admissions, then accepts one binary login. This is a new match. Other players and the live room's current state never cross over.
+Small reads the server project's `arena.json` directly. It uses the same 20 forager seats, size tiers, admission order, coil spacing, placement checks and fallbacks as the server. No Small-specific roster patch is applied. The local worker runs the simulation, server command queue, forager seats and packet encoder. Other players and the live room's current state never cross over.
+
+Opening Private server starts a local match. The worker advances the original 7 ms ticks, with no player, so the snakes forage, grow, collide and respawn. Small targets 210 seconds of world time, Medium 120 and Large 90. Battledome waits for its special roster only. After admission the player can choose **Join early**. The worker stops the extra simulation after 15 seconds of waiting after Play even on a slower device. Active play always runs at normal speed.
+
+Leaving or dying disconnects just the human seat. The worker parks without a ticking timer and resumes the same world on the next login in the same tab at that size. It catches up at most five seconds of world time with a 300 ms budget. Launching a different Grove size or leaving the page drops that world. Closing the dialog without playing discards a new preview.
 
 The host substitutes a single-threaded worker for the native socket and thread scheduler. Each transport leg targets 3.75 ms, with input processed on the next tick. The HUD measures actual ping and pong delivery, including browser scheduling delays. Background tabs pause the worker. The client consumes bare frames through its usual Grove parser, NTL input, movement, arena boundary, minimap and renderer. Infinite Food Gen uses its separate local food field and the NTL input gates.
 
@@ -10,8 +14,6 @@ The host substitutes a single-threaded worker for the native socket and thread s
 | Medium | 4,164 | 30 | 6,300 | 24 |
 | Large | 4,808 | 40 | 8,400 | 32 |
 | Battledome | 2,400 | 10 | 2,100 | 8 |
-
-In Small, Medium and Large, the first two large groups get space early. The two smallest size ranges keep their original rolls. Larger bots aim for 800 more points on Small and 1,000 more on Medium and Large, rounded to whole segments. Initial coils leave 35 or 30 extra units between turns. Grove tests 48, 72 or 96 candidate locations per size respectively, up from 32. If none are safe, the original smaller-size fallback still applies. These are starting values, not minimum scores.
 
 Battledome reserves slot 0 for a 6,200-point spawn. Other slots roll 1,000 through 4,000 in integer thousands with weights 1, 3, 3, 1. Placement retries keep the same starting mass. Boost and food can change the score immediately.
 
@@ -39,6 +41,6 @@ node "$source/compare.cjs"
 python -B "$source/check_offline.py"
 ```
 
-The comparison replays matched entropy, inputs and tick numbers against a Small-only build with the same private spawn profile and no other map overrides. Its packets can differ from the public server because the private bot sizes are intentional. The dome test exercises 100,000 score conversions and checks actual spawns. The browser test uses Playwright and Chrome to cache the game, close the first tab, disable network access, reopen, play and exit. Serve the game through HTTPS or localhost. The worker cannot launch from a file URL.
+The comparison replays matched entropy, inputs and tick numbers against a Small-only build without map overrides. It covers the opening roster, an established room at tick 30,000, disconnect and rejoin. The dome test exercises 100,000 score conversions and checks actual spawns. The browser test uses Playwright and Chrome to cache the game, close the first tab, disable network access, reopen, play and exit. Serve the game through HTTPS or localhost. The worker cannot launch from a file URL.
 
 When changing the engine or worker, update the asset revision in `local.js`, `room.js`, `../index.html` and `../updates.js` together. Keep the service worker cache version in sync with the private dialog's readiness check. Only cache public game files.

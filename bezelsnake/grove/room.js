@@ -36,8 +36,8 @@ function deliver(api,bytes,time){
     check(api,api.input(time));
 }
 
-// A 7 ms tick adds 0â€“7 ms of phase delay. Two 3.75 ms legs give a
-// nominal round-trip of 7.5â€“14.5 ms (8â€“14 ms rounded on the HUD).
+// A 7 ms tick adds 0–7 ms of phase delay. Two 3.75 ms legs give a
+// nominal round-trip of 7.5–14.5 ms (8–14 ms rounded on the HUD).
 const STEP=7, LEG=3.75;
 // Budget one millisecond for running the simulation, encoding and handing
 // frames back to the browser. Input timestamps stay on Grove's tick clock.
@@ -49,24 +49,52 @@ function fail(error){
     postMessage({error:String(error.message || error)});
     self.close();
 }
+// Start the real room while its configuration dialog is open. A new Grove
+// starts with a staggered influx of coiled snakes. Let the server itself play
+// through that transient, including foraging, collisions, drops and respawns.
+let target,goal,joining=false,ready=false,early=false,deadline=Infinity;
+let reportAt=0,parkedAt=null;
 async function open(size){
-    const res=await fetch('./grove.wasm?v=1213b');
+    const res=await fetch('./grove.wasm?v=1213c');
     if(!res.ok)throw Error('Grove could not load. Open the game once while connected.');
     api=(await WebAssembly.instantiate(await res.arrayBuffer(),roomImports(()=>api.memory))).instance.exports;
     check(api,api.open_room(size));
-    // Run the real staggered admissions before login, just as when joining
-    // an established room. No manual bot creation or teleporting.
-    const target=[20,30,40,10][size];
-    let reportAt=performance.now()+250;
-    while(api.bot_count()<target && tick*STEP<(target/2+2)*1000){
-        check(api,api.step());
-        tick++;
-        if(tick%32===0 && performance.now()>=reportAt){
-            postMessage({warming:api.bot_count(),target});
-            reportAt=performance.now()+250;
+    target=[20,30,40,10][size];
+    // Small is the live configuration. Larger worlds cost more per tick.
+    // Battledome keeps its special starting roster visible at first entry.
+    goal=[210,120,90,0][size]*1000;
+    prepare();
+}
+function prepare(){
+    clearTimeout(timer);
+    if(!api || pausedAt!==null || ready)return;
+    try{
+        // Yield between batches so Join now, cancellation and hiding the
+        // page take effect promptly. Never increase dt or skip a game tick.
+        const until=performance.now()+24;
+        for(;;){
+            const admitted=api.bot_count()>=target;
+            const now=performance.now();
+            if(admitted && (tick*STEP>=goal || early || now>=deadline)){
+                if(joining){
+                    joining=false;
+                    ready=true;
+                    postMessage({ready:true,bots:api.bot_count(),tick});
+                }
+                return;
+            }
+            if(joining && now>=reportAt){
+                postMessage({warming:api.bot_count(),target,seconds:Math.floor(tick*STEP/1000),goal:goal/1000});
+                reportAt=now+250;
+            }
+            if(now>=until){
+                timer=setTimeout(prepare,0);
+                return;
+            }
+            check(api,api.step());
+            tick++;
         }
-    }
-    postMessage({ready:true,bots:api.bot_count()});
+    }catch(error){fail(error);}
 }
 function pump(){
     if(pausedAt!==null)return;
@@ -96,17 +124,58 @@ function pump(){
 }
 self.onmessage=({data})=>{
     if(data.size!==undefined){open(data.size).catch(fail);return;}
+    if(data.leave){
+        clearTimeout(timer);
+        inputs.length=0;
+        epoch=undefined;
+        ready=joining=false;
+        pausedAt=null;
+        parkedAt=performance.now();
+        try{
+            check(api,api.leave_player());
+            check(api,api.step());
+            tick++;
+        }catch(error){fail(error);}
+        return;
+    }
+    if(data.join){
+        joining=true;
+        early=false;
+        reportAt=0;
+        const now=performance.now();
+        pausedAt=data.hidden?now:null;
+        // Park between visits without spending CPU on the home screen.
+        // Catch up a short break on return, never a whole night of sleep.
+        if(parkedAt!==null){
+            goal=tick*STEP+Math.min(5000,now-parkedAt);
+            parkedAt=null;
+            deadline=now+300;
+        }else deadline=now+15000;
+        prepare();
+        return;
+    }
+    if(data.early){
+        if(joining){
+            early=true;
+            prepare();
+        }
+        return;
+    }
     if('hidden' in data){
         if(data.hidden && pausedAt===null){
             pausedAt=performance.now();
             clearTimeout(timer);
         }else if(!data.hidden && pausedAt!==null){
-            if(epoch!==undefined)epoch+=performance.now()-pausedAt;
+            const gap=performance.now()-pausedAt;
+            if(epoch!==undefined)epoch+=gap;
+            deadline+=gap;
             pausedAt=null;
             if(epoch!==undefined)pump();
+            else if(parkedAt===null)prepare();
         }
         return;
     }
+    if(!ready || !data.bytes)return;
     const at=data.at-performance.timeOrigin;
     inputs.push({bytes:data.bytes,at:at+LEG});
     if(epoch===undefined){
