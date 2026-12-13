@@ -477,7 +477,15 @@
 #private-dialog .background-options { padding: 9px 0 0; }
 #private-dialog .background-choice:has(:checked) { border-color: var(--menu-lime); background: #252c23; }
 #private-dialog .background-choice input { accent-color: var(--menu-lime); }
-#private-dialog aside a { color: var(--menu-purple); font-size: 12px; display: inline-block; margin-top: 8px; }
+#private-dialog #offline-ready { text-align:center; margin-top:14px; }
+#private-dialog #offline-ready:empty { display:none; }
+#private-dialog #private-mode { width:286px; max-width:100%; font-size:14px; padding-inline:12px; }
+#private-dialog .private-row:has(#private-mode) { flex-wrap:wrap; }
+#private-dialog .private-row:has(#private-mode) > span { flex:1 1 130px; }
+@media(max-width:540px){
+  #private-dialog .private-row:has(#private-mode) > span { flex:auto; }
+  #private-dialog #private-mode { width:100%; }
+}
 #private-dialog .menu-play { width: 100%; margin: 17px 0 0; }
 #private-dialog #private-summary { font-size: 11px; }
 #private-advanced { margin-top: 17px; border: 1px solid var(--menu-line); border-radius: 10px; padding: 0 16px; }
@@ -1034,21 +1042,20 @@ html, body, #menu-overlay { overscroll-behavior:none; }
       <form id="private-form">
         <button id="private-close" class="menu-button" type="button" aria-label="Close private server setup">×</button>
         <header><small>BEZELSNAKE</small><h2 id="private-title">Private server</h2>
-          <p>Your world. Your rules.<br>Customise your solo arena before jumping into the game.</p></header>
+          <p>Solo play on this device · NTL steering locked</p></header>
         <label class="private-row"><span><strong>Map size</strong><span class="menu-setting-help" id="private-size-help">Choose the scale of your arena.</span></span>
-          <select id="private-size" class="menu-select" aria-describedby="private-size-help"><option value="large">Large</option><option value="normal">Normal</option><option value="small">Small</option><option value="dome">Battledome</option></select></label>
+          <select id="private-size" class="menu-select" aria-describedby="private-size-help"><option value="small" selected>Small</option><option value="normal">Medium</option><option value="large">Large</option><option value="dome">Battledome</option></select></label>
         <h3 id="private-bg-title">Background</h3><p>Choose the appearance of your arena.</p>
         <div id="private-backgrounds" class="background-options" role="radiogroup" aria-labelledby="private-bg-title"></div>
         <label class="private-row"><span><strong>Game mode</strong><span class="menu-setting-help" id="private-mode-help"></span></span>
-          <select id="private-mode" class="menu-select" aria-describedby="private-mode-help"><option value="food">Infinite food gen</option><option value="bots">Massive bot gen</option></select></label>
+          <select id="private-mode" class="menu-select" aria-describedby="private-mode-help"><option value="grove" selected>132.226.129.231:443 - Offline</option><option value="food">Infinite Food Gen</option></select></label>
         <details id="private-advanced"><summary>Advanced</summary>
           <label class="menu-setting-row">Glowing pellets<span class="menu-switch"><input type="checkbox" name="pelletGlow"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row" id="private-cluster-row">Cluster glow<span class="menu-switch"><input type="checkbox" name="clusterGlow"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Wiggling pellets<span class="menu-switch"><input type="checkbox" name="pelletWiggle"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
           <label class="menu-setting-row">Glimmering pellets<span class="menu-switch"><input type="checkbox" name="pelletGlimmer"><span class="menu-switch-track" aria-hidden="true"></span></span></label>
         </details>
-        <aside><strong>Behind the idea</strong><p>Inspired by Smash’s Slither.io private server runs. Try a field of glowing food or take on four giant snakes.</p>
-          <a href="https://www.youtube.com/channel/UC_qVvdPdMIZDEc6zdj06ilA" target="_blank" rel="noopener noreferrer">Explore Smash’s YouTube channel ↗</a></aside>
+        <p id="offline-ready" role="status"></p>
         <button class="menu-play" type="submit">▶ &nbsp;Play</button>
         <p id="private-summary" aria-live="polite"></p>
       </form>
@@ -1329,6 +1336,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
     <script src="menu/appearance-data.js?v=23b234c2dc9b"></script>
     <script src="menu/wardrobe.js?v=e52d7f02cdde"></script>
     <script src="menu/home.js?v=75462e9077d8"></script>
+    <script src="grove/local.js?v=1213a"></script>
     <script src="menu/audi.js?v=7ace7d653cf9"></script>
     <script>
         const CONFIG = {
@@ -1800,10 +1808,6 @@ const WyrmLook = (() => {
         [16,16,11,11], [9,9,9,9,32,32,32,32]
     ];
     const orbs=colors.slice(0,9).concat([[160/255,160/255,160/255]]);
-    const botOrbs=colors.map(rgb=>{
-        const peak=Math.max(...rgb);
-        return rgb.map(c=>Math.pow(c/peak,2.2)*Math.sqrt(peak));
-    });
     const glow=colors.map((_,id)=>{
         const remap={26:3,29:9,30:15,31:7,32:4,33:5,34:0,35:3,36:7,41:15};
         const rgb=colors[remap[id]??id],average=(rgb[0]+rgb[1]+rgb[2])/3;
@@ -1839,7 +1843,7 @@ const WyrmLook = (() => {
                 (skin===63?2.5:skin===41?4.5:3.5)*scale,skin===63?[.8,.8,.8]:black);
         }
     }
-    return {colors,presets,orbs,botOrbs,black,white,glow,pattern,foodRadius,emergence,light,eyes};
+    return {colors,presets,orbs,black,white,glow,pattern,foodRadius,emergence,light,eyes};
 })();
 
 const ArenaSkin=(()=>{
@@ -3040,7 +3044,7 @@ const ArenaBoundary = (() => {
 // NTL team transport: separate from the arena socket, input timing and simulation.
 // Protocol references: official NTL 9.79 and Wyrm TeamService (see SOURCE-NOTES).
 // Credentials stay in this closure. No storage, relay, telemetry or console access.
-function createTeamClient({readPresence, fetcher, randomBytes, now = () => performance.now(),
+function createTeamClient({readPresence, fetcher, randomBytes, paused = () => false, now = () => performance.now(),
     schedule = (fn, ms) => setTimeout(fn, ms), cancel = id => clearTimeout(id)}) {
     const ENDPOINT = 'https://ntl-slither.com/slither/ntlplay-mt.php';
     const POLL_MS = 4000, RETRY_MS = 60000, TIMEOUT_MS = 8000;
@@ -3200,6 +3204,7 @@ function createTeamClient({readPresence, fetcher, randomBytes, now = () => perfo
     }
     async function poll(epoch) {
         if (epoch !== generation || !credentials || controller) return;
+        if (paused()) { nextPoll(epoch,POLL_MS); return; }
         const started = now(), presence = safePresence();
         const outgoing = status === 'connected' && !awaiting ? (outbox.shift() || '') : '';
         if (outgoing) { awaiting = {text:outgoing, before:ownTranscript, at:started}; chatStatus = 'Sending to NTL; waiting for confirmation…'; publish(); }
@@ -3594,6 +3599,50 @@ class ArenaMap {
         const arenaMap=new ArenaMap($('minimap-field'),$('minimap'));
         const drawMapTeam=(ctx,scale,offset)=>TeamArena.draw(ctx,teamView,scale,offset);
         class Network {
+            get offline(){return !!this.ws?.offline || !!GameState.privateArena;}
+            startGrove(size,background){
+                if(this.ws || GameState.player)return;
+                if(!OnlineMotion.api){this.status('Offline Grove requires WebAssembly.');return;}
+                this.reset();
+                this.clearWorld();
+                this.playerName=$('input-name').value.trim().slice(0,15)||'BezelSnake User';
+                this.selectedTarget=Grove.address;
+                this.connectionTimingMode='ntl';
+                this.timingChoice=ServerTiming.select(Grove.address);
+                this.angleIntervalMs=this.timingChoice.intervalMs;
+                this.status('Starting offline Grove…');
+                $('btn-play').disabled=true;
+                AppUI.connecting();
+                let ws;
+                try{ws=this.ws=new GroveSocket(size,background);}
+                catch(error){
+                    this.connectionTimingMode=Settings.steeringMethod;
+                    this.finish('Cannot start the private arena. This browser needs Web Workers enabled.');
+                    return;
+                }
+                this.endpoint=ws.url;
+                heldKeys.clear();mouseBoost=mouseActive=false;
+                AimInput.reset();AimInput.bind();
+                zoomTarget=CONFIG.CAMERA_ZOOM=Settings.zoom;
+                this.deadline=setTimeout(()=>{if(this.ws===ws)this.leave('Offline Grove took too long to start. Reopen the game online to refresh its files.');},30000);
+                ws.progress=(count,total)=>{
+                    if(this.ws===ws)this.status('Preparing Grove · '+count+' of '+total+' bots');
+                };
+                ws.onopen=()=>{
+                    if(this.ws!==ws)return;
+                    this.relayReady=true;
+                    OnlineMotion.api.set_aim_interval(this.angleIntervalMs);
+                    this.startSpawn();
+                };
+                ws.frame=view=>{
+                    if(this.ws!==ws)return;
+                    this.rx++;
+                    this.acceptFrame(view,clock());
+                };
+                ws.onerror=()=>{
+                    if(this.ws===ws)this.leave(this.spawnSent?'The offline simulation stopped. Start a new private arena.':'Offline Grove could not load. Open the game once while connected and try again.');
+                };
+            }
             // Audi uses NTL's snake simulation with either input and display schedule.
             get usesNtlMotion(){return this.connectionTimingMode==='ntl' || !!this.audiSession;}
             constructor(){this.inbox=[];this.inboxBytes=0;this.ws=null;this.playerName='';this.pingInterval=null;this.deadline=null;this.helloDeadline=null;this.reset();}
@@ -3738,9 +3787,17 @@ class ArenaMap {
                 }
             }
             finish(reason){
-                if(this.lastSession===null){this.lastSession=this.captureSession(reason);const next=ServerTiming.rememberFailure(this.lastSession);if(next)this.lastSession.learnedTiming=next;console.info('BezelSnake last session',this.lastSession);}
+                const local=this.offline;
+                if(local)this.ws?.close();
+                if(!local && this.lastSession===null){this.lastSession=this.captureSession(reason);const next=ServerTiming.rememberFailure(this.lastSession);if(next)this.lastSession.learnedTiming=next;console.info('BezelSnake last session',this.lastSession);}
                 clearTimeout(this.deadline);clearTimeout(this.helloDeadline);clearInterval(this.pingInterval);this.cancelControlTimers();
                 this.pendingAngle=null;this.pendingBoost=null;this.pingAt=null;this.ws=null;this.clearWorld();
+                if(local){
+                    this.connectionTimingMode=Settings.steeringMethod;
+                    this.selectedTarget=this.endpoint='';
+                    heldKeys.clear();mouseBoost=mouseActive=false;
+                    AimInput.reset();AimInput.bind();
+                }
                 $('btn-play').disabled=false;AppUI.showHome(true);AppUI.refreshSettings();this.status(reason+(this.lastSession?.learnedTiming?' Auto will use 34 ms next time on this server.':''));
                 if(this.audiSession?.limitHit){this.status(AudiArena.limitMessage);$('audi-limit-link').hidden=false;}
                 this.audiSession=null;
@@ -3907,7 +3964,7 @@ class ArenaMap {
                 const local=player ? !player.dead&&player.id===id : name===this.playerName||!GameState.snakes.size;
                 GameState.snakes.get(id)?.release();
                 GameState.snakes.delete(id); // An ID can be reused for a later spawn.
-                GameState.snakes.set(id,snake);TeamArena.spawned(snake);if(local){snake.isPlayer=true;
+                GameState.snakes.set(id,snake);if(!this.offline)TeamArena.spawned(snake);if(local){snake.isPlayer=true;
                     // Some custom arenas omit the cosmetic byte in the echo.
                     snake.cosmetic=Wardrobe.cosmetic;snake.tagId=Wardrobe.tagId;snake.name=name||this.playerName;GameState.player=snake;GameState.camera={x:snake.x,y:snake.y};clearTimeout(this.deadline);AppUI.startGame();this.status('Playing');console.info('Local spawn',id,name,'body parts',snake.body.count,'nickname match',name===this.playerName);}
             }
@@ -4023,6 +4080,9 @@ class ArenaMap {
                 this.ws.send(secret);
                 this.challengeReplies++;
                 // Answer every server challenge, but spawn and start the heartbeat once.
+                this.startSpawn();
+            }
+            startSpawn(){
                 if(this.spawnSent)return;
                 this.spawnPacket=this.buildSpawnPacket(this.playerName);
                 this.ws.send(this.spawnPacket);
@@ -4353,20 +4413,13 @@ class ArenaMap {
                     const now=clock(),pellets=scene.preview?[]:FoodEffects.sample(now);
                     const effects=scene.privateArena?.pelletEffects??Settings;
                     const field=scene.privateArena?.field;
-                    const botFood=scene.privateArena?.mode==='bots';
                     const index=scene.privateArena?.foodIndex;
-                    const scale=botFood?2.35:effects?.glow?2.15:116/52;
+                    const scale=effects?.glow?2.15:116/52;
                     const drift=effects.wiggle?(field?10:2):0;
                     const sizeFactor=(bodyDrop,phase)=> (bodyDrop?Settings.deathPelletSize:Settings.mapPelletSize)/100 *
                         (effects.pulse?1+.09*Math.sin(now*.005+phase):1);
                     const drawPellet=(x,y,orb,phase=0,radius,opacity,bodyDrop)=>{
                         radius*=sizeFactor(bodyDrop,phase);
-                        if(botFood){
-                            const highlight=bodyDrop ? .5+.5*Math.sin(phase) : 0;
-                            const shimmer=effects.glimmer ? .9+.1*Math.sin(now*.008+phase):1;
-                            add(x,y,radius*scale,orb,bodyDrop?20:17,[opacity*shimmer,highlight,effects.glow?1:0]);
-                            return;
-                        }
                         let wave=1;
                         if(effects?.glimmer) {
                             const frequency=field ? .006+.001*Math.cos(phase) : .009;
@@ -4380,8 +4433,7 @@ class ArenaMap {
                         }else if(field) add(x,y,radius*scale,orb,18,[alpha,lift,0]);
                         else add(x,y,radius*70/52,orb,12,[alpha,lift,0]);
                     };
-                    if(botFood) gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-                    else if(field && effects.glow) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+                    if(field && effects.glow) gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
                     const clusterLights=field?.clusterGlow ? [] : null;
                     const outerScale=Math.max(clusterLights?PrivateFoodField.haloScale:scale,116/52)*
                         Math.max(Settings.mapPelletSize,Settings.deathPelletSize)/100*(effects.pulse?1.09:1);
@@ -4486,7 +4538,7 @@ class ArenaMap {
                     WyrmLook.eyes(head,snake.sc,face,gaze,eyeSkin,(x,y,r,c)=>add(x,y,r,c,14,undefined,opacity),
                         live?snake.lookX:undefined,live?snake.lookY:undefined);
                     if(!assist && visible(head.x,head.y,9*r)){
-                        const member=!scene.preview&&teamView.status==='connected'?ArenaLabels.teammate(snake):null;
+                        const member=!scene.preview&&!network.offline&&teamView.status==='connected'?ArenaLabels.teammate(snake):null;
                         Wardrobe.draw(this,add,snake,face,opacity,scene.preview,member);
                     }
                 };
@@ -4512,7 +4564,7 @@ class ArenaMap {
                 const viewH = height / CONFIG.CAMERA_ZOOM;
                 const projMatrix = createOrthoMatrix(0, viewW, viewH, 0, -1, 1);
                 
-                this.drawFloor(cameraX,cameraY,viewW,viewH,GameState.privateArena?.background??Settings.background);
+                this.drawFloor(cameraX,cameraY,viewW,viewH,GameState.privateArena?.background??network.ws?.background??Settings.background);
                 this.drawArena(cameraX,cameraY,viewW,viewH);
                 this.renderWyrm(cameraX,cameraY,viewW,viewH,projMatrix);
                 this.presentScene();
@@ -4550,7 +4602,7 @@ class ArenaMap {
                 }
             }
             function draw(cameraX,cameraY,now){
-                if (!GameState.privateArena) team(teamView,now);
+                if (!network.offline) team(teamView,now);
                 const z=CONFIG.CAMERA_ZOOM,w=innerWidth,h=innerHeight;
                 for(const s of GameState.snakes.values()){
                     if(s.dead||s.lastRender===null)continue;
@@ -4619,7 +4671,7 @@ class ArenaMap {
                     const diagnostics=network.diagnostics()+timing;
                     $('menu-debug').textContent=diagnostics;$('net-debug').textContent=diagnostics;
                 }
-                $('performance-label').textContent=p?`${renderFps?Math.round(renderFps):'…'} FPS · ${GameState.privateArena?'Private arena':(network.lastPong??'…')+' ms'}`:'';
+                $('performance-label').textContent=p?`${renderFps?Math.round(renderFps):'…'} FPS · ${GameState.privateArena?'Private arena':(network.offline?'Offline · ':'')+(network.lastPong??'…')+' ms'}`:'';
                 this.hudLength.textContent=p?.score??'—';
                 this.hudRank.textContent=GameState.rank||'—';
                 this.hudTotal.textContent=GameState.total||'—';
@@ -4772,8 +4824,6 @@ class ArenaMap {
                 }
             }
         }
-        // Local player movement follows Wyrm Desktop ai_mode.c and oef.c (a37c6e6).
-        // This session owns its arena, bots and food. It never opens a relay connection.
         function pelletDisplayPosition(food,now,field) {
             const phase=food.phase??0;
             if (field) {
@@ -4785,21 +4835,25 @@ class ArenaMap {
             return {x:food.x+1.8*Math.sin(t),y:food.y+1.4*Math.cos(t+phase)};
         }
 
-        class PrivateArena {
-            constructor(size, mode, background, pelletEffects={}) {
-                this.mode = mode;
-                this.pelletEffects={glow:Settings.glow,wiggle:Settings.wiggle,glimmer:Settings.glimmer,pulse:Settings.pulse,
-                    ...(mode==='food'?pelletEffects:{})};
-                this.field=mode==='food'?new PrivateFoodField(pelletEffects.clusterGlow):null;
-                this.foodIndex=this.field || new PrivateFoodField();
+        // Infinite Food Gen keeps its solo pickup field. Consume the same
+        // NTL controls without sending them to a game or team service.
+        class FoodArena {
+            constructor(size,background,pelletEffects={}) {
+                this.pelletEffects={glow:Settings.glow,wiggle:Settings.wiggle,glimmer:Settings.glimmer,pulse:Settings.pulse,...pelletEffects};
+                this.field=this.foodIndex=new PrivateFoodField(pelletEffects.clusterGlow);
+                this.heading=0;
+                this.controls={
+                    angleIntervalMs:ServerTiming.select(Grove.address).intervalMs,
+                    lastAngle:-1,lastBoost:false,lastBoostSentAt:-Infinity,txAngles:0,txBoosts:0,
+                    ws:{readyState:WebSocket.OPEN,bufferedAmount:0,send:packet=>{
+                        if(packet[0]<251)this.heading=packet[0]*TAU/251;
+                        else if(packet[0]===252)this.heading=GameState.player.targetAngle;
+                    }}
+                };
                 this.radius = {large:25500, normal:21600*.98, small:7000, dome:3450}[size];
                 this.rimColor = size === 'dome' ? [.42,.88,.38] : [.84,.28,.27];
                 this.background = background;
-                this.nextId = 2;
-                this.spawnAngle = Math.random()*TAU;
                 this.nextFood = 0;
-                this.pendingBots = mode === 'bots' ? 4 : 0;
-                this.deaths = 0;
                 this.nextRefresh = 0;
                 this.frame = 0;
                 this.lastTime = clock();
@@ -4813,6 +4867,8 @@ class ArenaMap {
             }
             start() {
                 network.clearWorld();
+                network.connectionTimingMode='ntl';
+                network.ntl=new NtlSteering();
                 GameState.privateArena = this;
                 AimInput.bind();
                 GameState.arenaRadius = this.radius;
@@ -4850,165 +4906,11 @@ class ArenaMap {
             addFood(x,y,size,colour,now,dropRadius=0) {
                 if (!this.inside(x,y,12)) return;
                 const id=++this.nextFood;
-                const orb=this.field?WyrmLook.orbs[colour%10]:WyrmLook.botOrbs[colour];
+                const orb=WyrmLook.orbs[colour%10];
                 const food={id,x,y,size,orb,phase:(id*2.399963)%TAU,
                     orbRadius:dropRadius||WyrmLook.foodRadius(size),born:now,growMs:dropRadius?330+110*Math.sin(id)**2:400};
-                // A long fight in one place can fill even the visible ground. Keep the fresh kill.
-                if(!this.field && GameState.food.size>=64000){
-                    const oldest=GameState.food.values().next().value;
-                    this.foodIndex.remove(oldest.id,oldest,now);
-                }
-                this.foodIndex.add(id,food,this.field?220:Infinity);
+                this.foodIndex.add(id,food);
                 return food;
-            }
-            spawnTrailIsClear(trail) {
-                // Three knots are closer together than the safety margins on either trail.
-                for(let j=0;j<trail.length;j+=3){
-                    const q=trail[j];
-                    if(!this.inside(q.x,q.y,160)) return false;
-                    for(const other of GameState.snakes.values()){
-                        const gap=other.isPlayer?680+other.radius:150+other.radius;
-                        if(Math.hypot(q.x-other.xx,q.y-other.yy)<gap) return false;
-                        for(let k=other.pts.length-1;k>=0;k-=3){
-                            const knot=other.pts[k];
-                            if(!knot.dying && Math.abs(knot.xx-q.x)<gap &&
-                               (knot.xx-q.x)**2+(knot.yy-q.y)**2<gap*gap) return false;
-                        }
-                    }
-                }
-                return true;
-            }
-            spawnBot() {
-                const player=GameState.player;
-                const halfW=innerWidth/(2*CONFIG.CAMERA_ZOOM),halfH=innerHeight/(2*CONFIG.CAMERA_ZOOM);
-                const target=9500+Math.random()*1000;
-                const count=this.scoreBase.findIndex(base=>(base-1)*15-5>=target);
-                for (let attempt=0; attempt<40; attempt++) {
-                    const side=attempt?Math.random()*TAU:this.spawnAngle+(this.nextId-2)*2.4+(Math.random()-.5)*.7;
-                    const ux=Math.cos(side),uy=Math.sin(side);
-                    const edge=Math.min(halfW/Math.max(.001,Math.abs(ux)),halfH/Math.max(.001,Math.abs(uy)));
-                    const extraRoom=attempt<12?0:(attempt-11)*75*Math.random();
-                    const r=Math.max(720,edge*(.97+.1*Math.random()))+Math.random()*70+extraRoom;
-                    const head={x:player.x+ux*r,y:player.y+uy*r};
-                    if(!this.inside(head.x,head.y,150)) continue;
-                    const trail=[head],bend=(Math.random()<.5?-1:1)*(.55+.42*Math.random());
-                    const period=23+Math.random()*35,wave=.12+Math.random()*.32,phase=Math.random()*TAU;
-                    for(let j=1;j<count;j++){
-                        // Every knot advances along one axis. A giant can coil only after entering play.
-                        const heading=side+bend+wave*Math.sin(phase+j/period)+.065*Math.sin(j/12+phase);
-                        const prev=trail[j-1];
-                        trail.push({x:prev.x+25*Math.cos(heading),y:prev.y+25*Math.sin(heading)});
-                    }
-                    if(!this.spawnTrailIsClear(trail)) continue;
-                    const neck=trail[1],angle=Math.atan2(head.y-neck.y,head.x-neck.x);
-                    const id=this.nextId++, names=['Basalt','Comet','Ribbon','Monarch','Cinder','Tide','Copper','Lumen'];
-                    const bot=this.makeSnake(id,names[(id-2)%names.length]+' (bot)',Math.floor(Math.random()*WyrmLook.presets.length),head.x,head.y,angle,trail.reverse());
-                    bot.weave=.12+.45*Math.random();
-                    bot.beat=.0011+.0014*Math.random();
-                    bot.phase=phase;
-                    bot.passSide=Math.random()<.5?-1:1;
-                    bot.goalX=head.x+700*Math.cos(angle);bot.goalY=head.y+700*Math.sin(angle);
-                    bot.nextTurn=this.lastTime+850+Math.random()*650;
-                    bot.nextScan=bot.dodgeUntil=bot.arcUntil=bot.cutUntil=bot.nextPass=0;
-                    bot.threatened=bot.inAttackRange=false;
-                    bot.nextBlock=this.lastTime+1300;
-                    bot.nextSprint=this.lastTime+650+Math.random()*2400;
-                    bot.sprintUntil=0;
-                    return true;
-                }
-                return false;
-            }
-            botClearance(s,heading) {
-                // Sample a second of projected travel against bodies and moving heads.
-                const vx=Math.cos(heading)*s.sp/32,vy=Math.sin(heading)*s.sp/32;
-                let gap=Infinity;
-                for(const ms of [260,570,920]){
-                    const x=s.xx+vx*ms,y=s.yy+vy*ms;
-                    gap=Math.min(gap,this.radius-Math.hypot(x-this.radius,y-this.radius)-s.radius);
-                    for(const other of GameState.snakes.values()){
-                        if(other===s) continue;
-                        const width=s.radius+other.radius;
-                        const ahead=other.sp*ms/32;
-                        gap=Math.min(gap,Math.hypot(x-other.xx-ahead*Math.cos(other.ang),
-                            y-other.yy-ahead*Math.sin(other.ang))-width);
-                        let ax=other.xx,ay=other.yy;
-                        for(let j=other.pts.length-1;j>=0;j-=2){
-                            const q=other.pts[j];if(q.dying) break;
-                            if(x>=Math.min(ax,q.xx)-width-140 && x<=Math.max(ax,q.xx)+width+140 &&
-                               y>=Math.min(ay,q.yy)-width-140 && y<=Math.max(ay,q.yy)+width+140){
-                                const dx=q.xx-ax,dy=q.yy-ay;
-                                const u=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
-                                gap=Math.min(gap,Math.hypot(x-ax-u*dx,y-ay-u*dy)-width);
-                            }
-                            ax=q.xx;ay=q.yy;
-                        }
-                    }
-                }
-                return gap;
-            }
-            aimBot(s,now) {
-                const p=GameState.player;
-                if(now>=s.nextScan){
-                    s.nextScan=now+160+Math.random()*90;
-                    const gap=this.botClearance(s,s.ang);
-                    if(gap>85) s.threatened=false;
-                    if(gap<42 && !s.threatened){
-                        s.threatened=true;
-                        if(Math.random()<.68){
-                            const left=s.ang-1.0,right=s.ang+1.0;
-                            s.escapeAngle=this.botClearance(s,left)>this.botClearance(s,right)?left:right;
-                            s.dodgeUntil=now+570+Math.random()*300;
-                            s.arcUntil=s.sprintUntil=0;
-                            s.nextTurn=s.dodgeUntil;
-                        }
-                    }
-                }
-                if(now<s.dodgeUntil) return s.escapeAngle;
-                const px=s.xx-p.xx,py=s.yy-p.yy,range=Math.hypot(px,py);
-                const closing=range<450 && px*Math.cos(s.ang)+py*Math.sin(s.ang)<-range*.35;
-                if(closing && now>=s.cutUntil) s.sprintUntil=0;
-                else if(now>=s.nextSprint){
-                    s.sprintUntil=now+650+Math.random()*850;
-                    s.nextSprint=s.sprintUntil+1800+Math.random()*3700;
-                }
-                const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
-                const canCut=range<700 && px*fx+py*fy>range*.25;
-                if(!canCut) s.inAttackRange=false;
-                if(canCut && !s.inAttackRange && now>=s.nextBlock){
-                    s.inAttackRange=true;s.nextBlock=now+4300;
-                    if(Math.random()<.20){
-                        const lead=220+Math.random()*150,lateral=(75+Math.random()*110)*s.passSide;
-                        s.goalX=p.xx+fx*lead-fy*lateral;s.goalY=p.yy+fy*lead+fx*lateral;
-                        s.cutUntil=s.nextTurn=now+1200;s.arcUntil=0;
-                        return Math.atan2(s.goalY-s.yy,s.goalX-s.xx);
-                    }
-                }
-                // A cruising giant passes to one side. Crossing the player's nose is a deliberate move.
-                if(closing && range>240 && now>=s.cutUntil && now>=s.nextPass){
-                    const flank=px*(-fy)+py*fx>=0?1:-1;
-                    s.goalX=p.xx+fx*60-fy*flank*450;s.goalY=p.yy+fy*60+fx*flank*450;
-                    s.arcUntil=0;s.nextPass=now+1800;s.nextTurn=now+1250;
-                }
-                if(now<s.arcUntil) return s.ang+s.passSide*1.1;
-                if (now>=s.nextTurn || Math.hypot(s.goalX-s.xx,s.goalY-s.yy)<100) {
-                    if(Math.random()<.28) s.passSide=-s.passSide;
-                    const returning=range>1450;
-                    if(!returning && Math.random()<.17){
-                        const duration=Math.random()<.25?2600+Math.random()*800:650+Math.random()*900;
-                        s.arcUntil=now+duration;
-                        s.nextTurn=s.arcUntil;
-                        return s.ang+s.passSide*1.1;
-                    }
-                    const bearing=returning?Math.atan2(-py,-px)+s.passSide*(.35+Math.random()*.55):
-                        s.ang+(Math.random()-.5)*2.5;
-                    const reach=returning?Math.min(range,1450):360+Math.random()*570;
-                    s.goalX=s.xx+Math.cos(bearing)*reach;s.goalY=s.yy+Math.sin(bearing)*reach;
-                    const dx=s.goalX-this.radius, dy=s.goalY-this.radius;
-                    const factor=Math.min(1,(this.radius-480)/Math.max(1,Math.hypot(dx,dy)));
-                    s.goalX=this.radius+dx*factor; s.goalY=this.radius+dy*factor;
-                    s.nextTurn=now+1200+Math.random()*1700;
-                }
-                return Math.atan2(s.goalY-s.yy,s.goalX-s.xx)+s.weave*Math.sin(now*s.beat+s.phase);
             }
             steer(s,angle,boost,vfr) {
                 s.wang=normalizeAngle(angle);
@@ -5051,12 +4953,12 @@ class ArenaMap {
             eat(s,now) {
                 const reach=(.36*29*s.sc+31)*s.sp/4.8;
                 const x=s.xx+Math.cos(s.ang)*reach,y=s.yy+Math.sin(s.ang)*reach;
-                const hit=this.field?this.field.pickupRadius(s)**2:1600*s.sc**1.3;
+                const hit=this.field.pickupRadius(s)**2;
                 const r=Math.sqrt(hit);
                 const nearby=this.foodIndex.region(Math.min(x,s.xx)-r,Math.min(y,s.yy)-r,
                     Math.abs(x-s.xx)+2*r,Math.abs(y-s.yy)+2*r);
                 for (const f of nearby) {
-                    if ((x-f.x)**2+(y-f.y)**2>hit && (!this.field||(s.xx-f.x)**2+(s.yy-f.y)**2>hit)) continue;
+                    if ((x-f.x)**2+(y-f.y)**2>hit && (s.xx-f.x)**2+(s.yy-f.y)**2>hit) continue;
                     s.fam+=this.multiplier[Math.min(410,Math.floor(s.sct+s.fam))]*f.size**2*25/7845;
                     s.syncLength();
                     FoodEffects.capture(f,s.id,now);
@@ -5064,39 +4966,7 @@ class ArenaMap {
                 }
                 s.score=this.score(s);
             }
-            hitsBody(s,x,y) {
-                const ox=s.tipX??x, oy=s.tipY??y;
-                s.tipX=x; s.tipY=y;
-                function distanceSquared(px,py,ax,ay,bx,by) {
-                    const dx=bx-ax,dy=by-ay;
-                    const t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1),0,1);
-                    return (ax+t*dx-px)**2+(ay+t*dy-py)**2;
-                }
-                for (const other of GameState.snakes.values()) {
-                    if (s===other) continue;
-                    // Sweep a smaller head capsule against the centreline used to draw the body.
-                    const hit=Spine.head*s.radius+Spine.body*other.radius,limit=hit*hit;
-                    const spine=other.segments;
-                    let a=spine[0];
-                    if(!a) continue;
-                    for(const b of spine){
-                        if(Math.max(x,ox)+hit>=Math.min(a.x,b.x) && Math.min(x,ox)-hit<=Math.max(a.x,b.x) &&
-                           Math.max(y,oy)+hit>=Math.min(a.y,b.y) && Math.min(y,oy)-hit<=Math.max(a.y,b.y)){
-                            const dx=b.x-a.x,dy=b.y-a.y,vx=x-ox,vy=y-oy,det=vx*dy-vy*dx;
-                            if(det!==0){
-                                const t=((a.x-ox)*dy-(a.y-oy)*dx)/det;
-                                const u=((a.x-ox)*vy-(a.y-oy)*vx)/det;
-                                if(t>=0&&t<=1&&u>=0&&u<=1)return true;
-                            }
-                            if(Math.min(distanceSquared(x,y,a.x,a.y,b.x,b.y),distanceSquared(ox,oy,a.x,a.y,b.x,b.y),
-                                distanceSquared(a.x,a.y,ox,oy,x,y),distanceSquared(b.x,b.y,ox,oy,x,y))<limit)return true;
-                        }
-                        a=b;
-                    }
-                }
-                return false;
-            }
-            loseBot(s,now) {
+            spill(s,now) {
                 GameState.snakes.delete(s.id);
                 this.foodIndex.trim(now,GameState.camera,innerWidth/(2*CONFIG.CAMERA_ZOOM),innerHeight/(2*CONFIG.CAMERA_ZOOM));
                 const points=s.segments, phase=Math.random()*TAU, otherPhase=Math.random()*TAU;
@@ -5115,7 +4985,7 @@ class ArenaMap {
                     // Fold nearly coincident samples along this stretch into a pellet of the same colour.
                     for(let i=drops.length-1;i>=Math.max(0,drops.length-12);i--){
                         const drop=drops[i],food=drop.food;
-                        if(food.orb===WyrmLook.botOrbs[colour] && (x-food.x)**2+(y-food.y)**2 < (.46*radius)**2){
+                        if(food.orb===WyrmLook.orbs[colour%10] && (x-food.x)**2+(y-food.y)**2 < (.46*radius)**2){
                             drop.units++;units++;
                             food.orbRadius=Math.min(1.18*radius,Math.hypot(food.orbRadius,.5*orbRadius));
                             return;
@@ -5151,14 +5021,12 @@ class ArenaMap {
                     distance+=len;
                 }
                 if(!drops.length) place(s.xx,s.yy,s.beads[0]);
-                // Split the existing giant reward over the visible pickups. 'size'
+                // Split the reward over the visible pickups. 'size'
                 // controls edible mass squared, while orbRadius controls appearance.
                 const totalFood=clamp(s.sct*8.5,120,5400)*1.15*(16**2+8**2/12);
                 for(const drop of drops) drop.food.size=Math.sqrt(totalFood*drop.units/units);
-                if (!s.isPlayer && ++this.deaths%2===0) this.pendingBots+=2;
             }
             refresh(now) {
-                while (this.pendingBots && this.spawnBot()) this.pendingBots--;
                 const sorted=[...GameState.snakes.values()].sort((a,b)=>b.score-a.score);
                 GameState.leaderboard=sorted.map(s=>({name:s.name,score:s.score,colour:s.beads[0],self:s.isPlayer}));
                 GameState.rank=sorted.indexOf(GameState.player)+1;
@@ -5173,35 +5041,29 @@ class ArenaMap {
                 const before=Math.floor(this.frame);
                 this.frame+=vfr;
                 const ticks=Math.floor(this.frame)-before;
-                for (const s of GameState.snakes.values()) {
-                    let angle=s.targetAngle;
-                    if (!s.isPlayer) angle=this.aimBot(s,now);
-                    else if (ArenaTools.guard) angle=ArenaTools.guard.angle;
-                    else if (this.left!==this.right) angle=s.ang+(this.left?-1:1);
-                    const boost=s.isPlayer?GameState.inputs.boost:now<s.sprintUntil;
-                    this.steer(s,angle,boost,vfr);
-                    if (boost) this.boostMass(s,now,vfr);
-                    s.step(vfr,ticks);
-                    this.appendKnot(s);
-                    s.update(now);
-                    if (s.isPlayer && this.field) this.field.emit(this,now,Math.min(elapsed,100));
-                    this.eat(s,now);
-                }
-                const dead=[];
-                for (const s of GameState.snakes.values()) {
-                    const dx=Math.cos(s.ehang)*s.radius,dy=Math.sin(s.ehang)*s.radius;
-                    if (!this.inside(s.x+dx,s.y+dy) || this.hitsBody(s,s.x+Spine.tip*dx,s.y+Spine.tip*dy)) dead.push(s);
-                }
-                for (const s of dead) this.loseBot(s,now);
-                if (dead.includes(GameState.player)) {
+                const s=GameState.player;
+                if(s.dead)return true;
+                network.ntl.frame(this.controls,s,now,ticks,AimInput.mouseDX,AimInput.mouseDY,
+                    this.left,this.right,GameState.inputs.boost);
+                const boost=this.controls.lastBoost;
+                this.steer(s,this.heading,boost,vfr);
+                if(boost)this.boostMass(s,now,vfr);
+                s.step(vfr,ticks);
+                this.appendKnot(s);
+                s.update(now);
+                this.field.emit(this,now,Math.min(elapsed,100));
+                this.eat(s,now);
+                if(!this.inside(s.x+Math.cos(s.ehang)*s.radius,s.y+Math.sin(s.ehang)*s.radius)){
+                    this.spill(s,now);
                     RoundWatch.begin();
                     if(!GameState.privateArena)return false;
                 }
-                if (now>=this.nextRefresh || dead.length) this.refresh(now);
+                if(now>=this.nextRefresh || s.dead)this.refresh(now);
                 return true;
             }
             end() {
                 GameState.privateArena=null;
+                network.connectionTimingMode=Settings.steeringMethod;
                 AimInput.bind();
                 network.clearWorld();
                 heldKeys.clear();mouseBoost=mouseActive=false;
@@ -5321,7 +5183,13 @@ class ArenaMap {
         },{passive:false});
         window.addEventListener('keydown',e=>{if(e.key==='0'&&GameState.player&&$('team-panel').hidden&&!e.ctrlKey&&!e.metaKey){zoomTarget=Settings.zoom;}});
         function syncBoost(releaseNow=false){
-            if(!GameState.privateArena && network.connectionTimingMode==='ntl'){
+            if(GameState.privateArena){
+                const controls=GameState.privateArena.controls;
+                if(releaseNow)GameState.inputs.boost=controls.lastBoost=false;
+                else network.ntl.boost(controls,GameState.inputs.boost,clock());
+                return;
+            }
+            if(network.connectionTimingMode==='ntl'){
                 if(releaseNow)GameState.inputs.boost=false;
                 if(GameState.player && !GameState.player.dead){
                     // A background tab may suspend animation before a gated release.
@@ -5348,7 +5216,7 @@ class ArenaMap {
             bind() {
                 if (this.eventName) window.removeEventListener(this.eventName, onAimMovement);
                 window.removeEventListener('pointermove', onNtlTouchMovement);
-                const ntl = !GameState.privateArena && Settings.steeringMethod === 'ntl';
+                const ntl = (network.ws || GameState.privateArena ? network.connectionTimingMode : Settings.steeringMethod)==='ntl';
                 this.eventName = ntl ? 'mousemove' : Settings.rawInput && this.rawAvailable ? 'pointerrawupdate' : 'pointermove';
                 if (ntl) window.addEventListener('pointermove', onNtlTouchMovement, {passive:true});
                 this.lastPointer = null;
@@ -5448,19 +5316,15 @@ class ArenaMap {
             const p = GameState.player;
             const dx = sample.clientX - innerWidth / 2, dy = sample.clientY - innerHeight / 2;
             AimInput.mouseDX=dx;AimInput.mouseDY=dy;
-            if(!GameState.privateArena && (network.ws?network.connectionTimingMode:Settings.steeringMethod)==='ntl')return;
+            if((network.ws||GameState.privateArena?network.connectionTimingMode:Settings.steeringMethod)==='ntl')return;
             if(!AimInput.point(dx,dy) && samples?.length){
                 for(let i=samples.length-2;i>=0 && samples[i].timeStamp>=lastTime;i--){
                     if(AimInput.point(samples[i].clientX-innerWidth/2,samples[i].clientY-innerHeight/2))break;
                 }
             }
             if (!p || p.dead) return;
-            if(GameState.privateArena){
-                if(AimInput.hasAxis)p.targetAngle=Math.atan2(AimInput.axisY,AimInput.axisX);
-            }else{
-                AimInput.suspended=false;
-                AimInput.sample(p,clock(),true);
-            }
+            AimInput.suspended=false;
+            AimInput.sample(p,clock(),true);
         }
         const TouchControls = {
             steering:null, boostId:null, pending:null, lastTap:null, heading:null, experimental:false,
@@ -5472,7 +5336,7 @@ class ArenaMap {
                 if(this.boostId===id)return;
                 this.boostId=id;
                 $('touch-boost').dataset.held=String(id!==null);
-                if(!GameState.privateArena && network.connectionTimingMode==='ntl'){
+                if(network.connectionTimingMode==='ntl'){
                     GameState.inputs.boost=id!==null||mouseBoost||['Space','ArrowUp','ShiftLeft','ShiftRight'].some(key=>heldKeys.has(key));
                 }
                 syncBoost();
@@ -5568,8 +5432,7 @@ class ArenaMap {
                 AimInput.mouseDX=dx;AimInput.mouseDY=dy;
                 GameState.mouse.x=innerWidth/2+dx;GameState.mouse.y=innerHeight/2+dy;
                 AimInput.point(dx,dy);
-                if(GameState.privateArena)p.targetAngle=this.heading;
-                else if(network.connectionTimingMode!=='ntl')AimInput.sample(p,clock(),true);
+                if(network.connectionTimingMode!=='ntl')AimInput.sample(p,clock(),true);
             },
             end(e){
                 if(e.pointerType!=='touch')return;
@@ -5616,8 +5479,8 @@ class ArenaMap {
         canvas.addEventListener('pointerdown',e=>{
             if(e.pointerType==='touch')return;
             if(e.button!==0||!GameState.player||GameState.player.dead||!$('team-panel').hidden)return;
-            if(!GameState.privateArena || e.pointerType!=='mouse')onAimMovement(e);
-            if(!GameState.privateArena && network.connectionTimingMode==='ntl'){
+            onAimMovement(e);
+            if(network.connectionTimingMode==='ntl'){
                 GameState.inputs.boost=true;
             }
             mouseBoost=true;
@@ -5625,7 +5488,7 @@ class ArenaMap {
         });
         function releaseMouseBoost(){
             mouseBoost=false;
-            if(!GameState.privateArena && network.connectionTimingMode==='ntl')GameState.inputs.boost=TouchControls.boostId!==null;
+            if(network.connectionTimingMode==='ntl')GameState.inputs.boost=TouchControls.boostId!==null;
             syncBoost();
         }
         window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.button===0)releaseMouseBoost();});
@@ -5635,7 +5498,7 @@ class ArenaMap {
         function movementKey(e) {
             const arena=GameState.privateArena;
             const key=e.code||e.key, down=e.type==='keydown';
-            const ntl=!arena && network.connectionTimingMode==='ntl';
+            const ntl=network.connectionTimingMode==='ntl';
             const shift=key==='ShiftLeft'||key==='ShiftRight';
             if(ntl && (key==='KeyW'||key==='KeyA'||key==='KeyD'))return;
             if(!(movementKeys.has(key)||(ntl&&shift))||!GameState.player||GameState.player.dead)return;
@@ -5671,7 +5534,7 @@ class ArenaMap {
         window.addEventListener('keydown',movementKey);
         window.addEventListener('keyup',movementKey);
         window.addEventListener('blur',releaseControls);
-        window.addEventListener('pagehide',()=>GameState.privateArena?.end());
+        window.addEventListener('pagehide',()=>{if(GameState.privateArena)GameState.privateArena.end();else if(network.offline)network.leave();});
         document.addEventListener('visibilitychange',()=>{
             if(document.hidden){network.pingWindow=null;releaseControls();OnlineFrames.stop();network.pollFrames();}
             else if(OnlineFrames.active()){Motion.time=clock();OnlineFrames.schedule();}
@@ -5684,7 +5547,7 @@ class ArenaMap {
                 if(GameState.privateArena)GameState.privateArena.end();else network.leave(Graphics.error,'graphics-error');
                 return false;
             }
-            arenaMap.draw(now,GameState.player,ArenaBoundary.sample(now),GameState.snakes.values(),GameState.privateArena,drawMapTeam);
+            arenaMap.draw(now,GameState.player,ArenaBoundary.sample(now),GameState.snakes.values(),network.offline,drawMapTeam);
             ArenaTools.draw(camX,camY,now);
             renderFrames++;ArenaLabels.draw(camX,camY,now);
             if(TouchControls.steering)TouchControls.draw(camX,camY);
@@ -5785,13 +5648,13 @@ class ArenaMap {
                 stormRefused=false;disconnect();bar.hidden=true;$('ui-layer').dataset.rain='false';
             }
             function enter(){
-                const show=Settings.rainEnabled && !GameState.privateArena;
+                const show=Settings.rainEnabled && !network.offline;
                 bar.hidden=!show;$('ui-layer').dataset.rain=String(show);
                 settings();refresh();
                 if(show && network.serverProfile?.kind==='official')message('Some public arenas decline Rain. The provider confirms availability when you press Bots.');
             }
             function canStart(){
-                if(!GameState.player || GameState.player.dead || GameState.privateArena) return false;
+                if(!GameState.player || GameState.player.dead || network.offline) return false;
                 return !!ServerTiming.normalizeKey(network.endpoint||network.selectedTarget);
             }
             function requestStorm(on){
@@ -6197,7 +6060,7 @@ class ArenaMap {
             },
             startGuard(){
                 const p=GameState.player;
-                if(this.guard||!p||p.dead||document.hidden)return;
+                if(network.offline||this.guard||!p||p.dead||document.hidden)return;
                 releaseControls();AimInput.suspended=false;
                 this.guard=new RemoteMassGuard(p);
                 this.guard.start();
@@ -6269,7 +6132,7 @@ class ArenaMap {
                 }
                 this.eyes=new EyesBack(p,clock());
                 $('phone-eyes').setAttribute('aria-pressed','true');
-                if(!GameState.privateArena&&Settings.eyeAnnouncement&&Settings.eyeMessage.trim()){
+                if(!network.offline&&Settings.eyeAnnouncement&&Settings.eyeMessage.trim()){
                     if(TeamClient.sendChat(Settings.eyeMessage)){
                         Settings.eyeAnnouncement=false;saveSettings();$('eye-announcement').checked=false;
                         this.updateStatus('Team message queued');
@@ -6381,16 +6244,17 @@ class ArenaMap {
                 zoomBar.dataset.edge=Settings.mobileZoomEdge;
                 $('ui-layer').dataset.zoomBar=showBar?Settings.mobileZoomEdge:'';
                 if(showBar)syncZoomBar();
-                const ntl=!GameState.privateArena && network.connectionTimingMode==='ntl';
+                const ntl=network.connectionTimingMode==='ntl';
                 OnlineFrames.schedule();
                 const controls=ntl?'Mouse or ←/→ steer · Click, Shift, ↑ or Space boost':'Mouse or A/D steer · Click, W or Space boost';
                 $('footer-text').textContent=controls+' · Scroll zoom · 0 reset zoom · Esc leave';
                 if(TouchControls.available)$('footer-text').textContent=Settings.mobileBoostMode==='double'?'Drag to steer · Double tap and hold to boost':'Drag to steer · Hold ↑ to boost';
                 $('touch-boost').hidden=!TouchControls.available||Settings.mobileBoostMode!=='button';
                 $('phone-actions').hidden=!mobilePlay;
-                TeamUI.setPlaying(mobilePlay || !GameState.privateArena);
-                $('private-leave').hidden = !GameState.privateArena && !TouchControls.available;
-                $('private-leave').textContent=GameState.privateArena?'Leave private arena':'Leave game';
+                $('phone-bot').hidden=network.offline;
+                TeamUI.setPlaying(!network.offline);
+                $('private-leave').hidden = !network.offline && !TouchControls.available;
+                $('private-leave').textContent=network.offline?'Leave private arena':'Leave game';
                 if (!GameState.privateArena) RoundStats.begin();
                 $('menu-overlay').style.display = 'none';
                 $('ui-layer').style.display = 'block';
@@ -6458,12 +6322,15 @@ class ArenaMap {
                 backgrounds.append(label);
             }
             function refresh() {
-                const bots=mode.value==='bots';
-                $('private-advanced').hidden=bots;
-                for (const option of size.options) option.disabled=bots && option.value!=='large';
-                if (bots) size.value='large';
-                $('private-size-help').textContent=bots?'Giant bots need a Large arena.':'Choose the scale of your arena.';
-                $('private-mode-help').textContent=bots?'Four giants to start. Defeat two to spawn the next pair.':'Large, colourful snake drops keep appearing around you.';
+                const grove=mode.value==='grove';
+                $('private-advanced').hidden=grove;
+                $('private-size-help').textContent=grove?{
+                    small:'Original Grove arena · 20 bots',
+                    normal:'More room · 30 bots',
+                    large:'Largest arena · 40 bots',
+                    dome:'10 bots · One starts at 6,200 and nine at 1,000–4,000.'
+                }[size.value]:'Choose the scale of your arena.';
+                $('private-mode-help').textContent=grove?'Grove with simulated latency':'Endless trails of colourful pellets.';
                 const selected=form.elements['private-background'].value;
                 const names={hex:'Hex',light:'Light grid',classic:'Classic grid'};
                 $('private-summary').textContent=size.selectedOptions[0].text+' arena · '+names[selected]+' · '+mode.selectedOptions[0].text;
@@ -6471,6 +6338,7 @@ class ArenaMap {
             $('btn-private').onclick=()=>{
                 if (network.ws || GameState.player) return;
                 form.reset();
+                form.elements['private-background'].value=Settings.background;
                 form.elements.pelletGlow.checked=Settings.glow;
                 form.elements.pelletWiggle.checked=Settings.wiggle;
                 form.elements.pelletGlimmer.checked=Settings.glimmer;
@@ -6485,7 +6353,13 @@ class ArenaMap {
             form.onsubmit=e=>{
                 e.preventDefault();
                 if (!dialog.open || network.ws || GameState.player) return;
-                const arena=new PrivateArena(mode.value==='bots'?'large':size.value,mode.value,form.elements['private-background'].value,{
+                const background=form.elements['private-background'].value;
+                if(mode.value==='grove'){
+                    dialog.close();
+                    network.startGrove(size.value,background);
+                    return;
+                }
+                const arena=new FoodArena(size.value,background,{
                     glow:form.elements.pelletGlow.checked,wiggle:form.elements.pelletWiggle.checked,glimmer:form.elements.pelletGlimmer.checked,
                     clusterGlow:form.elements.clusterGlow.checked
                 });
@@ -6731,6 +6605,7 @@ class ArenaMap {
 
         const TeamClient = createTeamClient({
             readPresence: () => TeamArena.presence(),
+            paused: () => network.offline,
             fetcher: (url, options) => fetch(url, options),
             randomBytes: size => crypto.getRandomValues(new Uint8Array(size))
         });
@@ -6966,7 +6841,14 @@ const TeamUI = (() => {
         requestAnimationFrame(gameLoop);
         window.finishBootArena?.();
         if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./updates.js', {updateViaCache:'none'}).catch(error=>{
+            const offlineNote=$('offline-ready');
+            const checkOfflineFiles=async()=>{
+                if(!navigator.serviceWorker.controller || !window.caches)return;
+                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213a'});
+                if(saved)offlineNote.textContent='Ready to play without Wi-Fi on this device.';
+            };
+            navigator.serviceWorker.addEventListener('controllerchange',()=>checkOfflineFiles().catch(()=>{}));
+            navigator.serviceWorker.register('./updates.js', {updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(checkOfflineFiles).catch(error=>{
                 console.warn('Client update checks unavailable',error.name);
             });
         }

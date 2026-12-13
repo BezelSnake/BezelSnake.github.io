@@ -120,12 +120,13 @@ def check(page):
     for seconds in [0, 1, 10]:
         page.evaluate("""seconds=>{
             Settings.watchSeconds=seconds;
-            new PrivateArena('large','bots','hex').start();
-            GameState.privateArena.hitsBody=s=>s.isPlayer;
+            new FoodArena('large','hex').start();
+            GameState.player.x=GameState.player.xx=0;
+            GameState.player.y=GameState.player.yy=0;
         }""", seconds)
         if seconds:
             page.wait_for_selector("#watch-skip")
-            assert page.evaluate("GameState.player.dead && GameState.snakes.size>0")
+            assert page.evaluate("GameState.player.dead && GameState.food.size>0")
             if seconds == 10:
                 page.click("#watch-skip")
         page.wait_for_function("!GameState.player", timeout=4500)

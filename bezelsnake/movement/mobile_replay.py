@@ -44,6 +44,7 @@ def check(browser):
     snapped("touchGain", 2)
     page.locator("#btn-home").tap()
     page.locator("#btn-private").tap()
+    page.select_option("#private-mode","food")
     page.locator("#private-form [type=submit]").tap()
     bar=page.locator("#mobile-zoom")
     rect=bar.bounding_box()
@@ -99,6 +100,7 @@ def check(browser):
     def play():
         page.locator("#btn-home").click()
         page.locator("#btn-private").click()
+        page.select_option("#private-mode","food")
         page.locator("#private-form [type=submit]").click()
 
     play()

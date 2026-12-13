@@ -66,20 +66,26 @@ def choose_guard(page):
     page.click("#btn-home")
 
 
-def private_round(page,routes):
-    page.click("#btn-private")
-    page.click("#private-form [type=submit]")
-    page.evaluate("GameState.privateArena.pendingBots=0")
+def guard_round(page,routes):
+    # Guards use a remote service, so replay these inputs in a synthetic online
+    # round. Use the local food helper only to populate a controlled scene.
+    page.evaluate("""()=>{
+        window.sceneBuilder=new FoodArena('small','hex');
+        sceneBuilder.start();
+        GameState.privateArena=null;
+        network.connectionTimingMode='wyrm';
+        AimInput.bind();
+    }""")
     page.focus("#game-canvas")
     page.keyboard.press("t")
     assert not page.evaluate("!!ArenaTools.guard")
     page.keyboard.press("t")
     page.wait_for_function("ArenaTools.guard?.phase==='Foraging'",polling=20)
-    page.evaluate("const p=GameState.player;GameState.privateArena.addFood(p.x+180,p.y+80,8,0,clock())")
+    page.evaluate("const p=GameState.player;sceneBuilder.addFood(p.x+180,p.y+80,8,0,clock())")
     page.wait_for_function("ArenaTools.guard.angle>.25 && ArenaTools.guard.angle<.6",polling=20)
     page.evaluate("""()=>{
         const p=GameState.player,x=p.x+120,y=p.y+12;
-        const other=GameState.privateArena.makeSnake(900,'Replay',0,x,y,Math.PI,
+        const other=sceneBuilder.makeSnake(900,'Replay',0,x,y,Math.PI,
             [{x:x+84,y},{x:x+42,y}]);
         other.sp=12;other.ehang=Math.PI;
     }""")
@@ -186,8 +192,7 @@ def phone_round(browser):
     with local_bot(page) as routes:
         page.goto(PAGE)
         assert page.is_hidden("#phone-actions")
-        page.tap("#btn-private")
-        page.tap("#private-form [type=submit]")
+        play(page)
         assert page.is_hidden("#team-toggle")
         bot=page.locator("#phone-bot")
         eyes=page.locator("#phone-eyes")
@@ -208,6 +213,9 @@ def phone_round(browser):
         assert bot.get_attribute("aria-pressed")=="true"
         bot.tap()
         assert not page.evaluate("!!ArenaTools.guard")
+        # The online replay supplies frames directly. Attach a stub transport
+        # so the on-screen Leave button exercises its actual online path.
+        page.evaluate("network.ws={readyState:1,bufferedAmount:0,close(){},send(){}}")
         page.tap("#private-leave")
         page.tap("#btn-settings")
         page.locator("#team-id").fill("0123456789test123")
@@ -256,7 +264,7 @@ if __name__ == "__main__":
         with local_bot(page) as routes:
             page.goto(PAGE)
             assert page.is_hidden("#phone-actions")
-            private_round(page,routes)
+            guard_round(page,routes)
             assert parse_qs(urlsplit(routes[-1].url).query)=={"bot":["wyrm"],"kiosk":["2000"]}
             choose_guard(page)
             online_round(page)
