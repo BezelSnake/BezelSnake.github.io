@@ -7,7 +7,7 @@ class GroveSocket {
         this.url='offline://grove';
         this.readyState=0;
         this.bufferedAmount=0;
-        this.worker=new Worker('grove/room.js?v=1213a',{name:'Bezel Grove'});
+        this.worker=new Worker('grove/room.js?v=1213b',{name:'Bezel Grove'});
         this.visibility=()=>this.worker.postMessage({hidden:document.hidden});
         document.addEventListener('visibilitychange',this.visibility);
         this.worker.onerror=e=>this.fail(e.message);

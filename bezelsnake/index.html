@@ -1336,7 +1336,7 @@ html, body, #menu-overlay { overscroll-behavior:none; }
     <script src="menu/appearance-data.js?v=23b234c2dc9b"></script>
     <script src="menu/wardrobe.js?v=e52d7f02cdde"></script>
     <script src="menu/home.js?v=75462e9077d8"></script>
-    <script src="grove/local.js?v=1213a"></script>
+    <script src="grove/local.js?v=1213b"></script>
     <script src="menu/audi.js?v=7ace7d653cf9"></script>
     <script>
         const CONFIG = {
@@ -6844,7 +6844,7 @@ const TeamUI = (() => {
             const offlineNote=$('offline-ready');
             const checkOfflineFiles=async()=>{
                 if(!navigator.serviceWorker.controller || !window.caches)return;
-                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213a'});
+                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213b'});
                 if(saved)offlineNote.textContent='Ready to play without Wi-Fi on this device.';
             };
             navigator.serviceWorker.addEventListener('controllerchange',()=>checkOfflineFiles().catch(()=>{}));

@@ -2,7 +2,7 @@
 // safe to open even if an older service worker controls the first navigation.
 const game=new URL('./',self.registration.scope);
 const prefix='bezelsnake-private-';
-const version=prefix+'1213a';
+const version=prefix+'1213b';
 const files=[
     './','manifest.webmanifest',
     'menu/home.css?v=4bdee3719789','menu/wardrobe.css?v=80ac5d858616',
@@ -11,7 +11,7 @@ const files=[
     'menu/wordmark.png','menu/time.png','menu/length.png','menu/arenas.json',
     'menu/cosmetics.png?v=8658198b09be','menu/snake-atlas.d69cabbcb033.js',
     ...['heads','bodies','coil','spill'].map(part=>'menu/loading/'+part+'.webp'),
-    'grove/local.js?v=1213a','grove/room.js?v=1213a','grove/grove.wasm?v=1213a'
+    'grove/local.js?v=1213b','grove/room.js?v=1213b','grove/grove.wasm?v=1213b'
 ].map(file=>new URL(file,game).href);
 const assets=new Set(files.slice(1));
 
