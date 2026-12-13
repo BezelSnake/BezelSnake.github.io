@@ -106,7 +106,7 @@ static int last_x, last_y, last_heading;
 static float last_aim_ms;
 static int aim_interval_ms = 34;
 API(set_aim_interval) void set_aim_interval(int ms) {
-  aim_interval_ms = ms == 16 ? 16 : 34;
+  aim_interval_ms = (ms == 7 || ms == 16) ? ms : 34;
 }
 static bool want_heading;
 static struct {
@@ -1588,7 +1588,10 @@ API(clear_keys) void clear_keys(void) {
 API(sample_heading) int sample_heading(snake *me, int x, int y, float now) {
   if (x != last_x || y != last_y)
     want_heading = true;
-  if (!want_heading || now - last_aim_ms <= aim_interval_ms)
+  /* Grove accepts a heading exactly on the next 7 ms tick. Keep the
+     existing strict interval for all other servers. */
+  const float elapsed = now - last_aim_ms;
+  if (!want_heading || (aim_interval_ms == 7 ? elapsed < 7 : elapsed <= aim_interval_ms))
     return -1;
   want_heading = false;
   last_x = x;

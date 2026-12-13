@@ -511,6 +511,69 @@ def check_control_receipts(page, setup, spawn):
     }""", [setup, spawn])
 
 
+def check_grove_interval(page, setup, spawn):
+    """Check actual emitted headings on both sides of Grove's tick boundary."""
+    for mode in ('wyrm', 'ntl'):
+        page.reload()
+        sent = page.evaluate("""([mode,setup,spawn])=>{
+            const key='wyrm-server-timing-v1', saved=localStorage.getItem(key);
+            localStorage.setItem(key,JSON.stringify({version:1,records:[
+                {serverKey:Grove.address,intervalMs:34,updatedAt:1}]}));
+            const interval=ServerTiming.select(Grove.address).intervalMs;
+            if(saved===null)localStorage.removeItem(key);else localStorage.setItem(key,saved);
+            if(interval!==7 || ServerTiming.select(Grove.socket).intervalMs!==7 ||
+               ServerTiming.select('51.91.19.175:444').intervalMs!==16 ||
+               ServerTiming.select('198.244.231.35:444').intervalMs!==34 ||
+               ServerTiming.select('132.226.129.231:444').intervalMs!==34)
+                throw Error('Incorrect Grove timing scope');
+            const sent=[];
+            network.connectionTimingMode=mode;
+            network.angleIntervalMs=interval;
+            network.selectedTarget=Grove.address;
+            network.ws={readyState:1,bufferedAmount:0,send:b=>sent.push([t,...b])};
+            network.timestampFrames=true;
+            for(const bytes of [setup,spawn])
+                network.dispatch(new DataView(Uint8Array.from(bytes).buffer),t);
+            const p=GameState.player;
+            function sample(at,x,y){
+                t=at;
+                if(mode==='ntl')network.ntl.frame(network,p,t,0,x,y,false,false,false);
+                else { AimInput.point(x,y); AimInput.sample(p,t); }
+            }
+            sample(1000,120,0);
+            sample(1006,0,-120);
+            sample(1007,0,120);
+            sample(1013,0,-120);
+            sample(1014,-120,0);
+            sample(1021,-120,0);
+            if(mode==='ntl'){
+                AimInput.bind();
+                const timers=new Map();
+                let id=0;
+                window.setTimeout=(fn,ms)=>{timers.set(++id,{fn,due:t+ms});return id;};
+                window.clearTimeout=i=>timers.delete(i);
+                const move=(at,x,y)=>{
+                    t=at;
+                    window.dispatchEvent(new MouseEvent('mousemove',{clientX:480+x,clientY:320+y}));
+                };
+                move(1022,120,0);
+                move(1024,0,-120);
+                const pending=timers.get(network.angleTimer);
+                if(timers.size!==1 || pending?.due!==1028)throw Error('Expected one queued Grove heading');
+                t=pending.due;timers.clear();pending.fn();
+                move(1029,0,120);
+                sample(1035,0,120);
+                if(timers.size)throw Error('Frame left a duplicate Grove heading queued');
+            }
+            network.clearWorld();
+            return sent;
+        }""", [mode, setup, spawn])
+        expected = [[1000,0],[1007,62],[1014,125]]
+        if mode=='ntl':
+            expected += [[1028,188],[1035,62]]
+        assert sent == expected, (mode,sent)
+
+
 def check_ntl(page, setup, spawn):
     """Exercise the two independent rate limits and the one-pixel dead zone."""
     page.reload()
@@ -635,6 +698,7 @@ def main():
         check_desktop_frame_queue(page, setup, spawn)
         check_desktop_turn_shape(page, setup, spawn)
         check_control_receipts(page, setup, spawn)
+        check_grove_interval(page, setup, spawn)
         check_ntl(page, setup, spawn)
         check_audi_motion(page, setup, spawn)
         browser.close()

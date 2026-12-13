@@ -62,7 +62,7 @@ def offline(browser, url, phone=False):
         except Exception:
             print(size,errors,page.evaluate("[$('status-text').textContent,network.rx,network.rejected,network.ws?.bots,network.txAngles]"))
             raise
-        assert page.evaluate("()=>[network.ws?.bots,GameState.protocol,network.connectionTimingMode,AimInput.eventName,network.rejected,Settings.steeringMethod,ArenaBoundary.sample(clock())?.serverRadius,network.angleIntervalMs,gl.getError()]")==[n,19,'ntl','mousemove',0,'wyrm',radius,16,0]
+        assert page.evaluate("()=>[network.ws?.bots,GameState.protocol,network.connectionTimingMode,AimInput.eventName,network.rejected,Settings.steeringMethod,ArenaBoundary.sample(clock())?.serverRadius,network.angleIntervalMs,gl.getError()]")==[n,19,'ntl','mousemove',0,'wyrm',radius,7,0]
         assert page.is_hidden('#phone-bot') and page.is_hidden('#team-toggle')
         if size=='small':
             if phone:
@@ -105,7 +105,7 @@ def offline(browser, url, phone=False):
         page.click('#private-form button[type=submit]')
         page.mouse.move(440,200)
         page.wait_for_function("GameState.privateArena?.controls.txAngles>0 && GameState.food.size>0")
-        assert page.evaluate("network.connectionTimingMode==='ntl' && !network.ws")
+        assert page.evaluate("network.connectionTimingMode==='ntl' && !network.ws && GameState.privateArena.controls.angleIntervalMs===16")
         leave()
         # Cancel during pre-warm. A late worker reply must never start a round.
         dialog()
