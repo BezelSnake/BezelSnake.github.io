@@ -55,7 +55,7 @@ function fail(error){
 let target,goal,joining=false,ready=false,early=false,deadline=Infinity;
 let reportAt=0,parkedAt=null;
 async function open(size){
-    const res=await fetch('./grove.wasm?v=1213c');
+    const res=await fetch('./grove.wasm?v=1213d');
     if(!res.ok)throw Error('Grove could not load. Open the game once while connected.');
     api=(await WebAssembly.instantiate(await res.arrayBuffer(),roomImports(()=>api.memory))).instance.exports;
     check(api,api.open_room(size));

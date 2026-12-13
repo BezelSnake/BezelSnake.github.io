@@ -10,7 +10,7 @@ class GroveSocket {
         try{this.create(size);}catch{/* Let the normal Play path report startup errors. */}
     }
     static create(size){
-        const worker=new Worker('grove/room.js?v=1213c',{name:'Bezel Grove'});
+        const worker=new Worker('grove/room.js?v=1213d',{name:'Bezel Grove'});
         const room={worker,size,played:false,client:null};
         this.room=room;
         const fail=message=>{
