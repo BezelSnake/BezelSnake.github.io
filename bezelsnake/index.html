@@ -1674,6 +1674,13 @@ const Grove = Object.freeze({
     address: '132.226.129.231:443',
     socket: 'wss://132.226.129.231/slither',
     steeringMs: 7, // One Grove simulation step, online and offline.
+    // Grove's two scenery cells, in sector (116,100). Rounding their world
+    // coordinates also matches the integer positions sent to older clients.
+    gateSector: 116*65536+100,
+    isGatePoint(x,y) {
+        const a=Math.round(x),b=Math.round(y);
+        return (a===34929 && b===30161) || (a===34939 && b===30171);
+    },
     addressFor(input) {
         // Only our own address can select a direct socket. Never dial user-supplied URLs.
         return /^(?:(?:https?|wss?):\/\/)?132\.226\.129\.231(?::443)?(?:\/slither|\/)?$/i.test(input.trim())
@@ -3674,9 +3681,10 @@ class ArenaMap {
             constructor(){this.inbox=[];this.inboxBytes=0;this.ws=null;this.playerName='';this.pingInterval=null;this.deadline=null;this.helloDeadline=null;this.reset();}
             reset(){
                 this.foodSectors=new Map();
+                this.gateMarkers=new Map();
                 this.pingWindow=null;this.worstPing=null;
                 this.deathTrail=new DeathPelletTrail();this.ntl=new NtlSteering();this.angleIntervalMs=34;this.timingChoice=null;this.serverProfile=null;this.connectionTimingMode='wyrm';this.foodEater=-1;this.cancelControlTimers();this.pendingAngle=null;this.pendingBoost=null;this.lastAngleSentAt=-Infinity;this.lastBoostSentAt=-Infinity;this.lastPingSentAt=-Infinity;this.txAngles=0;this.txBoosts=0;this.txPings=0;this.lastReceiveAt=null;this.lastSession=null;this.sessionStartedAt=clock();this.relayReady=false;this.relayError='';this.relayDisconnect=null;this.browserClose=null;this.browserSocketError=false;this.clientEnd=null;this.roundEnd=null;this.lastHeartbeatTickAt=null;this.maxHeartbeatGapMs=0;this.selectedTarget='';this.endpoint='';this.timestampFrames=false;this.lastAngle=-1;this.lastBoost=false;this.spawnSent=false;this.spawnPacket=null;this.challengeReplies=0;this.spawnRequests=0;this.rx=0;this.rejected=0;this.types=new Map();this.unknown=new Map();this.foodSector=-1;this.eatenSector=-1;this.foodColor=0;this.scoreBase=[];this.scoreMultiplier=[];this.baseSpeed=0;this.speedPerScale=0;this.lastPong=null;this.pingAt=null;}
-            clearWorld(){RoundWatch.reset();this.foodSectors.clear();this.deathTrail.cells.clear();this.inbox=[];this.inboxBytes=0;RoundStats.finish();FoodEffects.clear();arenaMap.reset();ArenaBoundary.reset();TeamArena.reset();Motion.reset();ArenaLabels.reset();for(const s of GameState.snakes.values())s.release?.();GameState.snakes.clear();GameState.food.clear();GameState.player=null;Object.assign(GameState,{protocol:0,sectorSize:0,step:0,tailFollow:.43,turnRate:.033,speedAngleDivisor:4.8,baseSpeed:4.25,speedPerScale:.5,arenaRadius:21600,rank:null,total:null,leaderboard:null});GameState.inputs.boost=false;}
+            clearWorld(){RoundWatch.reset();this.foodSectors.clear();this.gateMarkers.clear();this.deathTrail.cells.clear();this.inbox=[];this.inboxBytes=0;RoundStats.finish();FoodEffects.clear();arenaMap.reset();ArenaBoundary.reset();TeamArena.reset();Motion.reset();ArenaLabels.reset();for(const s of GameState.snakes.values())s.release?.();GameState.snakes.clear();GameState.food.clear();GameState.player=null;Object.assign(GameState,{protocol:0,sectorSize:0,step:0,tailFollow:.43,turnRate:.033,speedAngleDivisor:4.8,baseSpeed:4.25,speedPerScale:.5,arenaRadius:21600,rank:null,total:null,leaderboard:null});GameState.inputs.boost=false;}
             status(s){$('status-text').textContent=s;if(this.audiSession)AudiArena.status(s);}
             audiDeath(){
                 const session=this.audiSession;
@@ -4035,8 +4043,14 @@ class ArenaMap {
                 const u=j=>v.getUint8(j),packed=(s,x,y)=>((s<<16)|(x<<8)|y)>>>0;
                 const born=clock();
                 const put=(id,x,y,color,r)=>{
-                    if(GameState.food.size>=60000&&!GameState.food.has(id))return;
                     const key=Math.floor(x/sectorSize)*65536+Math.floor(y/sectorSize);
+                    // Keep scenery out of pellet animation, suction and bot food searches.
+                    if(key===Grove.gateSector && type==='F' && color===7 && r===25 &&
+                       this.selectedTarget===Grove.address && !this.offline && Grove.isGatePoint(x,y)){
+                        this.gateMarkers.set(id,{x,y});
+                        return;
+                    }
+                    if(GameState.food.size>=60000&&!GameState.food.has(id))return;
                     let sector=this.foodSectors.get(key);
                     if(!sector){sector=new Set();this.foodSectors.set(key,sector);}
                     sector.add(id);
@@ -4056,6 +4070,7 @@ class ArenaMap {
                 if(type==='w'){
                     if(n!==2)return;
                     const key=u(i)*65536+u(i+1), sector=this.foodSectors.get(key);
+                    if(key===Grove.gateSector)this.gateMarkers.clear();
                     if(!sector)return;
                     for(const id of sector)GameState.food.delete(id);
                     this.foodSectors.delete(key);
@@ -4493,6 +4508,15 @@ class ArenaMap {
                         flush();
                     }
                     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+                }
+                if(scene===GameState && network.gateMarkers.size){
+                    // A constant red halo and core even with assist or pellet effects on.
+                    const red=WyrmLook.orbs[7],r=WyrmLook.foodRadius(5);
+                    for(const {x,y} of network.gateMarkers.values()){
+                        add(x,y,r*3.6,red,9,[.32,0,0]);
+                        add(x,y,r*70/52,red,12,[1,0,0]);
+                    }
+                    flush();
                 }
                 const online=!scene.privateArena&&!scene.preview;
                 // The transparent home canvas is composited over the menu by the browser.
@@ -6899,11 +6923,11 @@ const TeamUI = (() => {
             const offlineNote=$('offline-ready');
             const checkOfflineFiles=async()=>{
                 if(!navigator.serviceWorker.controller || !window.caches)return;
-                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1213e'});
+                const saved=await caches.match(new URL('./',location.href).href,{cacheName:'bezelsnake-private-1214a'});
                 if(saved)offlineNote.textContent='Ready to play without Wi-Fi on this device.';
             };
             navigator.serviceWorker.addEventListener('controllerchange',()=>checkOfflineFiles().catch(()=>{}));
-            navigator.serviceWorker.register('./updates.js?v=1213e', {updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(checkOfflineFiles).catch(error=>{
+            navigator.serviceWorker.register('./updates.js?v=1214a', {updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(checkOfflineFiles).catch(error=>{
                 console.warn('Client update checks unavailable',error.name);
             });
         }

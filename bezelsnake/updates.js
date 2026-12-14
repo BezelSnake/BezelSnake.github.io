@@ -2,7 +2,7 @@
 // safe to open even if an older service worker controls the first navigation.
 const game=new URL('./',self.registration.scope);
 const prefix='bezelsnake-private-';
-const version=prefix+'1213e';
+const version=prefix+'1214a';
 const files=[
     './','manifest.webmanifest',
     'menu/home.css?v=4bdee3719789','menu/wardrobe.css?v=80ac5d858616',
